@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <Nullable>enable</Nullable>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../Duelverse.Core/Duelverse.Core.csproj" />
+    <ProjectReference Include="../Duelverse.Protocol/Duelverse.Protocol.csproj" />
+  </ItemGroup>
+</Project>

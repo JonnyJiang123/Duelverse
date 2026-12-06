@@ -1,0 +1,498 @@
+Mono path[0] = '/Users/frankjiang/dev/projects/Duelverse/client/UnityProject/Builds/DuelverseT54.app/Contents/Resources/Data/Managed'
+Mono config path = '/Users/frankjiang/dev/projects/Duelverse/client/UnityProject/Builds/DuelverseT54.app/Contents/MonoBleedingEdge/etc'
+Found 2 interfaces on host : 0) 192.168.3.248 1) 198.18.0.1
+Player connection [8314655488]  Target information:
+
+Player connection [8314655488]  * "[IP] 192.168.3.248 [Port] 55000 [Flags] 2 [Guid] 3307507851 [EditorId] 2591913539 [Version] 1048832 [Id] OSXPlayer(1,FrankJiangdeMacBook-Pro.local) [Debug] 0 [PackageName] OSXPlayer [ProjectName] Duelverse"
+
+Player connection [8314655488]  * "[IP] 198.18.0.1 [Port] 55000 [Flags] 2 [Guid] 3307507851 [EditorId] 2591913539 [Version] 1048832 [Id] OSXPlayer(1,FrankJiangdeMacBook-Pro.local) [Debug] 0 [PackageName] OSXPlayer [ProjectName] Duelverse"
+
+Player connection [8314655488] Started UDP target info broadcast (1) on [225.0.0.222:54997].
+
+Input System module state changed to: Initialized.
+[Physics::Module] Initialized fallback backend.
+[Physics::Module] Id: 0xdecafbad
+Initialize engine version: 6000.3.30f1 (2fdaaa454674)
+[Subsystems] Discovering subsystems at path /Users/frankjiang/dev/projects/Duelverse/client/UnityProject/Builds/DuelverseT54.app/Contents/Resources/Data/UnitySubsystems
+GfxDevice: creating device client; kGfxThreadingModeThreaded
+ preferred device: Apple M1 Pro (high power)
+Metal devices available: 1
+0: Apple M1 Pro (high power)
+Using device Apple M1 Pro (high power)
+Initializing Metal device caps: Apple M1 Pro
+Mac GPU Family: 2
+Apple GPU Family: 7
+MSL Version: 3.0
+Has Float MSAA: 1
+Has Float Filtering: 1
+ReadWrite Texture Tier: 2
+Begin MonoManager ReloadAssembly
+- Loaded All Assemblies, in  0.096 seconds
+- Finished resetting the current domain, in  0.001 seconds
+[Physics::Module] Selected backend.
+[Physics::Module] Name: PhysX
+[Physics::Module] Id: 0xf2b8ea05
+[Physics::Module] SDK Version: 4.1.2
+[Physics::Module] Integration Version: 1.0.0
+[Physics::Module] Threading Mode: Multi-Threaded
+2026-12-06 17:04:26.390 Duelverse[9061:1091325] [libMTLHud] Metric com.apple.hud-stat.frame-interval already exist
+2026-12-06 17:04:26.390 Duelverse[9061:1091325] [libMTLHud] Metric com.apple.hud-stat.present-delay already exist
+2026-12-06 17:04:26.390 Duelverse[9061:1091325] [libMTLHud] Metric com.apple.hud-stat.fps already exist
+2026-12-06 17:04:26.390 Duelverse[9061:1091316] NSEventModifierFlagFunction specified to -setKeyEquivalentModifierMask: for item <NSMenuItem: 0x7a8a4e17c0 Enable HUD, ke='Command-F9', action: toggleEnabled:>, but is only supported for system-provided menu items; will not be used
+2026-12-06 17:04:26.390 Duelverse[9061:1091316] NSEventModifierFlagFunction specified to -setKeyEquivalentModifierMask: for item <NSMenuItem: 0x7a8a4e1860 Enable Logging, ke='Command-F8', action: toggleLoggingEnabled:>, but is only supported for system-provided menu items; will not be used
+2026-12-06 17:04:26.390 Duelverse[9061:1091316] NSEventModifierFlagFunction specified to -setKeyEquivalentModifierMask: for item <NSMenuItem: 0x7a8a4e23a0 Reset Metrics, ke='Command-F11', action: resetMetrics:>, but is only supported for system-provided menu items; will not be used
+2026-12-06 17:04:26.391 Duelverse[9061:1091316] NSEventModifierFlagFunction specified to -setKeyEquivalentModifierMask: for item <NSMenuItem: 0x7a8a4e2620 Show Configuration Panel, ke='Command-F12', action: showConfigurationPanel:>, but is only supported for system-provided menu items; will not be used
+2026-12-06 17:04:26.391 Duelverse[9061:1091316] NSEventModifierFlagFunction specified to -setKeyEquivalentModifierMask: for item <NSMenuItem: 0x7a8a4e0be0 Copy HUD Configuration, action: copyConfig:>, but is only supported for system-provided menu items; will not be used
+UnloadTime: 0.455458 ms
+Unloading 4 Unused Serialized files (Serialized files now loaded: 0)
+Unloading 2 unused Assets / (2.0 KB). Loaded Objects now: 3137.
+Memory consumption went from 78.4 MB to 78.4 MB.
+Total: 1.525875 ms (FindLiveObjects: 0.080875 ms CreateObjectMapping: 0.034500 ms MarkObjects: 1.403125 ms  DeleteObjects: 0.007292 ms)
+
+Unloading 4 Unused Serialized files (Serialized files now loaded: 0)
+UnloadTime: 1.589875 ms
+Unloading 11 unused Assets / (0 B). Loaded Objects now: 4178.
+Memory consumption went from 94.9 MB to 94.9 MB.
+Total: 1.494750 ms (FindLiveObjects: 0.095625 ms CreateObjectMapping: 0.039500 ms MarkObjects: 1.339875 ms  DeleteObjects: 0.019583 ms)
+
+DUEL_REPLAY_SAVED /Users/frankjiang/Library/Application Support/Duelverse/Duelverse/Replays/duel-20261206-090429-105992.dvr responses=243
+UnityEngine.Debug:ExtractStackTraceNoAlloc (byte*,int,string)
+UnityEngine.StackTraceUtility:ExtractStackTrace () (at /Users/bokken/build/output/unity/unity/Runtime/Export/Scripting/StackTrace.cs:35)
+UnityEngine.DebugLogHandler:Internal_Log (UnityEngine.LogType,UnityEngine.LogOption,string,UnityEngine.Object)
+UnityEngine.DebugLogHandler:LogFormat (UnityEngine.LogType,UnityEngine.Object,string,object[]) (at /Users/bokken/build/output/unity/unity/Runtime/Export/Logging/DebugLogHandler.cs:9)
+UnityEngine.Logger:Log (UnityEngine.LogType,object) (at /Users/bokken/build/output/unity/unity/Runtime/Export/Logging/Logger.cs:60)
+UnityEngine.Debug:Log (object) (at /Users/bokken/build/output/unity/unity/Runtime/Export/Debug/Debug.bindings.cs:123)
+Duelverse.App.DuelSessionManager:SaveCurrentReplay () (at /Users/frankjiang/dev/projects/Duelverse/client/UnityProject/Assets/Game/App/DuelSessionManager.cs:413)
+Duelverse.App.DuelSessionManager:Update () (at /Users/frankjiang/dev/projects/Duelverse/client/UnityProject/Assets/Game/App/DuelSessionManager.cs:176)
+
+(Filename: /Users/bokken/build/output/unity/unity/Runtime/Export/Debug/Debug.bindings.cs Line: 123)
+
+Unloading 4 Unused Serialized files (Serialized files now loaded: 0)
+UnloadTime: 1.021958 ms
+Unloading 895 unused Assets / (11.2 MB). Loaded Objects now: 3179.
+Memory consumption went from 115.3 MB to 104.1 MB.
+Total: 3.684042 ms (FindLiveObjects: 0.102958 ms CreateObjectMapping: 0.047125 ms MarkObjects: 1.964500 ms  DeleteObjects: 1.569375 ms)
+
+Unloading 0 Unused Serialized files (Serialized files now loaded: 0)
+Unloading 0 unused Assets / (1.1 KB). Loaded Objects now: 3178.
+Memory consumption went from 102.1 MB to 102.1 MB.
+Total: 2.187167 ms (FindLiveObjects: 0.072042 ms CreateObjectMapping: 0.028000 ms MarkObjects: 2.078875 ms  DeleteObjects: 0.008042 ms)
+
+DUELVERSE_PERF_DUEL 1 decisions=38 memory=548913152 growth=117014528
+UnityEngine.Debug:ExtractStackTraceNoAlloc (byte*,int,string)
+UnityEngine.StackTraceUtility:ExtractStackTrace () (at /Users/bokken/build/output/unity/unity/Runtime/Export/Scripting/StackTrace.cs:35)
+UnityEngine.DebugLogHandler:Internal_Log (UnityEngine.LogType,UnityEngine.LogOption,string,UnityEngine.Object)
+UnityEngine.DebugLogHandler:LogFormat (UnityEngine.LogType,UnityEngine.Object,string,object[]) (at /Users/bokken/build/output/unity/unity/Runtime/Export/Logging/DebugLogHandler.cs:9)
+UnityEngine.Logger:Log (UnityEngine.LogType,object) (at /Users/bokken/build/output/unity/unity/Runtime/Export/Logging/Logger.cs:60)
+UnityEngine.Debug:Log (object) (at /Users/bokken/build/output/unity/unity/Runtime/Export/Debug/Debug.bindings.cs:123)
+Duelverse.App.PlayerPerformanceRunner/<RunCore>d__28:MoveNext () (at /Users/frankjiang/dev/projects/Duelverse/client/UnityProject/Assets/Game/App/PlayerPerformanceRunner.cs:264)
+Duelverse.App.PlayerPerformanceRunner/<GuardedRun>d__27:MoveNext () (at /Users/frankjiang/dev/projects/Duelverse/client/UnityProject/Assets/Game/App/PlayerPerformanceRunner.cs:151)
+UnityEngine.SetupCoroutine:InvokeMoveNext (System.Collections.IEnumerator,intptr) (at /Users/bokken/build/output/unity/unity/Runtime/Export/Scripting/Coroutines.cs:17)
+
+(Filename: /Users/bokken/build/output/unity/unity/Runtime/Export/Debug/Debug.bindings.cs Line: 123)
+
+Unloading 4 Unused Serialized files (Serialized files now loaded: 0)
+UnloadTime: 0.141041 ms
+Unloading 11 unused Assets / (0 B). Loaded Objects now: 4213.
+Memory consumption went from 110.7 MB to 110.7 MB.
+Total: 2.305708 ms (FindLiveObjects: 0.099959 ms CreateObjectMapping: 0.040416 ms MarkObjects: 2.149375 ms  DeleteObjects: 0.015792 ms)
+
+DUEL_REPLAY_SAVED /Users/frankjiang/Library/Application Support/Duelverse/Duelverse/Replays/duel-20261206-090430-485fc8.dvr responses=481
+UnityEngine.Debug:ExtractStackTraceNoAlloc (byte*,int,string)
+UnityEngine.StackTraceUtility:ExtractStackTrace () (at /Users/bokken/build/output/unity/unity/Runtime/Export/Scripting/StackTrace.cs:35)
+UnityEngine.DebugLogHandler:Internal_Log (UnityEngine.LogType,UnityEngine.LogOption,string,UnityEngine.Object)
+UnityEngine.DebugLogHandler:LogFormat (UnityEngine.LogType,UnityEngine.Object,string,object[]) (at /Users/bokken/build/output/unity/unity/Runtime/Export/Logging/DebugLogHandler.cs:9)
+UnityEngine.Logger:Log (UnityEngine.LogType,object) (at /Users/bokken/build/output/unity/unity/Runtime/Export/Logging/Logger.cs:60)
+UnityEngine.Debug:Log (object) (at /Users/bokken/build/output/unity/unity/Runtime/Export/Debug/Debug.bindings.cs:123)
+Duelverse.App.DuelSessionManager:SaveCurrentReplay () (at /Users/frankjiang/dev/projects/Duelverse/client/UnityProject/Assets/Game/App/DuelSessionManager.cs:413)
+Duelverse.App.DuelSessionManager:Update () (at /Users/frankjiang/dev/projects/Duelverse/client/UnityProject/Assets/Game/App/DuelSessionManager.cs:176)
+
+(Filename: /Users/bokken/build/output/unity/unity/Runtime/Export/Debug/Debug.bindings.cs Line: 123)
+
+Unloading 3 Unused Serialized files (Serialized files now loaded: 0)
+UnloadTime: 0.903750 ms
+Unloading 889 unused Assets / (10.8 MB). Loaded Objects now: 3192.
+Memory consumption went from 115.6 MB to 104.9 MB.
+Total: 3.325334 ms (FindLiveObjects: 0.094542 ms CreateObjectMapping: 0.041833 ms MarkObjects: 2.197709 ms  DeleteObjects: 0.991167 ms)
+
+Unloading 0 Unused Serialized files (Serialized files now loaded: 0)
+Unloading 0 unused Assets / (1.4 KB). Loaded Objects now: 3191.
+Memory consumption went from 102.4 MB to 102.4 MB.
+Total: 2.032792 ms (FindLiveObjects: 0.080917 ms CreateObjectMapping: 0.029958 ms MarkObjects: 1.918208 ms  DeleteObjects: 0.003667 ms)
+
+DUELVERSE_PERF_DUEL 2 decisions=69 memory=545652736 growth=113754112
+UnityEngine.Debug:ExtractStackTraceNoAlloc (byte*,int,string)
+UnityEngine.StackTraceUtility:ExtractStackTrace () (at /Users/bokken/build/output/unity/unity/Runtime/Export/Scripting/StackTrace.cs:35)
+UnityEngine.DebugLogHandler:Internal_Log (UnityEngine.LogType,UnityEngine.LogOption,string,UnityEngine.Object)
+UnityEngine.DebugLogHandler:LogFormat (UnityEngine.LogType,UnityEngine.Object,string,object[]) (at /Users/bokken/build/output/unity/unity/Runtime/Export/Logging/DebugLogHandler.cs:9)
+UnityEngine.Logger:Log (UnityEngine.LogType,object) (at /Users/bokken/build/output/unity/unity/Runtime/Export/Logging/Logger.cs:60)
+UnityEngine.Debug:Log (object) (at /Users/bokken/build/output/unity/unity/Runtime/Export/Debug/Debug.bindings.cs:123)
+Duelverse.App.PlayerPerformanceRunner/<RunCore>d__28:MoveNext () (at /Users/frankjiang/dev/projects/Duelverse/client/UnityProject/Assets/Game/App/PlayerPerformanceRunner.cs:264)
+Duelverse.App.PlayerPerformanceRunner/<GuardedRun>d__27:MoveNext () (at /Users/frankjiang/dev/projects/Duelverse/client/UnityProject/Assets/Game/App/PlayerPerformanceRunner.cs:151)
+UnityEngine.SetupCoroutine:InvokeMoveNext (System.Collections.IEnumerator,intptr) (at /Users/bokken/build/output/unity/unity/Runtime/Export/Scripting/Coroutines.cs:17)
+
+(Filename: /Users/bokken/build/output/unity/unity/Runtime/Export/Debug/Debug.bindings.cs Line: 123)
+
+Unloading 4 Unused Serialized files (Serialized files now loaded: 0)
+UnloadTime: 0.152625 ms
+Unloading 11 unused Assets / (0 B). Loaded Objects now: 4223.
+Memory consumption went from 111.0 MB to 111.0 MB.
+Total: 2.221458 ms (FindLiveObjects: 0.096750 ms CreateObjectMapping: 0.044416 ms MarkObjects: 2.069250 ms  DeleteObjects: 0.010916 ms)
+
+DUEL_REPLAY_SAVED /Users/frankjiang/Library/Application Support/Duelverse/Duelverse/Replays/duel-20261206-090431-172f0c.dvr responses=387
+UnityEngine.Debug:ExtractStackTraceNoAlloc (byte*,int,string)
+UnityEngine.StackTraceUtility:ExtractStackTrace () (at /Users/bokken/build/output/unity/unity/Runtime/Export/Scripting/StackTrace.cs:35)
+UnityEngine.DebugLogHandler:Internal_Log (UnityEngine.LogType,UnityEngine.LogOption,string,UnityEngine.Object)
+UnityEngine.DebugLogHandler:LogFormat (UnityEngine.LogType,UnityEngine.Object,string,object[]) (at /Users/bokken/build/output/unity/unity/Runtime/Export/Logging/DebugLogHandler.cs:9)
+UnityEngine.Logger:Log (UnityEngine.LogType,object) (at /Users/bokken/build/output/unity/unity/Runtime/Export/Logging/Logger.cs:60)
+UnityEngine.Debug:Log (object) (at /Users/bokken/build/output/unity/unity/Runtime/Export/Debug/Debug.bindings.cs:123)
+Duelverse.App.DuelSessionManager:SaveCurrentReplay () (at /Users/frankjiang/dev/projects/Duelverse/client/UnityProject/Assets/Game/App/DuelSessionManager.cs:413)
+Duelverse.App.DuelSessionManager:Update () (at /Users/frankjiang/dev/projects/Duelverse/client/UnityProject/Assets/Game/App/DuelSessionManager.cs:176)
+
+(Filename: /Users/bokken/build/output/unity/unity/Runtime/Export/Debug/Debug.bindings.cs Line: 123)
+
+Unloading 3 Unused Serialized files (Serialized files now loaded: 0)
+UnloadTime: 0.844792 ms
+Unloading 890 unused Assets / (11.0 MB). Loaded Objects now: 3191.
+Memory consumption went from 115.6 MB to 104.7 MB.
+Total: 3.448291 ms (FindLiveObjects: 0.094500 ms CreateObjectMapping: 0.050250 ms MarkObjects: 2.165750 ms  DeleteObjects: 1.137709 ms)
+
+Unloading 0 Unused Serialized files (Serialized files now loaded: 0)
+Unloading 0 unused Assets / (1.4 KB). Loaded Objects now: 3190.
+Memory consumption went from 102.4 MB to 102.4 MB.
+Total: 2.187750 ms (FindLiveObjects: 0.078458 ms CreateObjectMapping: 0.033334 ms MarkObjects: 2.072041 ms  DeleteObjects: 0.003875 ms)
+
+DUELVERSE_PERF_DUEL 3 decisions=48 memory=546848768 growth=114950144
+UnityEngine.Debug:ExtractStackTraceNoAlloc (byte*,int,string)
+UnityEngine.StackTraceUtility:ExtractStackTrace () (at /Users/bokken/build/output/unity/unity/Runtime/Export/Scripting/StackTrace.cs:35)
+UnityEngine.DebugLogHandler:Internal_Log (UnityEngine.LogType,UnityEngine.LogOption,string,UnityEngine.Object)
+UnityEngine.DebugLogHandler:LogFormat (UnityEngine.LogType,UnityEngine.Object,string,object[]) (at /Users/bokken/build/output/unity/unity/Runtime/Export/Logging/DebugLogHandler.cs:9)
+UnityEngine.Logger:Log (UnityEngine.LogType,object) (at /Users/bokken/build/output/unity/unity/Runtime/Export/Logging/Logger.cs:60)
+UnityEngine.Debug:Log (object) (at /Users/bokken/build/output/unity/unity/Runtime/Export/Debug/Debug.bindings.cs:123)
+Duelverse.App.PlayerPerformanceRunner/<RunCore>d__28:MoveNext () (at /Users/frankjiang/dev/projects/Duelverse/client/UnityProject/Assets/Game/App/PlayerPerformanceRunner.cs:264)
+Duelverse.App.PlayerPerformanceRunner/<GuardedRun>d__27:MoveNext () (at /Users/frankjiang/dev/projects/Duelverse/client/UnityProject/Assets/Game/App/PlayerPerformanceRunner.cs:151)
+UnityEngine.SetupCoroutine:InvokeMoveNext (System.Collections.IEnumerator,intptr) (at /Users/bokken/build/output/unity/unity/Runtime/Export/Scripting/Coroutines.cs:17)
+
+(Filename: /Users/bokken/build/output/unity/unity/Runtime/Export/Debug/Debug.bindings.cs Line: 123)
+
+Unloading 4 Unused Serialized files (Serialized files now loaded: 0)
+UnloadTime: 0.144291 ms
+Unloading 11 unused Assets / (0 B). Loaded Objects now: 4223.
+Memory consumption went from 111.0 MB to 111.0 MB.
+Total: 2.282167 ms (FindLiveObjects: 0.094042 ms CreateObjectMapping: 0.039583 ms MarkObjects: 2.138292 ms  DeleteObjects: 0.010250 ms)
+
+DUEL_REPLAY_SAVED /Users/frankjiang/Library/Application Support/Duelverse/Duelverse/Replays/duel-20261206-090432-997535.dvr responses=297
+UnityEngine.Debug:ExtractStackTraceNoAlloc (byte*,int,string)
+UnityEngine.StackTraceUtility:ExtractStackTrace () (at /Users/bokken/build/output/unity/unity/Runtime/Export/Scripting/StackTrace.cs:35)
+UnityEngine.DebugLogHandler:Internal_Log (UnityEngine.LogType,UnityEngine.LogOption,string,UnityEngine.Object)
+UnityEngine.DebugLogHandler:LogFormat (UnityEngine.LogType,UnityEngine.Object,string,object[]) (at /Users/bokken/build/output/unity/unity/Runtime/Export/Logging/DebugLogHandler.cs:9)
+UnityEngine.Logger:Log (UnityEngine.LogType,object) (at /Users/bokken/build/output/unity/unity/Runtime/Export/Logging/Logger.cs:60)
+UnityEngine.Debug:Log (object) (at /Users/bokken/build/output/unity/unity/Runtime/Export/Debug/Debug.bindings.cs:123)
+Duelverse.App.DuelSessionManager:SaveCurrentReplay () (at /Users/frankjiang/dev/projects/Duelverse/client/UnityProject/Assets/Game/App/DuelSessionManager.cs:413)
+Duelverse.App.DuelSessionManager:Update () (at /Users/frankjiang/dev/projects/Duelverse/client/UnityProject/Assets/Game/App/DuelSessionManager.cs:176)
+
+(Filename: /Users/bokken/build/output/unity/unity/Runtime/Export/Debug/Debug.bindings.cs Line: 123)
+
+Unloading 3 Unused Serialized files (Serialized files now loaded: 0)
+UnloadTime: 0.581291 ms
+Unloading 890 unused Assets / (11.2 MB). Loaded Objects now: 3191.
+Memory consumption went from 115.6 MB to 104.4 MB.
+Total: 3.331375 ms (FindLiveObjects: 0.094542 ms CreateObjectMapping: 0.041875 ms MarkObjects: 2.152000 ms  DeleteObjects: 1.042875 ms)
+
+Unloading 0 Unused Serialized files (Serialized files now loaded: 0)
+Unloading 0 unused Assets / (1.9 KB). Loaded Objects now: 3190.
+Memory consumption went from 102.4 MB to 102.4 MB.
+Total: 2.143792 ms (FindLiveObjects: 0.070000 ms CreateObjectMapping: 0.073250 ms MarkObjects: 1.996458 ms  DeleteObjects: 0.003958 ms)
+
+DUELVERSE_PERF_DUEL 4 decisions=39 memory=554942464 growth=123043840
+UnityEngine.Debug:ExtractStackTraceNoAlloc (byte*,int,string)
+UnityEngine.StackTraceUtility:ExtractStackTrace () (at /Users/bokken/build/output/unity/unity/Runtime/Export/Scripting/StackTrace.cs:35)
+UnityEngine.DebugLogHandler:Internal_Log (UnityEngine.LogType,UnityEngine.LogOption,string,UnityEngine.Object)
+UnityEngine.DebugLogHandler:LogFormat (UnityEngine.LogType,UnityEngine.Object,string,object[]) (at /Users/bokken/build/output/unity/unity/Runtime/Export/Logging/DebugLogHandler.cs:9)
+UnityEngine.Logger:Log (UnityEngine.LogType,object) (at /Users/bokken/build/output/unity/unity/Runtime/Export/Logging/Logger.cs:60)
+UnityEngine.Debug:Log (object) (at /Users/bokken/build/output/unity/unity/Runtime/Export/Debug/Debug.bindings.cs:123)
+Duelverse.App.PlayerPerformanceRunner/<RunCore>d__28:MoveNext () (at /Users/frankjiang/dev/projects/Duelverse/client/UnityProject/Assets/Game/App/PlayerPerformanceRunner.cs:264)
+Duelverse.App.PlayerPerformanceRunner/<GuardedRun>d__27:MoveNext () (at /Users/frankjiang/dev/projects/Duelverse/client/UnityProject/Assets/Game/App/PlayerPerformanceRunner.cs:151)
+UnityEngine.SetupCoroutine:InvokeMoveNext (System.Collections.IEnumerator,intptr) (at /Users/bokken/build/output/unity/unity/Runtime/Export/Scripting/Coroutines.cs:17)
+
+(Filename: /Users/bokken/build/output/unity/unity/Runtime/Export/Debug/Debug.bindings.cs Line: 123)
+
+Unloading 4 Unused Serialized files (Serialized files now loaded: 0)
+UnloadTime: 0.155541 ms
+Unloading 11 unused Assets / (0 B). Loaded Objects now: 4223.
+Memory consumption went from 111.0 MB to 111.0 MB.
+Total: 2.268708 ms (FindLiveObjects: 0.096750 ms CreateObjectMapping: 0.042083 ms MarkObjects: 2.120000 ms  DeleteObjects: 0.009750 ms)
+
+DUEL_REPLAY_SAVED /Users/frankjiang/Library/Application Support/Duelverse/Duelverse/Replays/duel-20261206-090432-126842.dvr responses=248
+UnityEngine.Debug:ExtractStackTraceNoAlloc (byte*,int,string)
+UnityEngine.StackTraceUtility:ExtractStackTrace () (at /Users/bokken/build/output/unity/unity/Runtime/Export/Scripting/StackTrace.cs:35)
+UnityEngine.DebugLogHandler:Internal_Log (UnityEngine.LogType,UnityEngine.LogOption,string,UnityEngine.Object)
+UnityEngine.DebugLogHandler:LogFormat (UnityEngine.LogType,UnityEngine.Object,string,object[]) (at /Users/bokken/build/output/unity/unity/Runtime/Export/Logging/DebugLogHandler.cs:9)
+UnityEngine.Logger:Log (UnityEngine.LogType,object) (at /Users/bokken/build/output/unity/unity/Runtime/Export/Logging/Logger.cs:60)
+UnityEngine.Debug:Log (object) (at /Users/bokken/build/output/unity/unity/Runtime/Export/Debug/Debug.bindings.cs:123)
+Duelverse.App.DuelSessionManager:SaveCurrentReplay () (at /Users/frankjiang/dev/projects/Duelverse/client/UnityProject/Assets/Game/App/DuelSessionManager.cs:413)
+Duelverse.App.DuelSessionManager:Update () (at /Users/frankjiang/dev/projects/Duelverse/client/UnityProject/Assets/Game/App/DuelSessionManager.cs:176)
+
+(Filename: /Users/bokken/build/output/unity/unity/Runtime/Export/Debug/Debug.bindings.cs Line: 123)
+
+Unloading 3 Unused Serialized files (Serialized files now loaded: 0)
+UnloadTime: 0.553250 ms
+Unloading 890 unused Assets / (11.0 MB). Loaded Objects now: 3191.
+Memory consumption went from 115.6 MB to 104.6 MB.
+Total: 3.114333 ms (FindLiveObjects: 0.091625 ms CreateObjectMapping: 0.039083 ms MarkObjects: 1.989292 ms  DeleteObjects: 0.994208 ms)
+
+Unloading 0 Unused Serialized files (Serialized files now loaded: 0)
+Unloading 0 unused Assets / (1.4 KB). Loaded Objects now: 3190.
+Memory consumption went from 102.4 MB to 102.4 MB.
+Total: 2.158125 ms (FindLiveObjects: 0.096500 ms CreateObjectMapping: 0.031042 ms MarkObjects: 2.026625 ms  DeleteObjects: 0.003875 ms)
+
+DUELVERSE_PERF_DUEL 5 decisions=34 memory=555827200 growth=123928576
+UnityEngine.Debug:ExtractStackTraceNoAlloc (byte*,int,string)
+UnityEngine.StackTraceUtility:ExtractStackTrace () (at /Users/bokken/build/output/unity/unity/Runtime/Export/Scripting/StackTrace.cs:35)
+UnityEngine.DebugLogHandler:Internal_Log (UnityEngine.LogType,UnityEngine.LogOption,string,UnityEngine.Object)
+UnityEngine.DebugLogHandler:LogFormat (UnityEngine.LogType,UnityEngine.Object,string,object[]) (at /Users/bokken/build/output/unity/unity/Runtime/Export/Logging/DebugLogHandler.cs:9)
+UnityEngine.Logger:Log (UnityEngine.LogType,object) (at /Users/bokken/build/output/unity/unity/Runtime/Export/Logging/Logger.cs:60)
+UnityEngine.Debug:Log (object) (at /Users/bokken/build/output/unity/unity/Runtime/Export/Debug/Debug.bindings.cs:123)
+Duelverse.App.PlayerPerformanceRunner/<RunCore>d__28:MoveNext () (at /Users/frankjiang/dev/projects/Duelverse/client/UnityProject/Assets/Game/App/PlayerPerformanceRunner.cs:264)
+Duelverse.App.PlayerPerformanceRunner/<GuardedRun>d__27:MoveNext () (at /Users/frankjiang/dev/projects/Duelverse/client/UnityProject/Assets/Game/App/PlayerPerformanceRunner.cs:151)
+UnityEngine.SetupCoroutine:InvokeMoveNext (System.Collections.IEnumerator,intptr) (at /Users/bokken/build/output/unity/unity/Runtime/Export/Scripting/Coroutines.cs:17)
+
+(Filename: /Users/bokken/build/output/unity/unity/Runtime/Export/Debug/Debug.bindings.cs Line: 123)
+
+Unloading 4 Unused Serialized files (Serialized files now loaded: 0)
+UnloadTime: 0.141625 ms
+Unloading 11 unused Assets / (0 B). Loaded Objects now: 4223.
+Memory consumption went from 111.0 MB to 111.0 MB.
+Total: 2.292959 ms (FindLiveObjects: 0.099167 ms CreateObjectMapping: 0.047958 ms MarkObjects: 2.136167 ms  DeleteObjects: 0.009667 ms)
+
+DUEL_REPLAY_SAVED /Users/frankjiang/Library/Application Support/Duelverse/Duelverse/Replays/duel-20261206-090433-cc0faa.dvr responses=235
+UnityEngine.Debug:ExtractStackTraceNoAlloc (byte*,int,string)
+UnityEngine.StackTraceUtility:ExtractStackTrace () (at /Users/bokken/build/output/unity/unity/Runtime/Export/Scripting/StackTrace.cs:35)
+UnityEngine.DebugLogHandler:Internal_Log (UnityEngine.LogType,UnityEngine.LogOption,string,UnityEngine.Object)
+UnityEngine.DebugLogHandler:LogFormat (UnityEngine.LogType,UnityEngine.Object,string,object[]) (at /Users/bokken/build/output/unity/unity/Runtime/Export/Logging/DebugLogHandler.cs:9)
+UnityEngine.Logger:Log (UnityEngine.LogType,object) (at /Users/bokken/build/output/unity/unity/Runtime/Export/Logging/Logger.cs:60)
+UnityEngine.Debug:Log (object) (at /Users/bokken/build/output/unity/unity/Runtime/Export/Debug/Debug.bindings.cs:123)
+Duelverse.App.DuelSessionManager:SaveCurrentReplay () (at /Users/frankjiang/dev/projects/Duelverse/client/UnityProject/Assets/Game/App/DuelSessionManager.cs:413)
+Duelverse.App.DuelSessionManager:Update () (at /Users/frankjiang/dev/projects/Duelverse/client/UnityProject/Assets/Game/App/DuelSessionManager.cs:176)
+
+(Filename: /Users/bokken/build/output/unity/unity/Runtime/Export/Debug/Debug.bindings.cs Line: 123)
+
+Unloading 3 Unused Serialized files (Serialized files now loaded: 0)
+UnloadTime: 0.587625 ms
+Unloading 890 unused Assets / (9.6 MB). Loaded Objects now: 3191.
+Memory consumption went from 115.1 MB to 105.5 MB.
+Total: 3.153750 ms (FindLiveObjects: 0.094542 ms CreateObjectMapping: 0.039958 ms MarkObjects: 2.065708 ms  DeleteObjects: 0.953416 ms)
+
+Unloading 0 Unused Serialized files (Serialized files now loaded: 0)
+Unloading 0 unused Assets / (1.4 KB). Loaded Objects now: 3190.
+Memory consumption went from 102.4 MB to 102.4 MB.
+Total: 2.235375 ms (FindLiveObjects: 0.081500 ms CreateObjectMapping: 0.030791 ms MarkObjects: 2.114792 ms  DeleteObjects: 0.008208 ms)
+
+DUELVERSE_PERF_DUEL 6 decisions=28 memory=555712512 growth=123813888
+UnityEngine.Debug:ExtractStackTraceNoAlloc (byte*,int,string)
+UnityEngine.StackTraceUtility:ExtractStackTrace () (at /Users/bokken/build/output/unity/unity/Runtime/Export/Scripting/StackTrace.cs:35)
+UnityEngine.DebugLogHandler:Internal_Log (UnityEngine.LogType,UnityEngine.LogOption,string,UnityEngine.Object)
+UnityEngine.DebugLogHandler:LogFormat (UnityEngine.LogType,UnityEngine.Object,string,object[]) (at /Users/bokken/build/output/unity/unity/Runtime/Export/Logging/DebugLogHandler.cs:9)
+UnityEngine.Logger:Log (UnityEngine.LogType,object) (at /Users/bokken/build/output/unity/unity/Runtime/Export/Logging/Logger.cs:60)
+UnityEngine.Debug:Log (object) (at /Users/bokken/build/output/unity/unity/Runtime/Export/Debug/Debug.bindings.cs:123)
+Duelverse.App.PlayerPerformanceRunner/<RunCore>d__28:MoveNext () (at /Users/frankjiang/dev/projects/Duelverse/client/UnityProject/Assets/Game/App/PlayerPerformanceRunner.cs:264)
+Duelverse.App.PlayerPerformanceRunner/<GuardedRun>d__27:MoveNext () (at /Users/frankjiang/dev/projects/Duelverse/client/UnityProject/Assets/Game/App/PlayerPerformanceRunner.cs:151)
+UnityEngine.SetupCoroutine:InvokeMoveNext (System.Collections.IEnumerator,intptr) (at /Users/bokken/build/output/unity/unity/Runtime/Export/Scripting/Coroutines.cs:17)
+
+(Filename: /Users/bokken/build/output/unity/unity/Runtime/Export/Debug/Debug.bindings.cs Line: 123)
+
+Unloading 4 Unused Serialized files (Serialized files now loaded: 0)
+UnloadTime: 0.149708 ms
+Unloading 11 unused Assets / (0 B). Loaded Objects now: 4223.
+Memory consumption went from 111.0 MB to 111.0 MB.
+Total: 2.218917 ms (FindLiveObjects: 0.099833 ms CreateObjectMapping: 0.040375 ms MarkObjects: 2.063375 ms  DeleteObjects: 0.015208 ms)
+
+DUEL_REPLAY_SAVED /Users/frankjiang/Library/Application Support/Duelverse/Duelverse/Replays/duel-20261206-090434-d27368.dvr responses=356
+UnityEngine.Debug:ExtractStackTraceNoAlloc (byte*,int,string)
+UnityEngine.StackTraceUtility:ExtractStackTrace () (at /Users/bokken/build/output/unity/unity/Runtime/Export/Scripting/StackTrace.cs:35)
+UnityEngine.DebugLogHandler:Internal_Log (UnityEngine.LogType,UnityEngine.LogOption,string,UnityEngine.Object)
+UnityEngine.DebugLogHandler:LogFormat (UnityEngine.LogType,UnityEngine.Object,string,object[]) (at /Users/bokken/build/output/unity/unity/Runtime/Export/Logging/DebugLogHandler.cs:9)
+UnityEngine.Logger:Log (UnityEngine.LogType,object) (at /Users/bokken/build/output/unity/unity/Runtime/Export/Logging/Logger.cs:60)
+UnityEngine.Debug:Log (object) (at /Users/bokken/build/output/unity/unity/Runtime/Export/Debug/Debug.bindings.cs:123)
+Duelverse.App.DuelSessionManager:SaveCurrentReplay () (at /Users/frankjiang/dev/projects/Duelverse/client/UnityProject/Assets/Game/App/DuelSessionManager.cs:413)
+Duelverse.App.DuelSessionManager:Update () (at /Users/frankjiang/dev/projects/Duelverse/client/UnityProject/Assets/Game/App/DuelSessionManager.cs:176)
+
+(Filename: /Users/bokken/build/output/unity/unity/Runtime/Export/Debug/Debug.bindings.cs Line: 123)
+
+Unloading 3 Unused Serialized files (Serialized files now loaded: 0)
+UnloadTime: 0.558084 ms
+Unloading 890 unused Assets / (10.6 MB). Loaded Objects now: 3191.
+Memory consumption went from 115.6 MB to 105.1 MB.
+Total: 3.841333 ms (FindLiveObjects: 0.096250 ms CreateObjectMapping: 0.041625 ms MarkObjects: 2.079042 ms  DeleteObjects: 1.624375 ms)
+
+Unloading 0 Unused Serialized files (Serialized files now loaded: 0)
+Unloading 0 unused Assets / (1.4 KB). Loaded Objects now: 3190.
+Memory consumption went from 102.4 MB to 102.4 MB.
+Total: 2.373083 ms (FindLiveObjects: 0.092500 ms CreateObjectMapping: 0.071084 ms MarkObjects: 2.204666 ms  DeleteObjects: 0.004667 ms)
+
+DUELVERSE_PERF_DUEL 7 decisions=49 memory=557154304 growth=125255680
+UnityEngine.Debug:ExtractStackTraceNoAlloc (byte*,int,string)
+UnityEngine.StackTraceUtility:ExtractStackTrace () (at /Users/bokken/build/output/unity/unity/Runtime/Export/Scripting/StackTrace.cs:35)
+UnityEngine.DebugLogHandler:Internal_Log (UnityEngine.LogType,UnityEngine.LogOption,string,UnityEngine.Object)
+UnityEngine.DebugLogHandler:LogFormat (UnityEngine.LogType,UnityEngine.Object,string,object[]) (at /Users/bokken/build/output/unity/unity/Runtime/Export/Logging/DebugLogHandler.cs:9)
+UnityEngine.Logger:Log (UnityEngine.LogType,object) (at /Users/bokken/build/output/unity/unity/Runtime/Export/Logging/Logger.cs:60)
+UnityEngine.Debug:Log (object) (at /Users/bokken/build/output/unity/unity/Runtime/Export/Debug/Debug.bindings.cs:123)
+Duelverse.App.PlayerPerformanceRunner/<RunCore>d__28:MoveNext () (at /Users/frankjiang/dev/projects/Duelverse/client/UnityProject/Assets/Game/App/PlayerPerformanceRunner.cs:264)
+Duelverse.App.PlayerPerformanceRunner/<GuardedRun>d__27:MoveNext () (at /Users/frankjiang/dev/projects/Duelverse/client/UnityProject/Assets/Game/App/PlayerPerformanceRunner.cs:151)
+UnityEngine.SetupCoroutine:InvokeMoveNext (System.Collections.IEnumerator,intptr) (at /Users/bokken/build/output/unity/unity/Runtime/Export/Scripting/Coroutines.cs:17)
+
+(Filename: /Users/bokken/build/output/unity/unity/Runtime/Export/Debug/Debug.bindings.cs Line: 123)
+
+Unloading 4 Unused Serialized files (Serialized files now loaded: 0)
+UnloadTime: 0.142834 ms
+Unloading 11 unused Assets / (0 B). Loaded Objects now: 4223.
+Memory consumption went from 111.0 MB to 111.0 MB.
+Total: 2.348833 ms (FindLiveObjects: 0.113875 ms CreateObjectMapping: 0.043167 ms MarkObjects: 2.170333 ms  DeleteObjects: 0.021333 ms)
+
+DUEL_REPLAY_SAVED /Users/frankjiang/Library/Application Support/Duelverse/Duelverse/Replays/duel-20261206-090434-b984c9.dvr responses=166
+UnityEngine.Debug:ExtractStackTraceNoAlloc (byte*,int,string)
+UnityEngine.StackTraceUtility:ExtractStackTrace () (at /Users/bokken/build/output/unity/unity/Runtime/Export/Scripting/StackTrace.cs:35)
+UnityEngine.DebugLogHandler:Internal_Log (UnityEngine.LogType,UnityEngine.LogOption,string,UnityEngine.Object)
+UnityEngine.DebugLogHandler:LogFormat (UnityEngine.LogType,UnityEngine.Object,string,object[]) (at /Users/bokken/build/output/unity/unity/Runtime/Export/Logging/DebugLogHandler.cs:9)
+UnityEngine.Logger:Log (UnityEngine.LogType,object) (at /Users/bokken/build/output/unity/unity/Runtime/Export/Logging/Logger.cs:60)
+UnityEngine.Debug:Log (object) (at /Users/bokken/build/output/unity/unity/Runtime/Export/Debug/Debug.bindings.cs:123)
+Duelverse.App.DuelSessionManager:SaveCurrentReplay () (at /Users/frankjiang/dev/projects/Duelverse/client/UnityProject/Assets/Game/App/DuelSessionManager.cs:413)
+Duelverse.App.DuelSessionManager:Update () (at /Users/frankjiang/dev/projects/Duelverse/client/UnityProject/Assets/Game/App/DuelSessionManager.cs:176)
+
+(Filename: /Users/bokken/build/output/unity/unity/Runtime/Export/Debug/Debug.bindings.cs Line: 123)
+
+Unloading 3 Unused Serialized files (Serialized files now loaded: 0)
+UnloadTime: 0.761834 ms
+Unloading 889 unused Assets / (10.5 MB). Loaded Objects now: 3193.
+Memory consumption went from 115.1 MB to 104.6 MB.
+Total: 3.132958 ms (FindLiveObjects: 0.095000 ms CreateObjectMapping: 0.039250 ms MarkObjects: 2.079375 ms  DeleteObjects: 0.919208 ms)
+
+Unloading 0 Unused Serialized files (Serialized files now loaded: 0)
+Unloading 0 unused Assets / (1.7 KB). Loaded Objects now: 3192.
+Memory consumption went from 102.5 MB to 102.5 MB.
+Total: 2.246917 ms (FindLiveObjects: 0.092833 ms CreateObjectMapping: 0.032417 ms MarkObjects: 2.117667 ms  DeleteObjects: 0.003959 ms)
+
+DUELVERSE_PERF_DUEL 8 decisions=12 memory=556433408 growth=124534784
+UnityEngine.Debug:ExtractStackTraceNoAlloc (byte*,int,string)
+UnityEngine.StackTraceUtility:ExtractStackTrace () (at /Users/bokken/build/output/unity/unity/Runtime/Export/Scripting/StackTrace.cs:35)
+UnityEngine.DebugLogHandler:Internal_Log (UnityEngine.LogType,UnityEngine.LogOption,string,UnityEngine.Object)
+UnityEngine.DebugLogHandler:LogFormat (UnityEngine.LogType,UnityEngine.Object,string,object[]) (at /Users/bokken/build/output/unity/unity/Runtime/Export/Logging/DebugLogHandler.cs:9)
+UnityEngine.Logger:Log (UnityEngine.LogType,object) (at /Users/bokken/build/output/unity/unity/Runtime/Export/Logging/Logger.cs:60)
+UnityEngine.Debug:Log (object) (at /Users/bokken/build/output/unity/unity/Runtime/Export/Debug/Debug.bindings.cs:123)
+Duelverse.App.PlayerPerformanceRunner/<RunCore>d__28:MoveNext () (at /Users/frankjiang/dev/projects/Duelverse/client/UnityProject/Assets/Game/App/PlayerPerformanceRunner.cs:264)
+Duelverse.App.PlayerPerformanceRunner/<GuardedRun>d__27:MoveNext () (at /Users/frankjiang/dev/projects/Duelverse/client/UnityProject/Assets/Game/App/PlayerPerformanceRunner.cs:151)
+UnityEngine.SetupCoroutine:InvokeMoveNext (System.Collections.IEnumerator,intptr) (at /Users/bokken/build/output/unity/unity/Runtime/Export/Scripting/Coroutines.cs:17)
+
+(Filename: /Users/bokken/build/output/unity/unity/Runtime/Export/Debug/Debug.bindings.cs Line: 123)
+
+Unloading 4 Unused Serialized files (Serialized files now loaded: 0)
+UnloadTime: 0.140666 ms
+Unloading 11 unused Assets / (0 B). Loaded Objects now: 4224.
+Memory consumption went from 111.1 MB to 111.1 MB.
+Total: 2.267292 ms (FindLiveObjects: 0.099792 ms CreateObjectMapping: 0.048334 ms MarkObjects: 2.099500 ms  DeleteObjects: 0.019500 ms)
+
+DUEL_REPLAY_SAVED /Users/frankjiang/Library/Application Support/Duelverse/Duelverse/Replays/duel-20261206-090435-0328e2.dvr responses=372
+UnityEngine.Debug:ExtractStackTraceNoAlloc (byte*,int,string)
+UnityEngine.StackTraceUtility:ExtractStackTrace () (at /Users/bokken/build/output/unity/unity/Runtime/Export/Scripting/StackTrace.cs:35)
+UnityEngine.DebugLogHandler:Internal_Log (UnityEngine.LogType,UnityEngine.LogOption,string,UnityEngine.Object)
+UnityEngine.DebugLogHandler:LogFormat (UnityEngine.LogType,UnityEngine.Object,string,object[]) (at /Users/bokken/build/output/unity/unity/Runtime/Export/Logging/DebugLogHandler.cs:9)
+UnityEngine.Logger:Log (UnityEngine.LogType,object) (at /Users/bokken/build/output/unity/unity/Runtime/Export/Logging/Logger.cs:60)
+UnityEngine.Debug:Log (object) (at /Users/bokken/build/output/unity/unity/Runtime/Export/Debug/Debug.bindings.cs:123)
+Duelverse.App.DuelSessionManager:SaveCurrentReplay () (at /Users/frankjiang/dev/projects/Duelverse/client/UnityProject/Assets/Game/App/DuelSessionManager.cs:413)
+Duelverse.App.DuelSessionManager:Update () (at /Users/frankjiang/dev/projects/Duelverse/client/UnityProject/Assets/Game/App/DuelSessionManager.cs:176)
+
+(Filename: /Users/bokken/build/output/unity/unity/Runtime/Export/Debug/Debug.bindings.cs Line: 123)
+
+Unloading 3 Unused Serialized files (Serialized files now loaded: 0)
+UnloadTime: 0.668167 ms
+Unloading 888 unused Assets / (11.1 MB). Loaded Objects now: 3194.
+Memory consumption went from 115.6 MB to 104.5 MB.
+Total: 3.457542 ms (FindLiveObjects: 0.111167 ms CreateObjectMapping: 0.054958 ms MarkObjects: 2.177333 ms  DeleteObjects: 1.114000 ms)
+
+Unloading 0 Unused Serialized files (Serialized files now loaded: 0)
+Unloading 0 unused Assets / (1.5 KB). Loaded Objects now: 3193.
+Memory consumption went from 102.5 MB to 102.5 MB.
+Total: 2.141583 ms (FindLiveObjects: 0.089750 ms CreateObjectMapping: 0.031750 ms MarkObjects: 2.016084 ms  DeleteObjects: 0.003916 ms)
+
+DUELVERSE_PERF_DUEL 9 decisions=48 memory=556711936 growth=124813312
+UnityEngine.Debug:ExtractStackTraceNoAlloc (byte*,int,string)
+UnityEngine.StackTraceUtility:ExtractStackTrace () (at /Users/bokken/build/output/unity/unity/Runtime/Export/Scripting/StackTrace.cs:35)
+UnityEngine.DebugLogHandler:Internal_Log (UnityEngine.LogType,UnityEngine.LogOption,string,UnityEngine.Object)
+UnityEngine.DebugLogHandler:LogFormat (UnityEngine.LogType,UnityEngine.Object,string,object[]) (at /Users/bokken/build/output/unity/unity/Runtime/Export/Logging/DebugLogHandler.cs:9)
+UnityEngine.Logger:Log (UnityEngine.LogType,object) (at /Users/bokken/build/output/unity/unity/Runtime/Export/Logging/Logger.cs:60)
+UnityEngine.Debug:Log (object) (at /Users/bokken/build/output/unity/unity/Runtime/Export/Debug/Debug.bindings.cs:123)
+Duelverse.App.PlayerPerformanceRunner/<RunCore>d__28:MoveNext () (at /Users/frankjiang/dev/projects/Duelverse/client/UnityProject/Assets/Game/App/PlayerPerformanceRunner.cs:264)
+Duelverse.App.PlayerPerformanceRunner/<GuardedRun>d__27:MoveNext () (at /Users/frankjiang/dev/projects/Duelverse/client/UnityProject/Assets/Game/App/PlayerPerformanceRunner.cs:151)
+UnityEngine.SetupCoroutine:InvokeMoveNext (System.Collections.IEnumerator,intptr) (at /Users/bokken/build/output/unity/unity/Runtime/Export/Scripting/Coroutines.cs:17)
+
+(Filename: /Users/bokken/build/output/unity/unity/Runtime/Export/Debug/Debug.bindings.cs Line: 123)
+
+Unloading 4 Unused Serialized files (Serialized files now loaded: 0)
+UnloadTime: 0.130250 ms
+Unloading 11 unused Assets / (0 B). Loaded Objects now: 4224.
+Memory consumption went from 111.1 MB to 111.1 MB.
+Total: 2.389583 ms (FindLiveObjects: 0.100208 ms CreateObjectMapping: 0.044541 ms MarkObjects: 2.229625 ms  DeleteObjects: 0.015083 ms)
+
+DUEL_REPLAY_SAVED /Users/frankjiang/Library/Application Support/Duelverse/Duelverse/Replays/duel-20261206-090436-918fe9.dvr responses=410
+UnityEngine.Debug:ExtractStackTraceNoAlloc (byte*,int,string)
+UnityEngine.StackTraceUtility:ExtractStackTrace () (at /Users/bokken/build/output/unity/unity/Runtime/Export/Scripting/StackTrace.cs:35)
+UnityEngine.DebugLogHandler:Internal_Log (UnityEngine.LogType,UnityEngine.LogOption,string,UnityEngine.Object)
+UnityEngine.DebugLogHandler:LogFormat (UnityEngine.LogType,UnityEngine.Object,string,object[]) (at /Users/bokken/build/output/unity/unity/Runtime/Export/Logging/DebugLogHandler.cs:9)
+UnityEngine.Logger:Log (UnityEngine.LogType,object) (at /Users/bokken/build/output/unity/unity/Runtime/Export/Logging/Logger.cs:60)
+UnityEngine.Debug:Log (object) (at /Users/bokken/build/output/unity/unity/Runtime/Export/Debug/Debug.bindings.cs:123)
+Duelverse.App.DuelSessionManager:SaveCurrentReplay () (at /Users/frankjiang/dev/projects/Duelverse/client/UnityProject/Assets/Game/App/DuelSessionManager.cs:413)
+Duelverse.App.DuelSessionManager:Update () (at /Users/frankjiang/dev/projects/Duelverse/client/UnityProject/Assets/Game/App/DuelSessionManager.cs:176)
+
+(Filename: /Users/bokken/build/output/unity/unity/Runtime/Export/Debug/Debug.bindings.cs Line: 123)
+
+Unloading 3 Unused Serialized files (Serialized files now loaded: 0)
+UnloadTime: 0.563583 ms
+Unloading 889 unused Assets / (10.8 MB). Loaded Objects now: 3193.
+Memory consumption went from 115.7 MB to 104.9 MB.
+Total: 3.571209 ms (FindLiveObjects: 0.095917 ms CreateObjectMapping: 0.038833 ms MarkObjects: 2.192833 ms  DeleteObjects: 1.243584 ms)
+
+Unloading 0 Unused Serialized files (Serialized files now loaded: 0)
+Unloading 0 unused Assets / (0.5 KB). Loaded Objects now: 3192.
+Memory consumption went from 102.5 MB to 102.5 MB.
+Total: 2.169041 ms (FindLiveObjects: 0.080042 ms CreateObjectMapping: 0.029667 ms MarkObjects: 2.055916 ms  DeleteObjects: 0.003333 ms)
+
+DUELVERSE_PERF_DUEL 10 decisions=49 memory=559546368 growth=127647744
+UnityEngine.Debug:ExtractStackTraceNoAlloc (byte*,int,string)
+UnityEngine.StackTraceUtility:ExtractStackTrace () (at /Users/bokken/build/output/unity/unity/Runtime/Export/Scripting/StackTrace.cs:35)
+UnityEngine.DebugLogHandler:Internal_Log (UnityEngine.LogType,UnityEngine.LogOption,string,UnityEngine.Object)
+UnityEngine.DebugLogHandler:LogFormat (UnityEngine.LogType,UnityEngine.Object,string,object[]) (at /Users/bokken/build/output/unity/unity/Runtime/Export/Logging/DebugLogHandler.cs:9)
+UnityEngine.Logger:Log (UnityEngine.LogType,object) (at /Users/bokken/build/output/unity/unity/Runtime/Export/Logging/Logger.cs:60)
+UnityEngine.Debug:Log (object) (at /Users/bokken/build/output/unity/unity/Runtime/Export/Debug/Debug.bindings.cs:123)
+Duelverse.App.PlayerPerformanceRunner/<RunCore>d__28:MoveNext () (at /Users/frankjiang/dev/projects/Duelverse/client/UnityProject/Assets/Game/App/PlayerPerformanceRunner.cs:264)
+Duelverse.App.PlayerPerformanceRunner/<GuardedRun>d__27:MoveNext () (at /Users/frankjiang/dev/projects/Duelverse/client/UnityProject/Assets/Game/App/PlayerPerformanceRunner.cs:151)
+UnityEngine.SetupCoroutine:InvokeMoveNext (System.Collections.IEnumerator,intptr) (at /Users/bokken/build/output/unity/unity/Runtime/Export/Scripting/Coroutines.cs:17)
+
+(Filename: /Users/bokken/build/output/unity/unity/Runtime/Export/Debug/Debug.bindings.cs Line: 123)
+
+DUELVERSE_PERF_RESULT PASS duels=10 fps=316.06 low1=115.20 frame_ms=3.16 batches=190 peak_mb=534 growth_mb=10
+UnityEngine.Debug:ExtractStackTraceNoAlloc (byte*,int,string)
+UnityEngine.StackTraceUtility:ExtractStackTrace () (at /Users/bokken/build/output/unity/unity/Runtime/Export/Scripting/StackTrace.cs:35)
+UnityEngine.DebugLogHandler:Internal_Log (UnityEngine.LogType,UnityEngine.LogOption,string,UnityEngine.Object)
+UnityEngine.DebugLogHandler:LogFormat (UnityEngine.LogType,UnityEngine.Object,string,object[]) (at /Users/bokken/build/output/unity/unity/Runtime/Export/Logging/DebugLogHandler.cs:9)
+UnityEngine.Logger:Log (UnityEngine.LogType,object) (at /Users/bokken/build/output/unity/unity/Runtime/Export/Logging/Logger.cs:60)
+UnityEngine.Debug:Log (object) (at /Users/bokken/build/output/unity/unity/Runtime/Export/Debug/Debug.bindings.cs:123)
+Duelverse.App.PlayerPerformanceRunner:WriteAndQuit () (at /Users/frankjiang/dev/projects/Duelverse/client/UnityProject/Assets/Game/App/PlayerPerformanceRunner.cs:498)
+Duelverse.App.PlayerPerformanceRunner/<GuardedRun>d__27:MoveNext () (at /Users/frankjiang/dev/projects/Duelverse/client/UnityProject/Assets/Game/App/PlayerPerformanceRunner.cs:176)
+UnityEngine.SetupCoroutine:InvokeMoveNext (System.Collections.IEnumerator,intptr) (at /Users/bokken/build/output/unity/unity/Runtime/Export/Scripting/Coroutines.cs:17)
+
+(Filename: /Users/bokken/build/output/unity/unity/Runtime/Export/Debug/Debug.bindings.cs Line: 123)
+
+Thread 0x16d127000 may have been prematurely finalized
+[Physics::Module] Cleanup current backend.
+[Physics::Module] Id: 0xf2b8ea05
+Input System module state changed to: ShutdownInProgress.
+Input System polling thread exited.
+Input System module state changed to: Shutdown.
+Thread 0x16becf000 may have been prematurely finalized
+Thread 0x16bf5b000 may have been prematurely finalized
+Thread 0x16bfe7000 may have been prematurely finalized
+Thread 0x16c073000 may have been prematurely finalized
+Thread 0x16c0ff000 may have been prematurely finalized
+Thread 0x16c18b000 may have been prematurely finalized
+Thread 0x16c217000 may have been prematurely finalized
+PlayerConnection::Cleanup##utp:{"type":"MemoryLeaks","version":2,"phase":"Immediate","time":1796547876353,"processId":9061,"allocatedMemory":2907317,"memoryLabels":[{"Default":14161},{"Permanent":1520},{"Thread":39352},{"Manager":539255},{"VertexData":8},{"Geometry":408},{"Texture":16},{"Shader":78377},{"Material":24},{"GfxDevice":38576},{"GfxThread":320},{"Animation":328},{"Audio":3040},{"FreeType":8},{"FontEngine":736},{"Physics":2000},{"Physics2D":16},{"Serialization":520},{"Input":10056},{"JobScheduler":33216},{"TextLib":280},{"Mono":32},{"ScriptingNativeRuntime":128},{"BaseObject":1609216},{"Resource":496},{"Renderer":3536},{"Transform":6485},{"File":857},{"WebCam":32},{"Culling":32},{"Terrain":11250},{"Wind":24},{"String":3200},{"DynamicArray":31752},{"HashMap":14848},{"Utility":298464},{"PoolAlloc":1656},{"AI":40},{"TypeTree":5064},{"ScriptManager":64},{"RuntimeInitializeOnLoadManager":64},{"SpriteAtlas":112},{"GI":7176},{"Director":8152},{"CloudService":288},{"WebRequest":520},{"VR":47482},{"SceneManager":360},{"Video":2080},{"LazyScriptCache":32},{"NativeArray":648},{"Camera":9},{"Secure":241},{"SerializationCache":1576},{"APIUpdating":10320},{"Subsystems":336},{"VirtualTexturing":57496},{"Baselib":16},{"Hierarchy":992},{"CoreStats":13352},{"Identifiers":6480},{"Gui":40},{"CoreBusinessMetrics":120},{"AssetReference":32}]}

@@ -1,0 +1,10 @@
+{
+  "name": "com.duelverse.protocol",
+  "version": "0.1.0",
+  "displayName": "Duelverse Protocol",
+  "unity": "6000.3",
+  "schemaVersion": 1,
+  "dependencies": {
+    "com.duelverse.core": "0.1.0"
+  }
+}

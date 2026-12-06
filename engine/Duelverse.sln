@@ -1,0 +1,40 @@
+﻿
+Microsoft Visual Studio Solution File, Format Version 12.00
+# Visual Studio Version 17
+VisualStudioVersion = 17.0.31903.59
+MinimumVisualStudioVersion = 10.0.40219.1
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Duelverse.EngineAdapter", "Duelverse.EngineAdapter\Duelverse.EngineAdapter.csproj", "{0883A043-79E4-4793-838A-3C8E67DB0D5C}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Duelverse.Tests", "Duelverse.Tests\Duelverse.Tests.csproj", "{6B74F198-B8EA-45CB-AEF4-6A28833133E7}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Duelverse.Core", "Duelverse.Core\Duelverse.Core.csproj", "{BE66B3FD-EC44-41CF-8661-CA5579FBA777}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Duelverse.Protocol", "Duelverse.Protocol\Duelverse.Protocol.csproj", "{34D5D94B-0D35-4EE6-ADCD-0F443C037B48}"
+EndProject
+Global
+	GlobalSection(SolutionConfigurationPlatforms) = preSolution
+		Debug|Any CPU = Debug|Any CPU
+		Release|Any CPU = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(SolutionProperties) = preSolution
+		HideSolutionNode = FALSE
+	EndGlobalSection
+	GlobalSection(ProjectConfigurationPlatforms) = postSolution
+		{0883A043-79E4-4793-838A-3C8E67DB0D5C}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{0883A043-79E4-4793-838A-3C8E67DB0D5C}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{0883A043-79E4-4793-838A-3C8E67DB0D5C}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{0883A043-79E4-4793-838A-3C8E67DB0D5C}.Release|Any CPU.Build.0 = Release|Any CPU
+		{6B74F198-B8EA-45CB-AEF4-6A28833133E7}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{6B74F198-B8EA-45CB-AEF4-6A28833133E7}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{6B74F198-B8EA-45CB-AEF4-6A28833133E7}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{6B74F198-B8EA-45CB-AEF4-6A28833133E7}.Release|Any CPU.Build.0 = Release|Any CPU
+		{BE66B3FD-EC44-41CF-8661-CA5579FBA777}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{BE66B3FD-EC44-41CF-8661-CA5579FBA777}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{BE66B3FD-EC44-41CF-8661-CA5579FBA777}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{BE66B3FD-EC44-41CF-8661-CA5579FBA777}.Release|Any CPU.Build.0 = Release|Any CPU
+		{34D5D94B-0D35-4EE6-ADCD-0F443C037B48}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{34D5D94B-0D35-4EE6-ADCD-0F443C037B48}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{34D5D94B-0D35-4EE6-ADCD-0F443C037B48}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{34D5D94B-0D35-4EE6-ADCD-0F443C037B48}.Release|Any CPU.Build.0 = Release|Any CPU
+	EndGlobalSection
+EndGlobal

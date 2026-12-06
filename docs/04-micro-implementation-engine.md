@@ -1,10 +1,10 @@
 # 第四章：微观实现（上）— M1 Pro 环境、OCGCore 编译、P/Invoke 协议与数据库
 
-> **写给小白的话**：  
-> 这一章是本项目的**"发动机装配说明书"**。你不需要懂 C++ 底层原理，只要按顺序复制每一步命令和代码：  
-> 1. 在你的 MacBook Pro M1 Pro (16+512) 上配好清爽且不爆盘的工具链；  
-> 2. 把 C++ 规则裁判 `edo9300/ygopro-core` 编译成苹果芯片原生库 `libocgcore.dylib`；  
-> 3. 用我们写好的生产级 C# 翻译官代码（P/Invoke）连上它；  
+> **写给小白的话**：
+> 这一章是本项目的**"发动机装配说明书"**。你不需要懂 C++ 底层原理，只要按顺序复制每一步命令和代码：
+> 1. 在你的 MacBook Pro M1 Pro (16+512) 上配好清爽且不爆盘的工具链；
+> 2. 把 C++ 规则裁判 `edo9300/ygopro-core` 编译成苹果芯片原生库 `libocgcore.dylib`；
+> 3. 用我们写好的生产级 C# 翻译官代码（P/Invoke）连上它；
 > 4. 建好 SQLite 数据库并跑通 24 张原创卡的 Lua 效果脚本！
 
 ---
@@ -86,7 +86,7 @@ echo "✅ 基础环境检查通过！"
 
 ## 4.2 Apple Silicon `arm64` 编译 `libocgcore.dylib` 保姆级脚本
 
-> **为什么需要自己编译？**  
+> **为什么需要自己编译？**
 > 因为开源仓库只提供 C++ 源码（还带着内置 Lua 源码），而 Unity 只能加载已经编译好的原生二进制库。在 Mac 上，它是一个叫 **`libocgcore.dylib`** 的动态库。
 
 经过我们对 `edo9300/ygopro-core` 的真实 `premake5.lua` 核查：
@@ -150,8 +150,8 @@ echo "👉 提示: 首次导入 Unity 后，在 Project 窗口点击 libocgcore.
 
 ## 4.3 C# P/Invoke 原生桥接完整生产级代码（100% 对齐 `ocgapi.h` v11.0）
 
-> **小白科普：什么是 P/Invoke？**  
-> C++ 和 C# 说的是两种"语言"。`[DllImport("ocgcore")]` 就像给 C# 装了一个同声传译耳机，让 Unity 里的 C# 代码能直接把指令塞进 `libocgcore.dylib` 里跑。  
+> **小白科普：什么是 P/Invoke？**
+> C++ 和 C# 说的是两种"语言"。`[DllImport("ocgcore")]` 就像给 C# 装了一个同声传译耳机，让 Unity 里的 C# 代码能直接把指令塞进 `libocgcore.dylib` 里跑。
 > **注意两个苹果芯片致命细节**：
 > 1. C++ 回调 C# 的方法必须全部是 `static` 并加上 `[MonoPInvokeCallback]`；
 > 2. 必须用 `GCHandle` 锁住当前 C# 会话对象并把指针传给 `payload`，绝对不能让 C# 垃圾回收器在决斗中途把回调委托扫地出门，否则直接闪退 (`SIGSEGV`)！
@@ -436,7 +436,7 @@ namespace Duelverse.EngineAdapter.Native
                 var info = new OcgNewCardInfo
                 {
                     team = team,
-                    duelist = team,
+                    duelist = 0, // 每队主决斗者的索引均为 0；非零代表队内额外决斗者
                     code = cardCodes[i],
                     con = team,
                     loc = 0x01, // LOCATION_DECK
@@ -557,7 +557,7 @@ namespace Duelverse.EngineAdapter.Native
 ...
 ```
 
-> **为什么这个设计极其救命？**  
+> **为什么这个设计极其救命？**
 > 因为游戏王有超过 70 种 `MSG_*` 消息！在 MVP 阶段你不需要一次全写完——遇到你还没实现的消息类型，只需根据开头 4 字节读出来的 `msgSize`，把读取游标往后跳完这帧，**后面的所有消息完全不受任何错位影响**！
 
 ```csharp
@@ -645,11 +645,11 @@ namespace Duelverse.Protocol
 | `MSG_NEW_PHASE` | `41` | `u16 phase (0x01 DP ~ 0x200 EP)` | 更新阶段指示条高亮并播转阶段音效 |
 | `MSG_DRAW` | `90` | `u8 player, u32 count, [u32 code, u32 pos] * count` | 从卡组飞牌入手机制（脱敏对对手隐藏 `code`） |
 | `MSG_MOVE` | `50` | `u32 code, LocInfoDto prev, LocInfoDto next, u32 reason` | 任何移区（下场/送墓/除外/弹回手牌）主事件 |
-| `MSG_POS_CHANGE` | `53` | `u32 code, u8 con, u8 loc, u32 seq, u32 prevPos, u32 curPos` | 怪兽转攻/转防动画与护盾开关 |
+| `MSG_POS_CHANGE` | `53` | `u32 code, u8 con, u8 loc, u8 seq, u8 prevPos, u8 curPos` | 怪兽转攻/转防动画与护盾开关 |
 | `MSG_SET` | `54` | `u32 code, LocInfoDto loc` | 盖放伏卡到 3D 决斗盘背面贴地 |
 | `MSG_SUMMONING` / `MSG_SPSUMMONING` | `60/62` | `u32 code, LocInfoDto loc` | 触发召唤登场法阵与特写准备 |
 | `MSG_SUMMONED` / `MSG_SPSUMMONED` | `61/63` | *(无 payload)* | 怪兽落地待机完成 |
-| `MSG_CHAINING` | `70` | `u32 code, LocInfoDto loc, u8 trigCon, u8 trigLoc, u32 trigSeq, u64 desc` | 弹出 Chain Link 徽章与发动特效（并触发攻宣暂停判断） |
+| `MSG_CHAINING` | `70` | `u32 code, LocInfoDto loc, u8 trigCon, u8 trigLoc, u32 trigSeq, u64 desc, u32 chainCount` | 弹出 Chain Link 徽章与发动特效（并触发攻宣暂停判断） |
 | `MSG_CHAIN_SOLVING` / `MSG_CHAIN_END` | `72/74` | `MSG_CHAIN_SOLVING: u8 chainCount` | 连锁逆序解算提示 / 整条连锁链收尾 |
 | `MSG_CHAIN_NEGATED` / `MSG_CHAIN_DISABLED` | `75/76` | `u8 chainCount` | 播被反击无效粉碎动画 |
 | `MSG_ATTACK` | `110` | `LocInfoDto attacker, LocInfoDto target (空靶全0)` | **核心触发：切入蓄力姿态 `ChargeHold` 等连锁判断** |
@@ -661,15 +661,15 @@ namespace Duelverse.Protocol
 | `MsgType` 常量 | 数值 | Payload 关键字段结构 | C# 如何编码 Response 字节数组 |
 | :--- | :---: | :--- | :--- |
 | `MSG_RETRY` | `1` | *(无 payload)* | 上次输入非法！打 Error 日志并重新显示上次 Prompt（防止死循环） |
-| `MSG_SELECT_IDLECMD` | `11` | `u8 player`; `u32 summonCount` [u32 code, u8 con, u8 loc, u32 seq]; `u32 spCount` [同前]; `u32 reposCount` [同前]; `u32 msetCount` [同前]; `u32 ssetCount` [同前]; `u32 actCount` [同前 + `u64 desc` + `u8 mode`]; `u8 toBP, u8 toEP, u8 canShuffle` | 发送 4 字节 `int32`: `(idx << 16) | opType`<br/>opType: `0=通召, 1=特召, 2=转表, 3=盖怪, 4=盖魔陷, 5=发动, 6=进战阶, 7=进结束, 8=洗切` |
+| `MSG_SELECT_IDLECMD` | `11` | `u8 player`; `u32 summonCount` [u32 code, u8 con, u8 loc, u32 seq]; `u32 spCount` [同前]; `u32 reposCount` [u32 code, u8 con, u8 loc, **u8 seq**]; `u32 msetCount` [u32 code, u8 con, u8 loc, u32 seq]; `u32 ssetCount` [同 mset]; `u32 actCount` [同 mset + `u64 desc` + `u8 mode`]; `u8 toBP, u8 toEP, u8 canShuffle` | 发送 4 字节 `int32`: `(idx << 16) | opType`<br/>opType: `0=通召, 1=特召, 2=转表, 3=盖怪, 4=盖魔陷, 5=发动, 6=进战阶, 7=进结束, 8=洗切` |
 | `MSG_SELECT_BATTLECMD` | `10` | `u8 player`; `u32 actCount` [u32 code, u8 con, u8 loc, u32 seq, u64 desc, u8 mode]; **`u32 atkCount` [u32 code, u8 con, u8 loc, `u8 seq`, `u8 directAttack`]**; `u8 toMP2, u8 toEP` | 发送 4 字节 `int32`: `(idx << 16) | opType`<br/>opType: `0=发动, 1=攻击宣言, 2=进MP2, 3=进结束` |
 | `MSG_SELECT_CHAIN` | `16` | `u8 player, u8 speCount, u8 forced, u32 hintTiming1, u32 hintTiming2, u32 count` [u32 code, LocInfoDto loc, u64 desc, u8 mode] | 发送 4 字节 `int32`: `-1` 代表放弃连锁；`0..(count-1)` 代表发动对应项 |
-| `MSG_SELECT_CARD` | `15` | `u8 player, u8 cancelable, u32 min, u32 max, u32 count` [u32 code, LocInfoDto loc] | 放弃发 `int32(-1)`；否则发 `[int32 selectedCount][int32 idx0][int32 idx1]...` |
+| `MSG_SELECT_CARD` | `15` | `u8 player, u8 cancelable, u32 min, u32 max, u32 count` [u32 code, LocInfoDto loc] | 放弃发 `int32(-1)`；否则发 `[int32 encodingType = 0][uint32 selectedCount][uint32 idx0][uint32 idx1]...` |
 | `MSG_SELECT_PLACE` / `MSG_SELECT_DISFIELD` | `18/24` | `u8 player, u8 count, u32 fieldMask` (bit=0 可选，bit=1 不可选！) | 每选中 1 格发 3 字节：`[u8 con][u8 loc][u8 seq]`（多格连续写入） |
-| `MSG_SELECT_POSITION` | `19` | `u8 player, u32 code, u32 positionsMask` | 发送 4 字节 `int32`: 选中的 `POS_*` 常数（如 `0x1` 表侧攻击 / `0x4` 表侧守备） |
+| `MSG_SELECT_POSITION` | `19` | `u8 player, u32 code, u8 positionsMask` | 发送 4 字节 `int32`: 选中的 `POS_*` 常数（如 `0x1` 表侧攻击 / `0x4` 表侧守备） |
 | `MSG_SELECT_EFFECTYN` / `MSG_SELECT_YESNO` | `12/13` | `12`: `u8 player, u32 code, LocInfoDto loc, u64 desc`<br/>`13`: `u8 player, u64 desc` | 发送 4 字节 `int32`: `1` = 是，`0` = 否 |
 
-*(补充提示：对于 `MSG_SELECT_TRIBUTE(20)` 与 `MSG_SELECT_UNSELECT_CARD(26)`，结构类似 `MSG_SELECT_CARD`，`min`/`max` 后分别附带祭品或候选卡片列表，均采用上述标准 `[int32 count][int32 idx...]` 格式回答。)*
+*(补充提示：对于 `MSG_SELECT_TRIBUTE(20)` 与 `MSG_SELECT_UNSELECT_CARD(26)`，其中 `MSG_SELECT_TRIBUTE` 候选项为 `u32 code, u8 con, u8 loc, u32 seq, u8 releaseValue`；`MSG_SELECT_UNSELECT_CARD` 使用不同的候选列表结构。祭品选择采用上述 `[int32 encodingType = 0][uint32 count][uint32 idx...]` 格式回答。)*
 
 ---
 
@@ -813,7 +813,7 @@ CREATE TABLE IF NOT EXISTS duel_event (
 
 ### 4.5.3 原创卡完整 Lua 效果脚本范例（可直接跑通）
 
-> **文件名约定**：卡号 `90000001` 对应 `content/packs/astral_genesis/scripts/c90000001.lua`。  
+> **文件名约定**：卡号 `90000001` 对应 `content/packs/astral_genesis/scripts/c90000001.lua`。
 > 如果需要从卡组/场上调用辅助函数，请同时把 `ProjectIgnis/CardScripts` 中的 `constant.lua` 与 `utility.lua` 放入公共脚本目录。
 
 #### 范例 1：`c90000001.lua`（星辉剑龙 · 阿斯特拉 — 手牌特召 + 起动破坏魔陷）
@@ -913,7 +913,7 @@ end
 
 ### 4.5.4 确定性回放文件规范 (`.dvr`)
 
-> **为什么回放文件只需要几十 KB，不需要录视频？**  
+> **为什么回放文件只需要几十 KB，不需要录视频？**
 > 因为只要记住开局时的**4 个 64-bit 随机种子（Seed）**、**双方初始卡组**和**玩家每一步按了什么按钮（Response 字节流）**，用完全相同的 `libocgcore.dylib` 重新跑一遍，每一回合抽什么牌、打多少血都会 **100% 毫厘不差地重现**！
 
 ```json

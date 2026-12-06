@@ -1,0 +1,399 @@
+{
+  "schemaVersion": 1,
+  "passed": true,
+  "models": [
+    {
+      "asset": "90000001",
+      "schemaVersion": 1,
+      "tier": 1,
+      "targetHeight": 2.6,
+      "limits": {
+        "triangles": 25000,
+        "bones": 70,
+        "textureSize": 1024
+      },
+      "passed": true,
+      "errors": [],
+      "trisBefore": 1344,
+      "bones": 33,
+      "sourceAnimations": 5,
+      "textures": [],
+      "scaleFactor": 0.6749088420937226,
+      "trisAfter": 1344,
+      "height": 2.59999950857479,
+      "minZ": -8.077937962980286e-08,
+      "centerXY": [
+        -5.960464477539063e-08,
+        0.0
+      ],
+      "autoCreatedSockets": [
+        "Socket_Root",
+        "Socket_Chest",
+        "Socket_Mouth",
+        "Socket_Weapon",
+        "Socket_Hit"
+      ],
+      "sockets": [
+        "Socket_Root",
+        "Socket_Chest",
+        "Socket_Mouth",
+        "Socket_Weapon",
+        "Socket_Hit"
+      ],
+      "exportVerification": {
+        "triangles": 1344,
+        "bones": 33,
+        "height": 2.5999997040365592,
+        "minZ": -3.7822569964873765e-08,
+        "animations": 5,
+        "missingSockets": []
+      }
+    },
+    {
+      "asset": "90000002",
+      "schemaVersion": 1,
+      "tier": 1,
+      "targetHeight": 2.6,
+      "limits": {
+        "triangles": 25000,
+        "bones": 70,
+        "textureSize": 1024
+      },
+      "passed": true,
+      "errors": [],
+      "trisBefore": 5376,
+      "bones": 44,
+      "sourceAnimations": 15,
+      "textures": [
+        {
+          "name": "Wizard_Staff_Texture",
+          "width": 512,
+          "height": 512
+        },
+        {
+          "name": "Wizard_Texture",
+          "width": 1024,
+          "height": 1024
+        }
+      ],
+      "scaleFactor": 0.8490557806484004,
+      "trisAfter": 5376,
+      "height": 2.599999904511556,
+      "minZ": 1.2101253332730266e-10,
+      "centerXY": [
+        0.0,
+        0.0
+      ],
+      "autoCreatedSockets": [
+        "Socket_Root",
+        "Socket_Chest",
+        "Socket_Mouth",
+        "Socket_Weapon",
+        "Socket_Hit"
+      ],
+      "sockets": [
+        "Socket_Root",
+        "Socket_Chest",
+        "Socket_Mouth",
+        "Socket_Weapon",
+        "Socket_Hit"
+      ],
+      "exportVerification": {
+        "triangles": 5376,
+        "bones": 44,
+        "height": 2.5999992712122406,
+        "minZ": -8.18354095599716e-08,
+        "animations": 15,
+        "missingSockets": []
+      }
+    },
+    {
+      "asset": "90000003",
+      "schemaVersion": 1,
+      "tier": 2,
+      "targetHeight": 2.6,
+      "limits": {
+        "triangles": 12000,
+        "bones": 70,
+        "textureSize": 1024
+      },
+      "passed": true,
+      "errors": [],
+      "trisBefore": 1248,
+      "bones": 29,
+      "sourceAnimations": 6,
+      "textures": [],
+      "scaleFactor": 0.5260933613754271,
+      "trisAfter": 1248,
+      "height": 2.599999904761681,
+      "minZ": -1.291127205149678e-10,
+      "centerXY": [
+        -2.9802322387695312e-08,
+        -1.1920928955078125e-07
+      ],
+      "autoCreatedSockets": [
+        "Socket_Root",
+        "Socket_Chest",
+        "Socket_Mouth",
+        "Socket_Weapon",
+        "Socket_Hit"
+      ],
+      "sockets": [
+        "Socket_Root",
+        "Socket_Chest",
+        "Socket_Mouth",
+        "Socket_Weapon",
+        "Socket_Hit"
+      ],
+      "exportVerification": {
+        "triangles": 1248,
+        "bones": 29,
+        "height": 2.5999995923675385,
+        "minZ": 7.384645073216234e-08,
+        "animations": 6,
+        "missingSockets": []
+      }
+    },
+    {
+      "asset": "90000004",
+      "schemaVersion": 1,
+      "tier": 2,
+      "targetHeight": 2.6,
+      "limits": {
+        "triangles": 12000,
+        "bones": 70,
+        "textureSize": 1024
+      },
+      "passed": true,
+      "errors": [],
+      "trisBefore": 956,
+      "bones": 31,
+      "sourceAnimations": 12,
+      "textures": [],
+      "scaleFactor": 0.46454261038357175,
+      "trisAfter": 956,
+      "height": 2.5999999046196223,
+      "minZ": 1.2946088645549025e-11,
+      "centerXY": [
+        0.0,
+        -2.9802322387695312e-08
+      ],
+      "autoCreatedSockets": [
+        "Socket_Root",
+        "Socket_Chest",
+        "Socket_Mouth",
+        "Socket_Weapon",
+        "Socket_Hit"
+      ],
+      "sockets": [
+        "Socket_Root",
+        "Socket_Chest",
+        "Socket_Mouth",
+        "Socket_Weapon",
+        "Socket_Hit"
+      ],
+      "exportVerification": {
+        "triangles": 956,
+        "bones": 31,
+        "height": 2.5999988616796514,
+        "minZ": 8.927860051244352e-08,
+        "animations": 12,
+        "missingSockets": []
+      }
+    },
+    {
+      "asset": "90000005",
+      "schemaVersion": 1,
+      "tier": 2,
+      "targetHeight": 2.6,
+      "limits": {
+        "triangles": 12000,
+        "bones": 70,
+        "textureSize": 1024
+      },
+      "passed": true,
+      "errors": [],
+      "trisBefore": 1962,
+      "bones": 51,
+      "sourceAnimations": 12,
+      "textures": [],
+      "scaleFactor": 0.9890938965838552,
+      "trisAfter": 1962,
+      "height": 2.5999999041240685,
+      "minZ": 5.084999088467157e-10,
+      "centerXY": [
+        -2.9802322387695312e-08,
+        0.0
+      ],
+      "autoCreatedSockets": [
+        "Socket_Root",
+        "Socket_Chest",
+        "Socket_Mouth",
+        "Socket_Weapon",
+        "Socket_Hit"
+      ],
+      "sockets": [
+        "Socket_Root",
+        "Socket_Chest",
+        "Socket_Mouth",
+        "Socket_Weapon",
+        "Socket_Hit"
+      ],
+      "exportVerification": {
+        "triangles": 1962,
+        "bones": 51,
+        "height": 2.6000010434109555,
+        "minZ": -1.8510407073790702e-07,
+        "animations": 12,
+        "missingSockets": []
+      }
+    },
+    {
+      "asset": "90000009",
+      "schemaVersion": 1,
+      "tier": 2,
+      "targetHeight": 2.6,
+      "limits": {
+        "triangles": 12000,
+        "bones": 70,
+        "textureSize": 1024
+      },
+      "passed": true,
+      "errors": [],
+      "trisBefore": 7864,
+      "bones": 47,
+      "sourceAnimations": 20,
+      "textures": [
+        {
+          "name": "George_Texture",
+          "width": 1024,
+          "height": 1024
+        }
+      ],
+      "scaleFactor": 0.41530874028737685,
+      "trisAfter": 7864,
+      "height": 2.5999996662139893,
+      "minZ": 0.0,
+      "centerXY": [
+        0.0,
+        2.9802322387695312e-08
+      ],
+      "autoCreatedSockets": [
+        "Socket_Root",
+        "Socket_Chest",
+        "Socket_Mouth",
+        "Socket_Weapon",
+        "Socket_Hit"
+      ],
+      "sockets": [
+        "Socket_Root",
+        "Socket_Chest",
+        "Socket_Mouth",
+        "Socket_Weapon",
+        "Socket_Hit"
+      ],
+      "exportVerification": {
+        "triangles": 7864,
+        "bones": 47,
+        "height": 2.5999987460672855,
+        "minZ": 4.4330954551696777e-07,
+        "animations": 20,
+        "missingSockets": []
+      }
+    },
+    {
+      "asset": "template_serpent",
+      "schemaVersion": 1,
+      "tier": 2,
+      "targetHeight": 2.6,
+      "limits": {
+        "triangles": 12000,
+        "bones": 70,
+        "textureSize": 1024
+      },
+      "passed": true,
+      "errors": [],
+      "trisBefore": 1618,
+      "bones": 15,
+      "sourceAnimations": 4,
+      "textures": [],
+      "scaleFactor": 0.8690722196238487,
+      "trisAfter": 1618,
+      "height": 2.59999990655949,
+      "minZ": -1.9269217332862354e-09,
+      "centerXY": [
+        2.9802322387695312e-08,
+        5.960464477539063e-08
+      ],
+      "autoCreatedSockets": [
+        "Socket_Root",
+        "Socket_Chest",
+        "Socket_Mouth",
+        "Socket_Weapon",
+        "Socket_Hit"
+      ],
+      "sockets": [
+        "Socket_Root",
+        "Socket_Chest",
+        "Socket_Mouth",
+        "Socket_Weapon",
+        "Socket_Hit"
+      ],
+      "exportVerification": {
+        "triangles": 1618,
+        "bones": 15,
+        "height": 2.5999998269970703,
+        "minZ": 7.7635498030304e-08,
+        "animations": 4,
+        "missingSockets": []
+      }
+    },
+    {
+      "asset": "template_floating",
+      "schemaVersion": 1,
+      "tier": 2,
+      "targetHeight": 2.6,
+      "limits": {
+        "triangles": 12000,
+        "bones": 70,
+        "textureSize": 1024
+      },
+      "passed": true,
+      "errors": [],
+      "trisBefore": 3734,
+      "bones": 30,
+      "sourceAnimations": 3,
+      "textures": [],
+      "scaleFactor": 0.7669295889350274,
+      "trisAfter": 3734,
+      "height": 2.59999942779541,
+      "minZ": -4.030429204293468e-23,
+      "centerXY": [
+        -2.384185791015625e-07,
+        5.960464477539063e-08
+      ],
+      "autoCreatedSockets": [
+        "Socket_Root",
+        "Socket_Chest",
+        "Socket_Mouth",
+        "Socket_Weapon",
+        "Socket_Hit"
+      ],
+      "sockets": [
+        "Socket_Root",
+        "Socket_Chest",
+        "Socket_Mouth",
+        "Socket_Weapon",
+        "Socket_Hit"
+      ],
+      "exportVerification": {
+        "triangles": 3734,
+        "bones": 30,
+        "height": 2.599999666213989,
+        "minZ": 5.321640662824792e-16,
+        "animations": 3,
+        "missingSockets": []
+      }
+    }
+  ]
+}

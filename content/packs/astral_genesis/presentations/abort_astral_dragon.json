@@ -1,0 +1,42 @@
+{
+  "schemaVersion": 1,
+  "kind": "template",
+  "id": "abort_astral_dragon",
+  "eventKind": "AttackNegated",
+  "fallbackAttribute": 0,
+  "duration": 1.02,
+  "tracks": [
+    {
+      "type": "camera",
+      "start": 0.0,
+      "duration": 1.02,
+      "action": "negation_closeup",
+      "socket": "Chest",
+      "asset": ""
+    },
+    {
+      "type": "animation",
+      "start": 0.0,
+      "duration": 1.0,
+      "action": "Destroy",
+      "socket": "",
+      "asset": ""
+    },
+    {
+      "type": "vfx",
+      "start": 0.0,
+      "duration": 0.9,
+      "action": "NegationSparks",
+      "socket": "Chest",
+      "asset": "Dark"
+    },
+    {
+      "type": "audio",
+      "start": 0.0,
+      "duration": 0.8,
+      "action": "negation",
+      "socket": "",
+      "asset": ""
+    }
+  ]
+}

@@ -1,0 +1,235 @@
+using System;
+using System.Collections;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using Duelverse.EngineAdapter;
+using Duelverse.Protocol;
+using UnityEngine;
+using UnityEngine.EventSystems;
+using UnityEngine.InputSystem.UI;
+using UnityEngine.UI;
+
+namespace Duelverse.UI
+{
+    /// <summary>Lobby replay theatre with deterministic stepping, pause, speed and camera mode controls.</summary>
+    public sealed class ReplayTheatreUi : MonoBehaviour
+    {
+        private readonly List<GameObject> replayButtons = new List<GameObject>();
+        private Font font;
+        private RectTransform canvas;
+        private RectTransform listPanel;
+        private Text title;
+        private Text stateText;
+        private Text status;
+        private Func<IDuelEngineAdapter> createAdapter;
+        private Action closed;
+        private ReplayPlaybackAdapter playback;
+        private DuelReplay replay;
+        private Coroutine playingRoutine;
+        private int eventCount;
+
+        public bool Ready { get; private set; }
+        public bool IsPlaying => playingRoutine!=null;
+        public bool IsComplete => playback?.IsComplete??false;
+        public bool IsPaused => playback?.IsPaused??false;
+        public float PlaybackSpeed => playback?.PlaybackSpeed??1f;
+        public bool FreeCameraEnabled => playback?.FreeCameraEnabled??false;
+        public string LoadedReplayId => replay?.DuelId??"";
+        public int VisibleReplayCount => replayButtons.Count;
+        public int ResponseIndex => playback?.ResponseIndex??0;
+        public int ResponseCount => playback?.ResponseCount??0;
+        public DuelReplaySnapshot LastSnapshot => playback?.LastSnapshot;
+        public int LoadedStepCount => replay?.Steps.Count??0;
+
+        public void Bind(string replayDirectory,Func<IDuelEngineAdapter> adapterFactory,Action onClosed)
+        {
+            if(string.IsNullOrWhiteSpace(replayDirectory))throw new ArgumentException("A replay directory is required.",nameof(replayDirectory));
+            createAdapter=adapterFactory ?? throw new ArgumentNullException(nameof(adapterFactory));
+            closed=onClosed;
+            BuildUi();
+            RefreshReplayList(replayDirectory);
+            Ready=true;
+        }
+
+        public bool LoadReplay(string path)
+        {
+            StopPlayback();
+            try
+            {
+                replay=DuelReplayCodec.Load(path);
+                playback=new ReplayPlaybackAdapter(replay,createAdapter);
+                playback.OnEventsProduced+=events=>{eventCount+=events.Count;UpdateState();};
+                playback.Begin();
+                title.text=replay.DuelId+"\n"+replay.CreatedAtUtc;
+                status.text="回放已载入 · 响应 "+replay.Steps.Count;
+                UpdateState();return true;
+            }
+            catch(Exception exception)
+            {
+                status.text="无法读取回放："+exception.Message;
+                replay=null;playback=null;return false;
+            }
+        }
+
+        public void StartPlayback()
+        {
+            if(playback==null || playback.IsComplete)return;
+            if(playback.IsPaused)playback.Resume();
+            if(playingRoutine==null)playingRoutine=StartCoroutine(PlayLoop());
+        }
+
+        public void TogglePause()
+        {
+            if(playback==null)return;
+            if(playback.IsPaused){playback.Resume();status.text="回放继续";}
+            else{playback.Pause();status.text="回放已暂停";}
+        }
+
+        public void SetSpeed(float speed)
+        {
+            if(playback==null)return;
+            playback.SetSpeed(speed);
+            status.text="回放速度 "+playback.PlaybackSpeed.ToString("0.0")+"x";
+        }
+
+        public void CycleSpeed()
+        {
+            float current=PlaybackSpeed;
+            SetSpeed(current<.75f?1f:current<1.5f?2f:current<3f?4f:.5f);
+        }
+
+        public bool ToggleFreeCamera()
+        {
+            if(playback==null)return false;
+            bool enabled=playback.ToggleFreeCamera();
+            status.text=enabled?"自由摄影机：开":"自由摄影机：关";
+            return enabled;
+        }
+
+        public void Close()
+        {
+            StopPlayback();
+            closed?.Invoke();
+            Destroy(gameObject);
+        }
+
+        private IEnumerator PlayLoop()
+        {
+            while(playback!=null && !playback.IsComplete)
+            {
+                if(!playback.IsPaused)
+                {
+                    playback.AdvanceOneResponse();
+                    UpdateState();
+                }
+                yield return new WaitForSecondsRealtime(.18f/playback.PlaybackSpeed);
+            }
+            playingRoutine=null;
+            status.text=IsComplete?"回放完成":"回放停止";
+        }
+
+        private void RefreshReplayList(string directory)
+        {
+            foreach(var button in replayButtons)if(button!=null)Destroy(button);
+            replayButtons.Clear();
+            if(!Directory.Exists(directory))return;
+            foreach(string path in Directory.GetFiles(directory,"*.dvr").OrderByDescending(File.GetLastWriteTimeUtc).Take(6))
+            {
+                try
+                {
+                    var summary=DuelReplayCodec.Load(path);
+                    string label=(string.IsNullOrWhiteSpace(summary.DuelId)?Path.GetFileNameWithoutExtension(path):summary.DuelId)
+                        +"\n"+(summary.Winner==0?"红方胜":summary.Winner==1?"蓝方胜":"平局")+" · "+summary.Steps.Count+" 决策";
+                    string captured=path;
+                    Button(listPanel,label,new Vector2(0,250-replayButtons.Count*92),new Vector2(340,74),()=>LoadReplay(captured));
+                }
+                catch(Exception exception){Debug.LogWarning("Skipping invalid replay "+path+": "+exception.Message);}
+            }
+        }
+
+        private void UpdateState()
+        {
+            if(stateText==null)return;
+            if(playback==null || playback.LastSnapshot==null){stateText.text="请选择一局回放";return;}
+            var snapshot=playback.LastSnapshot;
+            int hand0=snapshot.Cards.Count(card=>card.Controller==0 && card.Location==2);
+            int hand1=snapshot.Cards.Count(card=>card.Controller==1 && card.Location==2);
+            string field=string.Join("\n",snapshot.Cards.Where(IsPublicField).Take(12)
+                .Select(card=>$"P{card.Controller} · {card.CardCode} · ATK {card.Attack}/{card.Defense}"));
+            stateText.text=$"回合 {snapshot.TurnNumber} · 玩家 {snapshot.TurnPlayer}\n"
+                +$"LP  红 {snapshot.LifePoints[0]}   蓝 {snapshot.LifePoints[1]}\n"
+                +$"DECK  红 {snapshot.DeckCounts[0]}   蓝 {snapshot.DeckCounts[1]}\n"
+                +$"HAND  红 {hand0}   蓝 {hand1}\n\n公开场面\n{(field.Length==0?"等待抽卡与召唤":"")}\n{field}";
+            status.text=$"响应 {playback.ResponseIndex}/{playback.ResponseCount} · 事件 {eventCount}"
+                +" · "+(playback.IsPaused?"暂停":playback.IsComplete?"完成":playback.PlaybackSpeed+"x");
+        }
+
+        private static bool IsPublicField(Duelverse.Core.DuelCardState card)
+            =>card.Location==4 || card.Location==8 || card.Location==64;
+
+        private void BuildUi()
+        {
+            if(EventSystem.current==null)new GameObject("EventSystem",typeof(EventSystem),typeof(InputSystemUIInputModule));
+            font=Font.CreateDynamicFontFromOSFont(new[]{"PingFang SC","Arial"},24);
+            var root=new GameObject("Replay Theatre Canvas",typeof(RectTransform),typeof(Canvas),typeof(CanvasScaler),typeof(GraphicRaycaster));
+            root.transform.SetParent(transform,false);
+            canvas=root.GetComponent<RectTransform>();var component=root.GetComponent<Canvas>();
+            component.renderMode=RenderMode.ScreenSpaceOverlay;component.sortingOrder=65;
+            var scaler=root.GetComponent<CanvasScaler>();scaler.uiScaleMode=CanvasScaler.ScaleMode.ScaleWithScreenSize;
+            scaler.referenceResolution=new Vector2(1920,1080);
+            var background=Panel("Background",canvas,new Vector2(1780,980),Vector2.zero,new Color(.018f,.035f,.065f,.985f));
+            Label(background,"决斗回放剧场",new Vector2(-620,430),38,new Vector2(520,70),TextAnchor.MiddleLeft);
+            Button(background,"返回大厅",new Vector2(730,430),new Vector2(220,54),Close);
+            listPanel=Panel("Replay List",background,new Vector2(390,820),new Vector2(-665,0),new Color(.04f,.09f,.13f,.99f));
+            Label(listPanel,"最近回放",new Vector2(0,360),24,new Vector2(330,54),TextAnchor.MiddleLeft);
+            var content=Panel("Authoritative State",background,new Vector2(920,820),new Vector2(-10,0),new Color(.025f,.055f,.09f,.99f));
+            title=Label(content,"请选择一局回放",new Vector2(0,355),22,new Vector2(840,90),TextAnchor.MiddleLeft);
+            stateText=Label(content,"",new Vector2(0,20),21,new Vector2(840,560),TextAnchor.UpperLeft);
+            var controls=Panel("Controls",background,new Vector2(330,820),new Vector2(655,0),new Color(.04f,.09f,.13f,.99f));
+            Button(controls,"播放",new Vector2(0,300),new Vector2(280,58),StartPlayback);
+            Button(controls,"暂停 / 继续",new Vector2(0,225),new Vector2(280,58),TogglePause);
+            Button(controls,"切换速度",new Vector2(0,150),new Vector2(280,58),CycleSpeed);
+            Button(controls,"自由摄影机",new Vector2(0,75),new Vector2(280,58),()=>ToggleFreeCamera());
+            Button(controls,"回到初始状态",new Vector2(0,0),new Vector2(280,58),ReloadCurrent);
+            status=Label(controls,"0.5x / 1x / 2x / 4x",new Vector2(0,-110),17,new Vector2(290,150),TextAnchor.MiddleCenter);
+        }
+
+        private void ReloadCurrent()
+        {
+            if(replay==null)return;
+            string id=replay.DuelId;
+            string path=Directory.GetFiles(Duelverse.App.DuelSessionManager.ReplayDirectory,"*.dvr")
+                .FirstOrDefault(file=>{try{return DuelReplayCodec.Load(file).DuelId==id;}catch{return false;}});
+            if(path!=null)LoadReplay(path);
+        }
+
+        private void StopPlayback()
+        {
+            if(playingRoutine!=null){StopCoroutine(playingRoutine);playingRoutine=null;}
+            if(playback!=null)playback.Dispose();
+            playback=null;replay=null;eventCount=0;
+        }
+
+        private RectTransform Panel(string name,Transform parent,Vector2 size,Vector2 position,Color color)
+        {
+            var obj=new GameObject(name,typeof(RectTransform),typeof(Image));obj.transform.SetParent(parent,false);
+            var rect=obj.GetComponent<RectTransform>();rect.sizeDelta=size;rect.anchoredPosition=position;
+            obj.GetComponent<Image>().color=color;return rect;
+        }
+        private Text Label(Transform parent,string value,Vector2 position,int size,Vector2 dimensions,TextAnchor alignment)
+        {
+            var obj=new GameObject("Label",typeof(RectTransform),typeof(Text));obj.transform.SetParent(parent,false);
+            var text=obj.GetComponent<Text>();text.font=font;text.text=value;text.fontSize=size;text.alignment=alignment;
+            text.color=new Color(.92f,.97f,1f);text.raycastTarget=false;text.horizontalOverflow=HorizontalWrapMode.Wrap;
+            text.rectTransform.anchoredPosition=position;text.rectTransform.sizeDelta=dimensions;return text;
+        }
+        private void Button(Transform parent,string value,Vector2 position,Vector2 size,Action action)
+        {
+            var rect=Panel(value,parent,size,position,new Color(.08f,.31f,.43f,.98f));
+            rect.gameObject.AddComponent<Button>().onClick.AddListener(()=>action());
+            Label(rect,value,Vector2.zero,17,size-new Vector2(12,6),TextAnchor.MiddleCenter);
+            if(parent==listPanel)replayButtons.Add(rect.gameObject);
+        }
+    }
+}

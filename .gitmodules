@@ -1,0 +1,6 @@
+[submodule "engine/ocgcore"]
+	path = engine/ocgcore
+	url = https://github.com/edo9300/ygopro-core.git
+[submodule "engine/windbot-ignite"]
+	path = engine/windbot-ignite
+	url = https://github.com/ProjectIgnis/WindBot-Ignite.git

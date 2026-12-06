@@ -1,0 +1,26 @@
+{
+  "schemaVersion": 1,
+  "kind": "template",
+  "id": "charge_light",
+  "eventKind": "AttackDeclared",
+  "fallbackAttribute": 16,
+  "duration": 0.8,
+  "tracks": [
+    {
+      "type": "animation",
+      "start": 0,
+      "duration": 0.8,
+      "action": "Charge",
+      "socket": "",
+      "asset": ""
+    },
+    {
+      "type": "vfx",
+      "start": 0,
+      "duration": 0.8,
+      "action": "ChargeOrb",
+      "socket": "Mouth",
+      "asset": "Light"
+    }
+  ]
+}

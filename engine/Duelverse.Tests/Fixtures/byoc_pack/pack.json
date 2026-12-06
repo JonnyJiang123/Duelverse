@@ -1,0 +1,11 @@
+{
+  "schemaVersion": 1,
+  "packId": "byoc_test",
+  "displayName": "BYOC 第 25 张测试卡",
+  "version": "1.0.0",
+  "priority": 200,
+  "database": "cards.cdb",
+  "scriptsDir": "scripts",
+  "presentationsDir": "presentations",
+  "decksDir": "decks"
+}

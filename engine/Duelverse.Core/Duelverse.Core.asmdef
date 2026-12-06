@@ -1,0 +1,8 @@
+{
+  "name": "Duelverse.Core",
+  "rootNamespace": "Duelverse.Core",
+  "references": [],
+  "allowUnsafeCode": false,
+  "autoReferenced": true,
+  "noEngineReferences": true
+}

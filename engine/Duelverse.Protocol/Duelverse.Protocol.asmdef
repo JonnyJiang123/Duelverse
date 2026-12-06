@@ -1,0 +1,10 @@
+{
+  "name": "Duelverse.Protocol",
+  "rootNamespace": "Duelverse.Protocol",
+  "references": [
+    "Duelverse.Core"
+  ],
+  "allowUnsafeCode": false,
+  "autoReferenced": true,
+  "noEngineReferences": true
+}

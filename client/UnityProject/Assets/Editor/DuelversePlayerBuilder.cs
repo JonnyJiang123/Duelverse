@@ -1,0 +1,283 @@
+using System;
+using System.IO;
+using Process = System.Diagnostics.Process;
+using ProcessStartInfo = System.Diagnostics.ProcessStartInfo;
+using UnityEditor;
+using UnityEditor.Build.Reporting;
+using UnityEngine;
+
+public static class DuelversePlayerBuilder
+{
+    private const string StagingMarker = ".duelverse-build-staging";
+    private const string TargetVariable = "DUELVERSE_PLAYER_TARGET";
+    private const string OutputVariable = "DUELVERSE_PLAYER_OUTPUT";
+
+    [MenuItem("Duelverse/Build macOS Player")]
+    public static void BuildMacOS()
+    {
+        Environment.SetEnvironmentVariable(TargetVariable, "macos-arm64");
+        Build();
+    }
+
+    [MenuItem("Duelverse/Build Windows Player")]
+    public static void BuildWindows()
+    {
+        Environment.SetEnvironmentVariable(TargetVariable, "windows-x64");
+        Build();
+    }
+
+    public static void Build()
+    {
+        string targetName = Environment.GetEnvironmentVariable(TargetVariable);
+        if (string.IsNullOrWhiteSpace(targetName)) targetName = "macos-arm64";
+
+        string project = Directory.GetParent(Application.dataPath).FullName;
+        string repository = Path.GetFullPath(Path.Combine(Application.dataPath, "../../.."));
+        string content = Path.Combine(repository, "content");
+        string stage = Path.Combine(Application.streamingAssetsPath, "Duelverse");
+        PrepareStage(stage);
+
+        bool windows = IsWindowsTarget(targetName);
+        bool macOS = targetName == "macos-arm64";
+        if (!windows && !macOS)
+        {
+            throw new ArgumentException(
+                $"Unsupported {TargetVariable} '{targetName}'. Use macos-arm64 or windows-x64.");
+        }
+
+        string defaultOutput = windows
+            ? Path.Combine(project, "Builds/windows-x64/Duelverse.exe")
+            : Path.Combine(project, "Builds/macos-arm64/Duelverse.app");
+        string requestedOutput = Environment.GetEnvironmentVariable(OutputVariable);
+        string output = string.IsNullOrWhiteSpace(requestedOutput)
+            ? defaultOutput
+            : Path.GetFullPath(requestedOutput);
+        if (Directory.Exists(output) || File.Exists(output))
+        {
+            throw new IOException("Refusing to overwrite existing build: " + output);
+        }
+
+        try
+        {
+            CopyPlayerContent(content, repository, stage, windows);
+            Directory.CreateDirectory(Path.GetDirectoryName(output));
+            var report = BuildPipeline.BuildPlayer(new BuildPlayerOptions
+            {
+                scenes = new[]
+                {
+                    "Assets/Scenes/Lobby.unity",
+                    "Assets/Game/Arena/DuelArena.unity"
+                },
+                locationPathName = output,
+                target = windows
+                    ? BuildTarget.StandaloneWindows64
+                    : BuildTarget.StandaloneOSX,
+                options = BuildOptions.None
+            });
+            if (report.summary.result != BuildResult.Succeeded)
+            {
+                throw new InvalidOperationException(
+                    "Player build failed: " + report.summary.result);
+            }
+
+            if (windows) FinalizeWindows(output, repository);
+            else FinalizeMacOS(output);
+
+            Debug.Log($"Duelverse {targetName} player built: {output}");
+        }
+        finally
+        {
+            DeleteStage(stage);
+        }
+    }
+
+    private static void CopyPlayerContent(
+        string content,
+        string repository,
+        string stage,
+        bool windows)
+    {
+        string sourcePack = Path.Combine(content, "packs/astral_genesis");
+        string targetPack = Path.Combine(stage, "packs/astral_genesis");
+        Directory.CreateDirectory(targetPack);
+        foreach (string file in new[] { "pack.json", "cards.cdb", "duelverse.db" })
+        {
+            File.Copy(
+                Path.Combine(sourcePack, file),
+                Path.Combine(targetPack, file));
+        }
+        foreach (string directory in new[] { "scripts", "decks", "presentations" })
+        {
+            CopyTree(
+                Path.Combine(sourcePack, directory),
+                Path.Combine(targetPack, directory));
+        }
+        CopyTree(
+            Path.Combine(content, "shared/ignis"),
+            Path.Combine(stage, "shared/ignis"));
+
+        string runtime = windows ? "win-x64" : "osx-arm64";
+        string windbot = Path.Combine(repository, "tools/windbot/publish", runtime);
+        if (!Directory.Exists(windbot))
+        {
+            string script = windows
+                ? "tools/build_windbot_windows.sh"
+                : "tools/build_windbot_macos.sh";
+            throw new DirectoryNotFoundException(
+                $"WindBot worker is missing. Run {script} first.");
+        }
+        CopyTree(windbot, Path.Combine(stage, "tools/windbot"));
+
+        string notices = Path.Combine(stage, "notices");
+        Directory.CreateDirectory(notices);
+        File.Copy(
+            Path.Combine(repository, "LICENSE"),
+            Path.Combine(notices, "Duelverse-LICENSE-AGPL-3.0-or-later.txt"));
+        File.Copy(
+            Path.Combine(repository, "THIRD_PARTY_NOTICES.md"),
+            Path.Combine(notices, "THIRD_PARTY_NOTICES.md"));
+        CopyTree(
+            Path.Combine(repository, "third_party"),
+            Path.Combine(notices, "third_party"));
+        File.Copy(
+            Path.Combine(repository, "engine/windbot-ignite/LICENSE"),
+            Path.Combine(notices, "WindBot-Ignite-LICENSE.txt"));
+        File.Copy(
+            Path.Combine(repository, "engine/windbot-ignite/COPYING"),
+            Path.Combine(notices, "WindBot-Ignite-COPYING.txt"));
+        File.Copy(
+            Path.Combine(repository, "engine/ocgcore/COPYING"),
+            Path.Combine(notices, "AGPL-3.0.txt"));
+        File.Copy(
+            Path.Combine(repository, "engine/ocgcore/LICENSE"),
+            Path.Combine(notices, "ocgcore-LICENSE.txt"));
+    }
+
+    private static void FinalizeMacOS(string output)
+    {
+        string executable = Path.Combine(
+            output,
+            "Contents/MacOS/" + PlayerSettings.productName);
+        string thin = executable + ".arm64";
+        RunTool(
+            "/usr/bin/lipo",
+            "-thin arm64 " + Quote(executable) + " -output " + Quote(thin));
+        File.Delete(executable);
+        File.Move(thin, executable);
+
+        string plugins = Path.Combine(output, "Contents/PlugIns");
+        Directory.CreateDirectory(plugins);
+        File.Copy(
+            Path.Combine(
+                Application.dataPath,
+                "Plugins/macOS/libocgcore.dylib"),
+            Path.Combine(plugins, "libocgcore.dylib"));
+
+        RunTool("/usr/bin/codesign", "--force --sign - " + Quote(executable));
+        RunTool("/usr/bin/codesign", "--force --sign - --deep " + Quote(output));
+        RunTool("/usr/bin/codesign", "--verify --deep --strict " + Quote(output));
+    }
+
+    private static void FinalizeWindows(string output, string repository)
+    {
+        string outputDirectory = Path.GetDirectoryName(output);
+        string native = Path.Combine(repository, "tools/native/windows/x64");
+        foreach (string file in new[] { "ocgcore.dll", "sqlite3.dll" })
+        {
+            string source = Path.Combine(native, file);
+            if (!File.Exists(source))
+            {
+                throw new FileNotFoundException(
+                    $"Windows native dependency is missing: {source}. " +
+                    "Run tools/build_ocgcore_windows.sh first.");
+            }
+            File.Copy(source, Path.Combine(outputDirectory, file));
+        }
+        string player = Path.Combine(outputDirectory, "UnityPlayer.dll");
+        if (!File.Exists(player))
+        {
+            throw new FileNotFoundException(
+                "UnityPlayer.dll was not emitted into the Windows player.");
+        }
+    }
+
+    private static bool IsWindowsTarget(string targetName)
+    {
+        return targetName == "windows-x64" ||
+            targetName == "windows" ||
+            targetName == "win64";
+    }
+
+    private static void PrepareStage(string stage)
+    {
+        if (Directory.Exists(stage) || File.Exists(stage))
+        {
+            string marker = Path.Combine(stage, StagingMarker);
+            if (!File.Exists(marker))
+            {
+                throw new IOException(
+                    "Refusing to overwrite existing StreamingAssets/Duelverse.");
+            }
+            DeleteStage(stage);
+        }
+        Directory.CreateDirectory(stage);
+        File.WriteAllText(
+            Path.Combine(stage, StagingMarker),
+            "Owned by DuelversePlayerBuilder. Safe to remove after an interrupted build.");
+    }
+
+    private static void DeleteStage(string stage)
+    {
+        if (Directory.Exists(stage)) Directory.Delete(stage, true);
+        string meta = stage + ".meta";
+        if (File.Exists(meta)) File.Delete(meta);
+        AssetDatabase.Refresh();
+    }
+
+    private static string Quote(string value)
+    {
+        return "\"" + value.Replace("\\", "\\\\").Replace("\"", "\\\"") + "\"";
+    }
+
+    private static void RunTool(string executable, string arguments)
+    {
+        var info = new ProcessStartInfo(executable, arguments)
+        {
+            UseShellExecute = false,
+            RedirectStandardOutput = true,
+            RedirectStandardError = true
+        };
+        using (var process = Process.Start(info))
+        {
+            string stdout = process.StandardOutput.ReadToEnd();
+            string stderr = process.StandardError.ReadToEnd();
+            process.WaitForExit();
+            if (process.ExitCode != 0)
+            {
+                throw new InvalidOperationException(
+                    executable + " failed: " + stdout + stderr);
+            }
+        }
+    }
+
+    private static void CopyTree(string source, string target)
+    {
+        if (!Directory.Exists(source)) return;
+        Directory.CreateDirectory(target);
+        foreach (string file in Directory.GetFiles(source))
+        {
+            string name = Path.GetFileName(file);
+            if (name.EndsWith(".meta", StringComparison.OrdinalIgnoreCase) ||
+                name == ".DS_Store" ||
+                name == StagingMarker)
+            {
+                continue;
+            }
+            File.Copy(file, Path.Combine(target, name), true);
+        }
+        foreach (string directory in Directory.GetDirectories(source))
+        {
+            CopyTree(directory, Path.Combine(target, Path.GetFileName(directory)));
+        }
+    }
+}

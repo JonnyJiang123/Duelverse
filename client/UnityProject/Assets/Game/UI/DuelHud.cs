@@ -1,0 +1,189 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using Duelverse.Core;
+using Duelverse.EngineAdapter;
+using Duelverse.Presentation;
+using Duelverse.Protocol;
+using UnityEngine;
+using UnityEngine.EventSystems;
+using UnityEngine.InputSystem;
+using UnityEngine.InputSystem.UI;
+using UnityEngine.UI;
+
+namespace Duelverse.UI
+{
+    /// <summary>Read-only HUD using a player-filtered authoritative snapshot.</summary>
+    public sealed class DuelHud : MonoBehaviour
+    {
+        private readonly Dictionary<uint, SqliteCard> catalog = new Dictionary<uint, SqliteCard>();
+        private readonly Text[] lpText = new Text[2];
+        private readonly Image[] lpFill = new Image[2];
+        private readonly Text[] phaseText = new Text[6];
+        private readonly float[] displayed = new float[2];
+        private readonly uint[] life = new uint[2];
+        private IDuelEngineAdapter adapter;
+        private AuthoritativeDuelState snapshot;
+        private int viewer, hoveredPlayer = -1;
+        private uint hoveredLocation, hoveredSequence;
+        private bool dirty, initialized;
+        private bool handHovered;
+        private Font font;
+        private Sprite white;
+        private Text turn, details;
+        private RectTransform canvas, detailPanel;
+        public string DetailText => details == null ? "" : details.text;
+        public string TurnText => turn == null ? "" : turn.text;
+        public float DisplayedLife(int player) => displayed[player];
+        public int ActivePhase { get; private set; } = -1;
+
+        public void SetCardCatalog(IEnumerable<SqliteCard> cards)
+        {
+            catalog.Clear(); if (cards != null) foreach (var card in cards) if (card.Id >= 0 && card.Id <= uint.MaxValue) catalog[(uint)card.Id] = card;
+            RefreshDetails();
+        }
+        public void Bind(IDuelEngineAdapter source, int viewerTeam)
+        {
+            if (source == null) throw new ArgumentNullException(nameof(source));
+            if (viewerTeam < 0 || viewerTeam > 1) throw new ArgumentOutOfRangeException(nameof(viewerTeam));
+            Unbind(); viewer = viewerTeam; adapter = source; adapter.OnEventsProduced += OnEvents; adapter.OnPromptRequested += OnPrompt;
+            EnsureUi(); dirty = true;
+        }
+        public void Unbind()
+        {
+            if (adapter != null) { adapter.OnEventsProduced -= OnEvents; adapter.OnPromptRequested -= OnPrompt; }
+            adapter = null; snapshot = null; dirty = false; initialized = false; hoveredPlayer = -1; handHovered = false;
+            if (canvas != null) canvas.gameObject.SetActive(false);
+        }
+        private void OnDestroy() { Unbind(); if (white != null) Destroy(white); }
+        private void OnEvents(IReadOnlyList<DuelEvent> events) { dirty = true; }
+        private void OnPrompt(DuelPrompt prompt) { dirty = true; }
+        private void LateUpdate()
+        {
+            Synchronize(); Tick(Time.unscaledDeltaTime);
+            if (adapter == null || Camera.main == null || Mouse.current == null) return;
+            if (EventSystem.current != null && EventSystem.current.IsPointerOverGameObject()) { if (!handHovered) ClearHover(); return; }
+            var ray = Camera.main.ScreenPointToRay(Mouse.current.position.ReadValue());
+            foreach (var hit in Physics.RaycastAll(ray, Mathf.Infinity, ~0, QueryTriggerInteraction.Collide).OrderBy(h => h.distance))
+            {
+                var target = hit.collider.GetComponent<CardHoverTarget>();
+                if (target == null) continue;
+                Hover(target.Player, target.Location, target.Sequence); return;
+            }
+            ClearHover();
+        }
+        public void Synchronize()
+        {
+            if (!dirty || adapter == null) return;
+            dirty = false; ShowSnapshot(adapter.QueryAuthoritativeSnapshot(viewer));
+        }
+        public void ShowSnapshot(AuthoritativeDuelState value)
+        {
+            if (value == null) throw new ArgumentNullException(nameof(value));
+            EnsureUi(); canvas.gameObject.SetActive(true); snapshot = value.ForViewer(viewer);
+            for (int p = 0; p < 2; p++)
+            {
+                life[p] = snapshot.LifePoints[p];
+                if (!initialized) displayed[p] = life[p];
+                var panel = (RectTransform)lpText[p].transform.parent;
+                panel.anchorMin = panel.anchorMax = new Vector2(.5f, p == viewer ? 0 : 1);
+                panel.anchoredPosition = new Vector2(0, p == viewer ? 175 : -45);
+            }
+            initialized = true; turn.text = "回合 " + snapshot.TurnNumber + " · " + (snapshot.TurnPlayer == viewer ? "己方" : "对手");
+            ActivePhase = PhaseIndex(snapshot.Phase);
+            for (int i = 0; i < phaseText.Length; i++) phaseText[i].color = i == ActivePhase ? new Color(1, .85f, .25f) : Color.white;
+            RenderLife(); RefreshDetails();
+        }
+        public void Tick(float seconds)
+        {
+            if (!initialized) return;
+            for (int p = 0; p < 2; p++) displayed[p] = Mathf.MoveTowards(displayed[p], life[p], Mathf.Max(0, seconds) * 2400);
+            RenderLife();
+        }
+        public void Hover(byte player, uint location, uint sequence)
+        {
+            if (snapshot == null) return;
+            hoveredPlayer = player; hoveredLocation = location; hoveredSequence = sequence; RefreshDetails();
+        }
+        public void HoverHand(uint sequence) { handHovered = true; Hover((byte)viewer, 2, sequence); }
+        public void EndHandHover() { if (!handHovered) return; handHovered = false; ClearHover(); }
+        public void ClearHover()
+        {
+            hoveredPlayer = -1; if (detailPanel != null) detailPanel.gameObject.SetActive(false);
+        }
+        private void RefreshDetails()
+        {
+            if (details == null || snapshot == null || hoveredPlayer < 0) return;
+            var card = snapshot.Cards.FirstOrDefault(c => c.Controller == hoveredPlayer && c.Location == hoveredLocation && c.Sequence == hoveredSequence);
+            if (card == null) { ClearHover(); return; }
+            detailPanel.gameObject.SetActive(true);
+            if (card.CardCode == 0 || (card.Controller != viewer && (card.Position & 0xA) != 0))
+            { details.text = "未知里侧卡"; return; }
+            bool known = catalog.TryGetValue(card.CardCode, out var original);
+            string name = known ? original.Name : "卡片 " + card.CardCode;
+            string description = known ? original.Description : "";
+            string attack = ColorStat(card.Attack, known ? (int?)original.Attack : null);
+            string defense = ColorStat(card.Defense, known ? (int?)original.Defense : null);
+            details.text = name + "\nATK " + attack + "  /  DEF " + defense + "\n" + description;
+        }
+        private static string ColorStat(int value, int? original)
+        {
+            if (!original.HasValue || value == original.Value) return value.ToString();
+            return "<color=" + (value > original.Value ? "#75EF8A" : "#FF7777") + ">" + value + "</color>";
+        }
+        private static int PhaseIndex(ushort phase)
+        {
+            if (phase == 1) return 0; if (phase == 2) return 1; if (phase == 4) return 2;
+            if ((phase & 0xF8) != 0) return 3; if (phase == 0x100) return 4; if (phase == 0x200) return 5; return -1;
+        }
+        private void RenderLife()
+        {
+            if (lpText[0] == null) return;
+            for (int p = 0; p < 2; p++)
+            {
+                lpText[p].text = (p == viewer ? "己方 LP " : "对手 LP ") + Mathf.RoundToInt(displayed[p]);
+                lpFill[p].fillAmount = Mathf.Clamp01(displayed[p] / Mathf.Max(8000, life[p]));
+            }
+        }
+        private void EnsureUi()
+        {
+            if (canvas != null) return;
+            font = Font.CreateDynamicFontFromOSFont(new[] { "PingFang SC", "Arial" }, 24);
+            white = Sprite.Create(Texture2D.whiteTexture, new Rect(0, 0, 1, 1), new Vector2(.5f, .5f));
+            var root = new GameObject("Duel HUD Canvas", typeof(RectTransform), typeof(Canvas), typeof(CanvasScaler), typeof(GraphicRaycaster)); root.transform.SetParent(transform, false);
+            canvas = root.GetComponent<RectTransform>(); var c = root.GetComponent<Canvas>(); c.renderMode = RenderMode.ScreenSpaceOverlay; c.sortingOrder = 2;
+            var scaler = root.GetComponent<CanvasScaler>(); scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize; scaler.referenceResolution = new Vector2(1920, 1080);
+            if (EventSystem.current == null) new GameObject("EventSystem", typeof(EventSystem), typeof(InputSystemUIInputModule));
+            for (int p = 0; p < 2; p++)
+            {
+                var panel = Panel("Life " + p, canvas, new Vector2(400, 60), new Color(.04f, .07f, .12f, .9f));
+                panel.anchorMin = panel.anchorMax = new Vector2(.5f, p == viewer ? 0 : 1);
+                panel.anchoredPosition = new Vector2(0, p == viewer ? 175 : -45);
+                var bar = Panel("Bar", panel, new Vector2(385, 42), new Color(.1f, .58f, .75f, 1));
+                var image = bar.GetComponent<Image>(); image.sprite = white; image.type = Image.Type.Filled; image.fillMethod = Image.FillMethod.Horizontal; image.raycastTarget = false; lpFill[p] = image;
+                lpText[p] = Label(panel, "", Vector2.zero, new Vector2(380, 46), 22);
+            }
+            var phase = Panel("Phase Bar", canvas, new Vector2(520, 52), new Color(.04f, .07f, .12f, .85f));
+            phase.anchorMin = phase.anchorMax = new Vector2(.5f, 1); phase.anchoredPosition = new Vector2(0, -112);
+            var names = new[] { "DP", "SP", "MP1", "BP", "MP2", "EP" };
+            for (int i = 0; i < 6; i++) phaseText[i] = Label(phase, names[i], new Vector2((i - 2.5f) * 80, 0), new Vector2(75, 45), 20);
+            turn = Label(canvas, "", new Vector2(0, -155), new Vector2(380, 45), 20);
+            turn.rectTransform.anchorMin = turn.rectTransform.anchorMax = new Vector2(.5f, 1);
+            detailPanel = Panel("Card Details", canvas, new Vector2(365, 210), new Color(.04f, .07f, .12f, .94f));
+            detailPanel.anchorMin = detailPanel.anchorMax = Vector2.zero; detailPanel.anchoredPosition = new Vector2(195, 135);
+            details = Label(detailPanel, "", Vector2.zero, new Vector2(340, 190), 18); details.alignment = TextAnchor.UpperLeft; details.supportRichText = true;
+            detailPanel.gameObject.SetActive(false);
+        }
+        private RectTransform Panel(string name, Transform parent, Vector2 size, Color color)
+        {
+            var obj = new GameObject(name, typeof(RectTransform), typeof(Image)); obj.transform.SetParent(parent, false);
+            var rect = obj.GetComponent<RectTransform>(); rect.sizeDelta = size; var image = obj.GetComponent<Image>(); image.color = color; image.raycastTarget = false; return rect;
+        }
+        private Text Label(Transform parent, string value, Vector2 position, Vector2 size, int fontSize)
+        {
+            var obj = new GameObject("Label", typeof(RectTransform), typeof(Text)); obj.transform.SetParent(parent, false);
+            var text = obj.GetComponent<Text>(); text.font = font; text.text = value; text.fontSize = fontSize; text.alignment = TextAnchor.MiddleCenter; text.raycastTarget = false;
+            text.rectTransform.anchoredPosition = position; text.rectTransform.sizeDelta = size; return text;
+        }
+    }
+}

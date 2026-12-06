@@ -1,0 +1,175 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 56d41044e96c04f17977784fd146b454, type: 3}
+  m_Name: BoardLayoutConfig
+  m_EditorClassIdentifier: Assembly-CSharp::Duelverse.Presentation.BoardLayoutConfig
+  slots:
+  - zone: 0
+    player: 0
+    sequence: 0
+    position: {x: -4.3, y: 0, z: -2}
+    yaw: 0
+  - zone: 1
+    player: 0
+    sequence: 0
+    position: {x: -4.3, y: 0, z: -4.9}
+    yaw: 0
+  - zone: 0
+    player: 0
+    sequence: 1
+    position: {x: -2.15, y: 0, z: -2}
+    yaw: 0
+  - zone: 1
+    player: 0
+    sequence: 1
+    position: {x: -2.15, y: 0, z: -4.9}
+    yaw: 0
+  - zone: 0
+    player: 0
+    sequence: 2
+    position: {x: 0, y: 0, z: -2}
+    yaw: 0
+  - zone: 1
+    player: 0
+    sequence: 2
+    position: {x: 0, y: 0, z: -4.9}
+    yaw: 0
+  - zone: 0
+    player: 0
+    sequence: 3
+    position: {x: 2.15, y: 0, z: -2}
+    yaw: 0
+  - zone: 1
+    player: 0
+    sequence: 3
+    position: {x: 2.15, y: 0, z: -4.9}
+    yaw: 0
+  - zone: 0
+    player: 0
+    sequence: 4
+    position: {x: 4.3, y: 0, z: -2}
+    yaw: 0
+  - zone: 1
+    player: 0
+    sequence: 4
+    position: {x: 4.3, y: 0, z: -4.9}
+    yaw: 0
+  - zone: 3
+    player: 0
+    sequence: 0
+    position: {x: -6.8, y: 0, z: -2}
+    yaw: 0
+  - zone: 4
+    player: 0
+    sequence: 0
+    position: {x: 6.8, y: 0, z: -4.9}
+    yaw: 0
+  - zone: 5
+    player: 0
+    sequence: 0
+    position: {x: -6.8, y: 0, z: -4.9}
+    yaw: 0
+  - zone: 6
+    player: 0
+    sequence: 0
+    position: {x: 6.8, y: 0, z: -2}
+    yaw: 0
+  - zone: 7
+    player: 0
+    sequence: 0
+    position: {x: 6.8, y: 0.05, z: 0.2}
+    yaw: 0
+  - zone: 0
+    player: 1
+    sequence: 0
+    position: {x: 4.3, y: 0, z: 2}
+    yaw: 180
+  - zone: 1
+    player: 1
+    sequence: 0
+    position: {x: 4.3, y: 0, z: 4.9}
+    yaw: 180
+  - zone: 0
+    player: 1
+    sequence: 1
+    position: {x: 2.15, y: 0, z: 2}
+    yaw: 180
+  - zone: 1
+    player: 1
+    sequence: 1
+    position: {x: 2.15, y: 0, z: 4.9}
+    yaw: 180
+  - zone: 0
+    player: 1
+    sequence: 2
+    position: {x: -0, y: 0, z: 2}
+    yaw: 180
+  - zone: 1
+    player: 1
+    sequence: 2
+    position: {x: -0, y: 0, z: 4.9}
+    yaw: 180
+  - zone: 0
+    player: 1
+    sequence: 3
+    position: {x: -2.15, y: 0, z: 2}
+    yaw: 180
+  - zone: 1
+    player: 1
+    sequence: 3
+    position: {x: -2.15, y: 0, z: 4.9}
+    yaw: 180
+  - zone: 0
+    player: 1
+    sequence: 4
+    position: {x: -4.3, y: 0, z: 2}
+    yaw: 180
+  - zone: 1
+    player: 1
+    sequence: 4
+    position: {x: -4.3, y: 0, z: 4.9}
+    yaw: 180
+  - zone: 3
+    player: 1
+    sequence: 0
+    position: {x: 6.8, y: 0, z: 2}
+    yaw: 180
+  - zone: 4
+    player: 1
+    sequence: 0
+    position: {x: -6.8, y: 0, z: 4.9}
+    yaw: 180
+  - zone: 5
+    player: 1
+    sequence: 0
+    position: {x: 6.8, y: 0, z: 4.9}
+    yaw: 180
+  - zone: 6
+    player: 1
+    sequence: 0
+    position: {x: -6.8, y: 0, z: 2}
+    yaw: 180
+  - zone: 7
+    player: 1
+    sequence: 0
+    position: {x: -6.8, y: 0.05, z: -0.2}
+    yaw: 180
+  - zone: 2
+    player: 0
+    sequence: 5
+    position: {x: -2.15, y: 0, z: 0}
+    yaw: 0
+  - zone: 2
+    player: 0
+    sequence: 6
+    position: {x: 2.15, y: 0, z: 0}
+    yaw: 0

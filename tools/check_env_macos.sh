@@ -22,11 +22,14 @@ check 'Apple clang++' clang++ --version
 check 'make' make --version
 check 'Homebrew' brew --version
 check 'Premake5' premake5 --version
+check 'MinGW-w64 Windows x64 cross compiler' x86_64-w64-mingw32-g++ --version
 check 'Git' git --version
 check 'Git LFS' git lfs version
 check 'SQLite' sqlite3 --version
 check 'Python 3.12' python3.12 --version
 check '.NET 8 SDK' bash -c 'dotnet --list-sdks | grep -Eq "^8\\.0\\."'
+check 'Go' go version
+check 'Unity CLI' bash -c '"$HOME/.unity/bin/unity" --version'
 free_kib=$(df -Pk "$(dirname "$0")" | awk 'NR == 2 {print $4}')
 if [[ "$free_kib" =~ ^[0-9]+$ ]] && (( free_kib >= 40 * 1024 * 1024 )); then
   printf '✅ 可用磁盘空间：%.1f GiB（至少 40 GiB）\n' "$(awk "BEGIN {print $free_kib / 1048576}")"

@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <Nullable>disable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <NoWarn>$(NoWarn);CS0675</NoWarn>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="*.cs" />
+    <Compile Include="../windbot-ignite/ExecutorBase/Game/**/*.cs"
+             Exclude="../windbot-ignite/ExecutorBase/Game/Dialogs.cs" />
+    <Compile Include="../windbot-ignite/ExecutorBase/YGOSharp.OCGWrapper.Enums/**/*.cs" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="../Duelverse.Core/Duelverse.Core.csproj" />
+  </ItemGroup>
+</Project>

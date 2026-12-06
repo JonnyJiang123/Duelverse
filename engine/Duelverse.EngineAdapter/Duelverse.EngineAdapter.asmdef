@@ -1,0 +1,11 @@
+{
+  "name": "Duelverse.EngineAdapter",
+  "rootNamespace": "Duelverse.EngineAdapter",
+  "references": [
+    "Duelverse.Core",
+    "Duelverse.Protocol"
+  ],
+  "allowUnsafeCode": true,
+  "autoReferenced": true,
+  "noEngineReferences": true
+}

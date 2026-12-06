@@ -1,0 +1,18 @@
+{
+  "schemaVersion": 1,
+  "kind": "template",
+  "id": "summon_byoc",
+  "eventKind": "Summon",
+  "fallbackAttribute": 0,
+  "duration": 1.0,
+  "tracks": [
+    {
+      "type": "animation",
+      "start": 0,
+      "duration": 1.0,
+      "action": "Idle",
+      "socket": "",
+      "asset": ""
+    }
+  ]
+}

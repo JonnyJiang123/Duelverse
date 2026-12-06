@@ -8,9 +8,11 @@
 [Uu]ser[Ss]ettings/
 [Mm]emoryCaptures/
 [Rr]ecordings/
-*.csproj
-*.sln
-*.slnx
+/client/UnityProject/*.csproj
+/client/UnityProject/*.sln
+/client/UnityProject/*.slnx
+_Recovery/
+_Recovery.meta
 *.user
 *.userprefs
 *.pidb
@@ -32,3 +34,16 @@ __pycache__/
 
 # User-imported card packs
 /content/user_packs/
+
+# Locally built native plugin
+/client/UnityProject/Assets/Plugins/macOS/libocgcore.dylib
+/client/UnityProject/Assets/StreamingAssets/Duelverse/
+/client/UnityProject/Assets/StreamingAssets/Duelverse.meta
+docs/validation/*.progress
+docs/validation/*.peak
+
+# Shared .NET build output
+/engine/.build/
+/tools/windbot/publish/
+/tools/duel-worker/publish/
+/tools/native/

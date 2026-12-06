@@ -1,0 +1,27 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4f671b250dae4db2a3bed5189c36bef7, type: 3}
+  m_Name: MonsterGalleryCatalog
+  m_EditorClassIdentifier: Assembly-CSharp::Duelverse.Presentation.MonsterGalleryCatalog
+  entries:
+  - cardCode: 90000001
+    prefab: {fileID: 5152308380350882928, guid: 326dbc60adcdc4c50ba8182b9f853f11, type: 3}
+  - cardCode: 90000002
+    prefab: {fileID: 2463470635340858144, guid: f194cb2580925480e991a3eba9a1b668, type: 3}
+  - cardCode: 90000003
+    prefab: {fileID: 911532285079274913, guid: 4ec975310502f446081d4b6f4c70c52a, type: 3}
+  - cardCode: 90000004
+    prefab: {fileID: 4406445979002315392, guid: 046dd4298dd4f4fc2bda9d14f8cafefd, type: 3}
+  - cardCode: 90000005
+    prefab: {fileID: 7760948108140152747, guid: d829db13c023848e9a61aa76167dbc81, type: 3}
+  - cardCode: 90000009
+    prefab: {fileID: 8146785021087330351, guid: 8c617d6ca39fa40f2bd8733d5362aaf2, type: 3}

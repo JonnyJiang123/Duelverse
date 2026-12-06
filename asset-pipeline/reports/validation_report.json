@@ -1,0 +1,155 @@
+{
+  "schemaVersion": 1,
+  "generatedAt": "2026-12-06T03:06:55.835832+00:00",
+  "passed": true,
+  "models": [
+    {
+      "source": "Quaternius Animated Monster Pack / CC0",
+      "schemaVersion": 1,
+      "tier": 1,
+      "targetHeight": 2.6,
+      "limits": {
+        "triangles": 25000,
+        "bones": 70,
+        "textureSize": 1024
+      },
+      "passed": true,
+      "errors": [],
+      "trisBefore": 1344,
+      "bones": 33,
+      "sourceAnimations": 5,
+      "textures": [],
+      "scaleFactor": 0.6749088420937226,
+      "trisAfter": 1344,
+      "height": 2.59999950857479,
+      "minZ": -8.077937962980286e-08,
+      "centerXY": [
+        -5.960464477539063e-08,
+        0.0
+      ],
+      "autoCreatedSockets": [
+        "Socket_Root",
+        "Socket_Chest",
+        "Socket_Mouth",
+        "Socket_Weapon",
+        "Socket_Hit"
+      ],
+      "sockets": [
+        "Socket_Root",
+        "Socket_Chest",
+        "Socket_Mouth",
+        "Socket_Weapon",
+        "Socket_Hit"
+      ],
+      "exportVerification": {
+        "triangles": 1344,
+        "bones": 33,
+        "height": 2.5999997040365592,
+        "minZ": -3.7822569964873765e-08,
+        "animations": 5,
+        "missingSockets": []
+      }
+    },
+    {
+      "source": "Quaternius RPG Character Pack / CC0",
+      "schemaVersion": 1,
+      "tier": 2,
+      "targetHeight": 2.6,
+      "limits": {
+        "triangles": 12000,
+        "bones": 70,
+        "textureSize": 1024
+      },
+      "passed": true,
+      "errors": [],
+      "trisBefore": 5376,
+      "bones": 44,
+      "sourceAnimations": 15,
+      "textures": [],
+      "scaleFactor": 0.8490556697405367,
+      "trisAfter": 5376,
+      "height": 2.599999665627288,
+      "minZ": 5.867013541660526e-10,
+      "centerXY": [
+        0.0,
+        0.0
+      ],
+      "autoCreatedSockets": [
+        "Socket_Root",
+        "Socket_Chest",
+        "Socket_Mouth",
+        "Socket_Weapon",
+        "Socket_Hit"
+      ],
+      "sockets": [
+        "Socket_Root",
+        "Socket_Chest",
+        "Socket_Mouth",
+        "Socket_Weapon",
+        "Socket_Hit"
+      ],
+      "exportVerification": {
+        "triangles": 5376,
+        "bones": 44,
+        "height": 2.599998738495696,
+        "minZ": -2.5956023108619775e-08,
+        "animations": 15,
+        "missingSockets": []
+      }
+    },
+    {
+      "source": "Original procedural dense mesh",
+      "schemaVersion": 1,
+      "tier": 2,
+      "targetHeight": 2.6,
+      "limits": {
+        "triangles": 12000,
+        "bones": 70,
+        "textureSize": 1024
+      },
+      "passed": true,
+      "errors": [],
+      "trisBefore": 36480,
+      "bones": 0,
+      "sourceAnimations": 0,
+      "textures": [],
+      "scaleFactor": 0.5514395025045687,
+      "trisAfter": 11280,
+      "height": 2.600000023841858,
+      "minZ": -1.1920928955078125e-07,
+      "centerXY": [
+        -2.980232238769531e-07,
+        -1.1920928955078125e-07
+      ],
+      "autoCreatedSockets": [
+        "Socket_Root",
+        "Socket_Chest",
+        "Socket_Mouth",
+        "Socket_Weapon",
+        "Socket_Hit"
+      ],
+      "sockets": [
+        "Socket_Root",
+        "Socket_Chest",
+        "Socket_Mouth",
+        "Socket_Weapon",
+        "Socket_Hit"
+      ],
+      "exportVerification": {
+        "triangles": 11280,
+        "bones": 0,
+        "height": 2.600000023841858,
+        "minZ": -1.1920928955078125e-07,
+        "animations": 0,
+        "missingSockets": []
+      }
+    }
+  ],
+  "checks": {
+    "invalidInputRejectedWithoutOverwriting": true,
+    "overBudgetBonesRejected": true,
+    "overBudgetTextureRejected": true
+  },
+  "errors": [],
+  "blenderVersion": "Blender 5.2.5 LTS"
+}

@@ -1,0 +1,58 @@
+{
+  "schemaVersion": 1,
+  "kind": "template",
+  "id": "attack_astral_burst",
+  "eventKind": "AttackCommitImpact",
+  "fallbackAttribute": 0,
+  "duration": 2.4,
+  "tracks": [
+    {
+      "type": "camera",
+      "start": 0,
+      "duration": 1.2,
+      "action": "socket_closeup",
+      "socket": "Mouth",
+      "asset": ""
+    },
+    {
+      "type": "animation",
+      "start": 0,
+      "duration": 1.2,
+      "action": "ReleaseAttack",
+      "socket": "",
+      "asset": ""
+    },
+    {
+      "type": "vfx",
+      "start": 0.1,
+      "duration": 1.4,
+      "action": "EnergyBeam",
+      "socket": "Mouth",
+      "asset": "Light"
+    },
+    {
+      "type": "vfx",
+      "start": 1.2,
+      "duration": 0.8,
+      "action": "ImpactBurst",
+      "socket": "Target",
+      "asset": "Light"
+    },
+    {
+      "type": "audio",
+      "start": 0.1,
+      "duration": 1.5,
+      "action": "astral_burst",
+      "socket": "",
+      "asset": ""
+    },
+    {
+      "type": "hitstop",
+      "start": 1.2,
+      "duration": 0.08,
+      "action": "impact",
+      "socket": "",
+      "asset": ""
+    }
+  ]
+}

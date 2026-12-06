@@ -1,0 +1,26 @@
+{
+  "schemaVersion": 1,
+  "kind": "template",
+  "id": "summon_light",
+  "eventKind": "Summon",
+  "fallbackAttribute": 16,
+  "duration": 1.5,
+  "tracks": [
+    {
+      "type": "vfx",
+      "start": 0,
+      "duration": 1.5,
+      "action": "SummonCircle",
+      "socket": "Root",
+      "asset": "Light"
+    },
+    {
+      "type": "animation",
+      "start": 0.2,
+      "duration": 1.2,
+      "action": "Idle",
+      "socket": "",
+      "asset": ""
+    }
+  ]
+}

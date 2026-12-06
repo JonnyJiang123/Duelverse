@@ -1,0 +1,23 @@
+{
+  "schemaVersion": 1,
+  "kind": "card",
+  "cardCode": 90000001,
+  "bindings": [
+    {
+      "eventKind": "Summon",
+      "templateId": "summon_astral_dragon"
+    },
+    {
+      "eventKind": "AttackDeclared",
+      "templateId": "charge_astral_dragon"
+    },
+    {
+      "eventKind": "AttackNegated",
+      "templateId": "abort_astral_dragon"
+    },
+    {
+      "eventKind": "AttackCommitImpact",
+      "templateId": "attack_astral_burst"
+    }
+  ]
+}

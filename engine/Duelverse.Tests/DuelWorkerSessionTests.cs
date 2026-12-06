@@ -1,0 +1,75 @@
+using System;
+using System.IO;
+using System.Linq;
+using System.Text.Json;
+using Duelverse.DuelWorker;
+using Duelverse.EngineAdapter.Native;
+using NUnit.Framework;
+
+namespace Duelverse.Tests;
+
+public class DuelWorkerSessionTests
+{
+    [Test]
+    public void ViewerPacketsNeverContainOpponentHandOrFaceDownCards()
+    {
+        string root = TestContext.CurrentContext.TestDirectory;
+        using var worker = new DuelWorkerSession(
+            Path.Combine(root, "Packs"),
+            Path.Combine(root, "Fixtures", "ignis"),
+            _ => { },
+            testMode: true);
+        var command = new WorkerCommand
+        {
+            SchemaVersion = 1,
+            CommandId = "start-verification",
+            Type = "start",
+            RoomId = "room-verification",
+            Start = new StartDuelCommand
+            {
+                Players =
+                {
+                    new WorkerPlayer { PlayerId = "player-a", Seat = 0 },
+                    new WorkerPlayer { PlayerId = "player-b", Seat = 1 }
+                },
+                DeckIds = new[] { "astral_dragon", "shadow_mage" },
+                Seeds = new ulong[] { 1, 2, 3, 4 },
+                Flags = OcgNative.DUEL_MODE_MR5,
+                TestSetCard = new TestSetCard
+                {
+                    Team = 1,
+                    Code = 90000022,
+                    Location = 8,
+                    Sequence = 0,
+                    Position = 8
+                }
+            }
+        };
+
+        var batches = worker.Start(command);
+        Assert.That(batches, Has.Count.EqualTo(2));
+        var viewA = batches.Single(batch => batch.Events[0].DuelSnapshot!.PlayerId == "player-a");
+        var viewB = batches.Single(batch => batch.Events[0].DuelSnapshot!.PlayerId == "player-b");
+        var snapshotA = viewA.Events[0].DuelSnapshot!;
+        var snapshotB = viewB.Events[0].DuelSnapshot!;
+
+        Assert.That(
+            snapshotA.State.Cards
+                .Where(card => card.Controller == 1 && card.Location == 2)
+                .All(card => card.Code == 0),
+            Is.True);
+        Assert.That(
+            snapshotA.State.Cards.Single(card => card.Controller == 1 && card.Location == 8).Code,
+            Is.Zero);
+        Assert.That(
+            snapshotB.State.Cards.Single(card => card.Controller == 1 && card.Location == 8).Code,
+            Is.EqualTo(90000022));
+        Assert.That(snapshotA.Prompt, Is.Not.Null);
+        Assert.That(snapshotA.Prompt.PayloadBase64, Is.Not.Empty);
+        Assert.That(snapshotB.Prompt, Is.Null);
+
+        string packetA = JsonSerializer.Serialize(viewA);
+        Assert.That(packetA, Does.Not.Contain("\"code\":90000022"));
+        Assert.That(packetA, Does.Not.Contain("\"code\":90000024"));
+    }
+}

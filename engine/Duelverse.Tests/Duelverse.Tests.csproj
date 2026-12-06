@@ -1,0 +1,26 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <IsPackable>false</IsPackable>
+    <IsTestProject>true</IsTestProject>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.11.1" />
+    <PackageReference Include="NUnit" Version="3.14.0" />
+    <PackageReference Include="NUnit3TestAdapter" Version="4.6.0" />
+    <None Include="../../content/packs/astral_genesis/pack.json" Link="Packs/astral_genesis/pack.json" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../../content/packs/astral_genesis/cards.cdb" Link="Packs/astral_genesis/cards.cdb" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../../content/packs/astral_genesis/decks/*.ydk" Link="Packs/astral_genesis/decks/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../../content/packs/astral_genesis/scripts/c900000*.lua" Link="Packs/astral_genesis/scripts/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../../content/packs/astral_genesis/cards.cdb" Link="cards.cdb" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../../content/packs/astral_genesis/duelverse.db" Link="duelverse.db" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../../content/packs/astral_genesis/scripts/c900000*.lua" Link="OriginalScripts/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="Fixtures/test_cards/*.lua" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="Fixtures/byoc_pack/**" Link="Fixtures/byoc_pack/%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../../content/shared/ignis/*.lua" Link="Fixtures/ignis/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    <ProjectReference Include="../Duelverse.EngineAdapter/Duelverse.EngineAdapter.csproj" />
+    <ProjectReference Include="../Duelverse.WindBotWorker/Duelverse.WindBotWorker.csproj" />
+    <ProjectReference Include="../../server/duel-worker/Duelverse.DuelWorker.csproj" />
+    <None Include="../ocgcore/bin/release/libocgcore.dylib" Link="libocgcore.dylib" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+</Project>

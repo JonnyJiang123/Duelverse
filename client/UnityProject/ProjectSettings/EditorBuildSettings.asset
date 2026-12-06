@@ -6,8 +6,12 @@ EditorBuildSettings:
   serializedVersion: 2
   m_Scenes:
   - enabled: 1
-    path: Assets/Scenes/SampleScene.unity
-    guid: 99c9720ab356a0642a771bea13969a05
+    path: Assets/Scenes/Lobby.unity
+    guid: 397fceb12fb334c4eb02d6305b1253ec
+  - enabled: 1
+    path: Assets/Game/Arena/DuelArena.unity
+    guid: 309d79f31252842fca9aa1cb4c1a7cd4
   m_configObjects:
+    com.unity.addressableassets: {fileID: 11400000, guid: 8eda0ebabaa2f43faadf2611b76923a3, type: 2}
     com.unity.input.settings.actions: {fileID: -944628639613478452, guid: 052faaac586de48259a63d0c4782560b, type: 3}
   m_UseUCBPForAssetBundles: 0

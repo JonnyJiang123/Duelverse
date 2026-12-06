@@ -1,0 +1,42 @@
+{
+  "schemaVersion": 1,
+  "kind": "template",
+  "id": "summon_astral_dragon",
+  "eventKind": "Summon",
+  "fallbackAttribute": 0,
+  "duration": 2.2,
+  "tracks": [
+    {
+      "type": "camera",
+      "start": 0,
+      "duration": 2.2,
+      "action": "summon_closeup",
+      "socket": "",
+      "asset": ""
+    },
+    {
+      "type": "vfx",
+      "start": 0,
+      "duration": 1.8,
+      "action": "SummonCircle",
+      "socket": "Root",
+      "asset": "Light"
+    },
+    {
+      "type": "animation",
+      "start": 0.3,
+      "duration": 1.5,
+      "action": "Idle",
+      "socket": "",
+      "asset": ""
+    },
+    {
+      "type": "audio",
+      "start": 0,
+      "duration": 1.4,
+      "action": "summon_light",
+      "socket": "",
+      "asset": ""
+    }
+  ]
+}

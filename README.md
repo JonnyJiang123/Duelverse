@@ -1,7 +1,7 @@
 # Duelverse — 开源全 3D 电影级演出卡牌决斗游戏（从 0 到 1 设计与实施全书）
 
-> **用一句话讲清楚我们要做什么：**  
-> 复用已经过上万张卡牌验证的开源决斗规则引擎（Project Ignis `OCGCore`），用 **Unity 6 LTS + URP（Metal）** 从零打造一个**全 3D 怪兽实体化登场 + 《斗罗大陆：魂师对决》级别电影运镜技能演出**的策略卡牌游戏。  
+> **用一句话讲清楚我们要做什么：**
+> 复用已经过上万张卡牌验证的开源决斗规则引擎（Project Ignis `OCGCore`），用 **Unity 6 LTS + URP（Metal）** 从零打造一个**全 3D 怪兽实体化登场 + 《斗罗大陆：魂师对决》级别电影运镜技能演出**的策略卡牌游戏。
 > **本仓库的所有设计、代码脚手架规范、命令与资产流水线，均严格按最低硬件门槛 —— MacBook Pro M1 Pro（16GB 统一内存 + 512GB SSD）验证可行，零基础开发者（小白）按本手册照着做即可从 0 到 1 跑通完整可玩作品。**
 
 ---
@@ -85,3 +85,87 @@ flowchart LR
 1. 打开 [docs/01-research-and-adr.md](docs/01-research-and-adr.md) 花 20 分钟搞懂技术底座与避坑原理。
 2. 翻开 [docs/04-micro-implementation-engine.md](docs/04-micro-implementation-engine.md) 第 4.1 节，在你的 MacBook M1 Pro 上安装工具链。
 3. 打开 [docs/07-implementation-todolist.md](docs/07-implementation-todolist.md)，从 **`T-0.1`** 开始，一步一个脚印把第一块里程碑敲出来！
+
+## 8. 从 Clean Clone 构建与验证
+
+以下步骤以 Apple Silicon macOS 为构建主机。Unity 必须安装 **6000.3.30f1**、**Mac Build Support (Mono/IL2CPP)** 和 **Windows Build Support (Mono)**。仓库锁定两个 Git 子模块，因此首次克隆必须递归拉取。
+
+```sh
+# 第一次准备开发机
+brew install premake mingw-w64 python@3.12
+xcode-select --install
+~/.unity/bin/unity preflight
+
+# 从全新目录取得完整源码
+git clone --recurse-submodules <repository-url> Duelverse-clean
+cd Duelverse-clean
+tools/check_env_macos.sh
+```
+
+`.NET 8 SDK`、Go 1.24+、Unity CLI 与 Unity 6000.3.30f1 应先由各自主安装器安装。`.NET` 和 Go 各自只用于对应项目，不要求把 Unity Editor 加入 `PATH`。
+
+先构建本机原生决斗内核与两个自包含 worker，再运行源码层回归：
+
+```sh
+tools/build_ocgcore_macos.sh
+tools/build_windbot_macos.sh
+tools/build_duel_worker_macos.sh
+dotnet test engine/Duelverse.sln
+(
+  cd server
+  go test -race ./...
+  go vet ./...
+)
+```
+
+构建正式 macOS Apple Silicon 玩家包：
+
+```sh
+export DUELVERSE_PLAYER_TARGET=macos-arm64
+export DUELVERSE_PLAYER_OUTPUT="$PWD/client/UnityProject/Builds/release-macos-arm64/Duelverse.app"
+~/.unity/bin/unity build client/UnityProject \
+  --target StandaloneOSX \
+  --execute-method DuelversePlayerBuilder.Build \
+  --output "$DUELVERSE_PLAYER_OUTPUT" \
+  --allow-dirty-build \
+  --no-provenance \
+  --timeout 1800
+```
+
+跨主机构建 Windows x64 原生模块和 worker：
+
+```sh
+tools/build_ocgcore_windows.sh
+tools/build_windbot_windows.sh
+tools/build_duel_worker_windows.sh
+export DUELVERSE_PLAYER_TARGET=windows-x64
+export DUELVERSE_PLAYER_OUTPUT="$PWD/client/UnityProject/Builds/windows-x64/Duelverse.exe"
+~/.unity/bin/unity build client/UnityProject \
+  --target StandaloneWindows64 \
+  --execute-method DuelversePlayerBuilder.Build \
+  --output "$DUELVERSE_PLAYER_OUTPUT" \
+  --allow-dirty-build \
+  --no-provenance \
+  --timeout 1800
+```
+
+Player Builder 使用非 Development 模式。macOS 包会运行 `lipo -thin arm64` 与 ad-hoc `codesign --verify --deep --strict`；Windows 包会附带 `UnityPlayer.dll`、`ocgcore.dll` 和 `sqlite3.dll`。正式构建完成后应检查：
+
+```sh
+lipo -archs "client/UnityProject/Builds/release-macos-arm64/Duelverse.app/Contents/MacOS/Duelverse"
+codesign --verify --deep --strict client/UnityProject/Builds/release-macos-arm64/Duelverse.app
+file client/UnityProject/Builds/windows-x64/Duelverse.exe
+file client/UnityProject/Builds/windows-x64/ocgcore.dll
+file client/UnityProject/Builds/windows-x64/sqlite3.dll
+```
+
+在线服务在单独终端启动：
+
+```sh
+(
+  cd server
+  go run ./cmd/gateway
+)
+```
+
+Asset pipeline 仍按 [docs/05-micro-implementation-3d-presentation.md](docs/05-micro-implementation-3d-presentation.md) 使用 Blender CLI 执行。生成目录、Unity `Library/`、原生 DLL/Dylib、worker publish 与本机玩家包均由 `.gitignore` 排除，不能作为 Clean Clone 的隐式依赖。

@@ -1,0 +1,11 @@
+{
+  "schemaVersion": 1,
+  "packId": "astral_genesis",
+  "displayName": "星界起源 (Astral Genesis)",
+  "version": "1.0.0",
+  "priority": 100,
+  "database": "cards.cdb",
+  "scriptsDir": "scripts",
+  "presentationsDir": "presentations",
+  "decksDir": "decks"
+}

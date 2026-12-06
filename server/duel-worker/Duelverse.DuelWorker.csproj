@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../../engine/Duelverse.Core/Duelverse.Core.csproj" />
+    <ProjectReference Include="../../engine/Duelverse.Protocol/Duelverse.Protocol.csproj" />
+    <ProjectReference Include="../../engine/Duelverse.EngineAdapter/Duelverse.EngineAdapter.csproj" />
+    <None Include="../../content/packs/astral_genesis/pack.json" Link="Content/packs/astral_genesis/pack.json" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../../content/packs/astral_genesis/cards.cdb" Link="Content/packs/astral_genesis/cards.cdb" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../../content/packs/astral_genesis/decks/*.ydk" Link="Content/packs/astral_genesis/decks/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../../content/packs/astral_genesis/scripts/c900000*.lua" Link="Content/packs/astral_genesis/scripts/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../../content/shared/ignis/*.lua" Link="Content/shared/ignis/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../../engine/ocgcore/bin/release/libocgcore.dylib" Link="libocgcore.dylib" CopyToOutputDirectory="PreserveNewest" Condition="'$(RuntimeIdentifier)' != 'win-x64' and Exists('../../engine/ocgcore/bin/release/libocgcore.dylib')" />
+    <None Include="../../tools/native/windows/x64/ocgcore.dll" Link="ocgcore.dll" CopyToOutputDirectory="PreserveNewest" Condition="'$(RuntimeIdentifier)' == 'win-x64' and Exists('../../tools/native/windows/x64/ocgcore.dll')" />
+    <None Include="../../tools/native/windows/x64/sqlite3.dll" Link="sqlite3.dll" CopyToOutputDirectory="PreserveNewest" Condition="'$(RuntimeIdentifier)' == 'win-x64' and Exists('../../tools/native/windows/x64/sqlite3.dll')" />
+  </ItemGroup>
+</Project>

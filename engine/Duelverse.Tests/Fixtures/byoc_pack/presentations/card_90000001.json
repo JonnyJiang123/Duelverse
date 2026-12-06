@@ -1,0 +1,11 @@
+{
+  "schemaVersion": 1,
+  "kind": "card",
+  "cardCode": 90000001,
+  "bindings": [
+    {
+      "eventKind": "Summon",
+      "templateId": "summon_byoc"
+    }
+  ]
+}

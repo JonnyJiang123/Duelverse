@@ -1,0 +1,34 @@
+{
+  "schemaVersion": 1,
+  "kind": "template",
+  "id": "attack_dark",
+  "eventKind": "AttackCommitImpact",
+  "fallbackAttribute": 32,
+  "duration": 1.6,
+  "tracks": [
+    {
+      "type": "animation",
+      "start": 0,
+      "duration": 1,
+      "action": "ReleaseAttack",
+      "socket": "",
+      "asset": ""
+    },
+    {
+      "type": "vfx",
+      "start": 0.1,
+      "duration": 1.0,
+      "action": "EnergyBeam",
+      "socket": "Mouth",
+      "asset": "Dark"
+    },
+    {
+      "type": "vfx",
+      "start": 1,
+      "duration": 0.6,
+      "action": "ImpactBurst",
+      "socket": "Target",
+      "asset": "Dark"
+    }
+  ]
+}
