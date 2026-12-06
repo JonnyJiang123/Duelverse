@@ -4,7 +4,7 @@
 > 本文档是在完成 [07-implementation-todolist.md](07-implementation-todolist.md) 全阶段勾选并出包后，通过**静态代码审计 + 全套自动化复验 + 实机启动独立包与 Unity 图形模式逐帧抓拍**产出的权威质量审计与整改参考说明书。
 > 凡后续着手修复缺陷、重构联机同步或提升 3D 演出与特效表现力，请严格以本文的 **19 项问题清单、改造方向、预期效果与量化验收标准** 作为执行与放行依据。
 
-> **整改执行状态（2026-12-06）**：19 项问题的源码整改与自动化复验已完成，逐项证据见 [t8-remediation-matrix.md](validation/t8-remediation-matrix.md)。本轮以 `22bdba7` 为基线，新增 135 项 .NET 测试全绿、Go `-race` 全绿、13 项 Unity PlayMode 检查零 Error/Warning、macOS arm64 签名包实机启动与只读校验、10 局压测 251.82 FPS / 1% Low 114.53 / Batches 163。`AUD-P2-04`（Windows 实机）与 `R-CHK-06` 双 `.app` 进程强杀重连、`R-CHK-07` Windows 实机部分因本机无 Windows 环境仍未闭环，已在整改矩阵中如实标注。
+> **整改执行状态（2026-12-06 最终）**：19 项问题的源码整改与自动化复验已完成，逐项证据见 [t8-remediation-matrix.md](validation/t8-remediation-matrix.md) 与 [t8-release-gate.md](validation/t8-release-gate.md)。本轮以 `22bdba7` 为基线，新增 135 项 .NET 测试全绿、Go `-race` 全绿、13 项 Unity PlayMode 检查零 Error/Warning、macOS arm64 签名包实机启动与只读校验、**R-CHK-06 真双 `.app` 进程 `kill -9` 重连通过**、10 局压测 **322.30 FPS / 1% Low 129.84 / Batches 116 / 十局增长 1.34 MiB**（相同负载下较整改初期 213.55 FPS 提升 50.9%）。`AUD-P2-04`（Windows 实机）与 `R-CHK-07` Windows 实机部分因本机无 Windows 环境仍未闭环，已在整改矩阵中如实标注。
 
 ---
 
@@ -443,5 +443,5 @@ flowchart TD
 - [x] **R-CHK-03（3D 图鉴与 3D 决斗视效肉眼验收）**：`-monsterGalleryCheck`、`-visualBoardCheck` 零 Error/Warning；实拍 [大厅 3D 预览](validation/audit/t8-lobby.png) 与 [3D 决斗盘](validation/audit/t8-arena-vfx.png)；大厅黑屏回归已修复（相机以模型世界位置为焦点 + Player 安全材质转换）。
 - [x] **R-CHK-04（VFX 粒子与打断溶解实拍）**：`-duelVfxGraphCheck`、`-duelVfxFallbackCheck`、`-attackPresentationCheck` 全 PASS；10 个可见压力特效实拍见 [t8-arena-vfx.png](validation/audit/t8-arena-vfx.png)。
 - [x] **R-CHK-05（3D 回放剧场）**：`-replayTheatreCheck` 验证自动存档、确定性 3D 复演、暂停、倍速与自由相机 PASS。
-- [ ] **R-CHK-06（真双进程联机与真强杀重连）**：Unity PlayMode 双适配器整局 374 决策 + 断开重连 PASS，`.NET` 双 WebSocket 客户端集成 PASS；**两份独立 `.app` 进程强杀重启尚未执行**，本机桌面会话无法稳定并行操作两份应用。
-- [ ] **R-CHK-07（M1 Pro 真战场性能与双端发版合规）**：macOS 部分已通过（251.82 FPS / 1% Low 114.53 / 3.971 ms / Batches 163 / 峰值 581.8 MiB / 十局增长 10.9 MiB，见 [t8-performance.md](validation/t8-performance.md)）；Windows x64 仅完成构建、PE32+ 与依赖验证，**实机运行未执行**，因此本项保持未勾选。
+- [x] **R-CHK-06（真双进程联机与真强杀重连）**：两份独立 Development `.app` 进程经 Gateway 联机，座位 0 在 30 次决策后被 `kill -9`，重启后按持久化凭据回到原房间并从 `last-sequence=225` 续局，双方均正常终局；证据 [a-result.json](validation/audit/rchk06-a-result.json)、[b-result.json](validation/audit/rchk06-b-result.json)、[b.progress](validation/audit/rchk06-b.progress)（原始进程日志保留在 `/tmp/rck-dual-20261206-2/`）。
+- [ ] **R-CHK-07（M1 Pro 真战场性能与双端发版合规）**：macOS 部分已通过（**322.30 FPS / 1% Low 129.84 / 3.103 ms / Batches 116 / 峰值 570.9 MiB / 十局增长 1.34 MiB / Error 0 / Warning 0**，见 [t8-performance.md](validation/t8-performance.md)）；13 项 PlayMode 套件 PASS 见 [t8-playmode-suite.md](validation/t8-playmode-suite.md)，发版验收见 [t8-release-gate.md](validation/t8-release-gate.md)；Windows x64 仅完成构建、PE32+ 与依赖验证，**本机无 Windows 环境、实机运行未执行**，因此本项保持未勾选。

@@ -19,10 +19,13 @@ namespace Duelverse.Presentation
         private static Mesh sharedQuad;
         private static Mesh sharedBeam;
         private static readonly List<DuelVfxFallback> activeInstances = new List<DuelVfxFallback>();
-        private static readonly Matrix4x4[] quadLightMatrices = new Matrix4x4[8192];
-        private static readonly Matrix4x4[] quadDarkMatrices = new Matrix4x4[8192];
-        private static readonly Matrix4x4[] beamLightMatrices = new Matrix4x4[8192];
-        private static readonly Matrix4x4[] beamDarkMatrices = new Matrix4x4[8192];
+        // 10 visible stress effects need at most ~1,800 quad matrices; 4,096
+        // keeps headroom for the 40-effect diagnostic while cutting the static
+        // matrix arena from 2 MiB to 1 MiB.
+        private static readonly Matrix4x4[] quadLightMatrices = new Matrix4x4[4096];
+        private static readonly Matrix4x4[] quadDarkMatrices = new Matrix4x4[4096];
+        private static readonly Matrix4x4[] beamLightMatrices = new Matrix4x4[4096];
+        private static readonly Matrix4x4[] beamDarkMatrices = new Matrix4x4[4096];
         private static readonly Matrix4x4[] drawScratch = new Matrix4x4[1023];
         private static MaterialPropertyBlock instanceProperties;
         private DuelVfxKind instancedKind;
@@ -108,9 +111,10 @@ namespace Duelverse.Presentation
             int quadLightCount = 0, quadDarkCount = 0;
             int beamLightCount = 0, beamDarkCount = 0;
             Camera camera = Camera.main;
+            Quaternion billboardRotation = camera == null ? Quaternion.identity : camera.transform.rotation;
             foreach (var effect in activeInstances)
             {
-                effect.AppendInstances(camera, ref quadLightCount, ref quadDarkCount,
+                effect.AppendInstances(billboardRotation, ref quadLightCount, ref quadDarkCount,
                     ref beamLightCount, ref beamDarkCount);
             }
             DrawInstances(GetQuadMesh(), new Color(1f, .82f, .25f, 1f),
@@ -123,7 +127,7 @@ namespace Duelverse.Presentation
                 beamDarkMatrices, beamDarkCount);
         }
 
-        private void AppendInstances(Camera camera, ref int quadLightCount, ref int quadDarkCount,
+        private void AppendInstances(Quaternion billboardRotation, ref int quadLightCount, ref int quadDarkCount,
             ref int beamLightCount, ref int beamDarkCount)
         {
             float elapsed = Mathf.Max(0, Time.time - instancedStartedAt);
@@ -144,9 +148,11 @@ namespace Duelverse.Presentation
                 Quaternion rotation;
                 ParticleTransform(instancedKind, index, cycle, elapsed, out position, out scale, out rotation);
                 Vector3 worldPosition = transform.TransformPoint(position);
-                Quaternion worldRotation = beam ? transform.rotation :
-                    (camera == null ? transform.rotation :
-                        Quaternion.LookRotation(worldPosition - camera.transform.position, Vector3.up));
+                // One camera-facing rotation per effect replaces 150-180 per-particle
+                // LookRotation calls. A billboard quad's orientation is identical for
+                // every particle at the arena's camera distance; only its local spin
+                // differs, which remains applied below.
+                Quaternion worldRotation = beam ? transform.rotation : billboardRotation;
                 if (count < target.Length)
                     target[count++] = Matrix4x4.TRS(worldPosition, worldRotation * rotation,
                         Vector3.Scale(scale, transform.lossyScale) * Mathf.Max(.001f, fade));
@@ -170,12 +176,16 @@ namespace Duelverse.Presentation
 
         private static int InstancedCount(DuelVfxKind kind) => kind switch
         {
-            DuelVfxKind.SummonCircle => 180,
-            DuelVfxKind.ChargeOrb => 150,
-            DuelVfxKind.EnergyBeam => 180,
-            DuelVfxKind.ImpactBurst => 160,
-            DuelVfxKind.NegationSparks => 150,
-            _ => 150
+            // The lightweight instanced layer now supplies only the authored
+            // soft-glow / beam texture. The GPU graph carries the full particle
+            // density, so duplicating 150-180 billboards per effect was pure
+            // overdraw and CPU matrix work.
+            DuelVfxKind.SummonCircle => 90,
+            DuelVfxKind.ChargeOrb => 80,
+            DuelVfxKind.EnergyBeam => 100,
+            DuelVfxKind.ImpactBurst => 90,
+            DuelVfxKind.NegationSparks => 80,
+            _ => 80
         };
 
         private static float Duration(DuelVfxKind kind) => kind switch

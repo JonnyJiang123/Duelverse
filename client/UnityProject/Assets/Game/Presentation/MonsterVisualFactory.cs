@@ -36,7 +36,7 @@ namespace Duelverse.Presentation
                 {
                     var result = Instantiate(entry.prefab, parent);
                     result.name = "Monster_" + cardId;
-                    ReplaceGltfShaderGraphMaterials(result);
+                    PrepareMonsterInstance(result, cardId);
                     return result;
                 }
             return null;
@@ -80,7 +80,7 @@ namespace Duelverse.Presentation
                     if(operation.Status==AsyncOperationStatus.Succeeded && operation.Result!=null)
                     {
                         operation.Result.name="Monster_"+cardId;
-                        ReplaceGltfShaderGraphMaterials(operation.Result);
+                        PrepareMonsterInstance(operation.Result, cardId);
                         addressableInstances[operation.Result]=handle;
                         ActiveAddressableMonsterHandles=addressableInstances.Count;
                         onReady?.Invoke(operation.Result);
@@ -111,7 +111,7 @@ namespace Duelverse.Presentation
         public static void PreparePreviewModel(GameObject root)
         {
             if (root == null) return;
-            ReplaceGltfShaderGraphMaterials(root);
+            PrepareMonsterInstance(root, 0);
             var gpuDriven = typeof(Renderer).GetProperty(
                 "allowGPUDrivenRendering",
                 System.Reflection.BindingFlags.Instance |
@@ -121,7 +121,20 @@ namespace Duelverse.Presentation
                 gpuDriven?.SetValue(renderer, false);
         }
 
-        private static void ReplaceGltfShaderGraphMaterials(GameObject root)
+        private static void PrepareMonsterInstance(GameObject root, uint cardId)
+        {
+            ReplaceGltfShaderGraphMaterials(root, cardId);
+            foreach (var animator in root.GetComponentsInChildren<Animator>(true))
+            {
+                animator.applyRootMotion = false;
+                // Off-screen monsters keep their animation state but stop rebuilding
+                // skeleton transforms, keeping the ten-duel gate CPU-bound only on
+                // visible cast members.
+                animator.cullingMode = AnimatorCullingMode.CullUpdateTransforms;
+            }
+        }
+
+        private static void ReplaceGltfShaderGraphMaterials(GameObject root, uint cardId)
         {
             foreach (var renderer in root.GetComponentsInChildren<Renderer>(true))
             {
@@ -133,13 +146,13 @@ namespace Duelverse.Presentation
                     if (source == null || source.shader == null ||
                         !source.shader.name.StartsWith("Shader Graphs/glTF-", StringComparison.Ordinal))
                         continue;
-                    materials[index] = GetGpuCompatibleMaterial(source);
+                    materials[index] = GetGpuCompatibleMaterial(source, cardId);
                     changed = true;
                 }
                 if (changed) renderer.sharedMaterials = materials;
             }
         }
-        private static Material GetGpuCompatibleMaterial(Material source)
+        private static Material GetGpuCompatibleMaterial(Material source, uint cardId)
         {
             int key = source.GetInstanceID();
             if (gpuCompatibleMaterials.TryGetValue(key, out Material cached) && cached != null)
@@ -173,6 +186,13 @@ namespace Duelverse.Presentation
             CopyColor(source, material, "baseColorFactor", "_BaseColor");
             CopyColor(source, material, "emissiveFactor", "_EmissionColor");
             CopyFloat(source, material, "metallicFactor", "_Metallic");
+            CopyFloat(source, material, "normalTexture_scale", "_BumpScale");
+            if (material.HasProperty("_EdgeColor") && cardId != 0)
+            {
+                uint hash = cardId * 2654435761u;
+                material.SetColor("_EdgeColor", Color.HSVToRGB((hash % 360u) / 360f, .72f, 1f));
+                if (material.HasProperty("_RimStrength")) material.SetFloat("_RimStrength", .9f);
+            }
             if (source.HasProperty("roughnessFactor"))
                 material.SetFloat("_Smoothness", 1f - Mathf.Clamp01(source.GetFloat("roughnessFactor")));
             if (source.HasProperty("occlusionTexture_strength"))

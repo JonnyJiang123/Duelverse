@@ -48,7 +48,16 @@ namespace Duelverse.UI
             if (fan != null) Clear();
         }
         private void OnDestroy() { Unbind(); }
-        private void OnEvents(IReadOnlyList<DuelEvent> ignored) { refresh = true; }
+        private void OnEvents(IReadOnlyList<DuelEvent> events)
+        {
+            // Attack, chain and LP events do not change the hand fan. Refreshing
+            // the whole uGUI fan on every event rebuilt dozens of GameObjects and
+            // was a persistent source of GC and 1% low spikes in the perf gate.
+            foreach (var value in events)
+                if (value is DrawEvent || value is MoveEvent || value is CardLocationEvent ||
+                    value is ShuffleCardsEvent || value is ShuffleDeckEvent || value is WinEvent)
+                { refresh = true; return; }
+        }
         private void OnPrompt(DuelPrompt prompt) { pendingPrompt = prompt as IdleCommandPrompt; refresh = true; }
         private void LateUpdate()
         {

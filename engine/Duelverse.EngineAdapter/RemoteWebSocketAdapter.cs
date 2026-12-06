@@ -118,10 +118,24 @@ namespace Duelverse.EngineAdapter
         {
             EnsureReady();
             if (response == null) throw new ArgumentNullException(nameof(response));
+            if (!TrySubmitResponse(response))
+                throw new InvalidOperationException("No remote prompt is awaiting a response.");
+        }
+
+        /// <summary>
+        /// Atomically submits only when the adapter's current snapshot still owns
+        /// an active prompt. Background snapshot pumps can replace a queued UI
+        /// prompt between frames; returning false lets callers skip the stale
+        /// notification without treating it as a protocol failure.
+        /// </summary>
+        public bool TrySubmitResponse(DuelResponseDto response)
+        {
+            EnsureReady();
+            if (response == null) throw new ArgumentNullException(nameof(response));
             ClientCommandWire command;
             lock (gate)
             {
-                if (prompt == null) throw new InvalidOperationException("No remote prompt is awaiting a response.");
+                if (prompt == null) return false;
                 if (disposed) throw new ObjectDisposedException(nameof(RemoteWebSocketAdapter));
                 if (string.IsNullOrWhiteSpace(connection.RoomId))
                     throw new InvalidOperationException("Remote duel is not currently attached to a room.");
@@ -150,6 +164,7 @@ namespace Duelverse.EngineAdapter
                 lock (gate) lastError = exception.Message;
                 throw;
             }
+            return true;
         }
 
         public AuthoritativeDuelState QueryAuthoritativeSnapshot(int requestedViewer)
@@ -199,8 +214,19 @@ namespace Duelverse.EngineAdapter
                 deliverEvents = sequence > lastAppliedSequence;
                 if (deliverEvents) lastAppliedSequence = sequence;
                 promptChanged = decodedPrompt != null && sequence > lastPromptSequence;
-                if (promptChanged) lastPromptSequence = sequence;
-                prompt = decodedPrompt;
+                if (promptChanged)
+                {
+                    lastPromptSequence = sequence;
+                    prompt = decodedPrompt;
+                }
+                else if (decodedPrompt == null)
+                {
+                    // A snapshot without a prompt advances the room out of the
+                    // awaiting-response state. A repeated snapshot at the same
+                    // prompt sequence must not resurrect a prompt the caller has
+                    // already submitted.
+                    prompt = null;
+                }
                 if (win != null)
                 {
                     result = win;

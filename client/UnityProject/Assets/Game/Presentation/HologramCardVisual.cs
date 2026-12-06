@@ -8,6 +8,7 @@ namespace Duelverse.Presentation
         // One shared procedural frame keeps VRAM O(1) as the catalogue grows; the
         // per-card hue arrives as a MaterialPropertyBlock tint instead of a new texture.
         private static Texture2D sharedFace;
+        private static MaterialPropertyBlock properties;
         [SerializeField] private Renderer front;
         [SerializeField] private TextMesh label;
         public void Configure(Renderer face, TextMesh cardLabel) { front = face; label = cardLabel; }
@@ -15,8 +16,9 @@ namespace Duelverse.Presentation
         {
             label.text = cardId.ToString();
             if (face == null) face = SharedFace();
-            var properties = new MaterialPropertyBlock();
+            if (properties == null) properties = new MaterialPropertyBlock();
             front.GetPropertyBlock(properties);
+            properties.Clear();
             properties.SetTexture("_BaseMap", face);
             properties.SetTexture("_MainTex", face);
             uint hash = cardId * 2654435761u;
@@ -28,7 +30,7 @@ namespace Duelverse.Presentation
         private static Texture2D SharedFace()
         {
             if (sharedFace != null) return sharedFace;
-            const int width = 256, height = 320;
+            const int width = 128, height = 160;
             var texture = new Texture2D(width,height,TextureFormat.RGBA32,false)
             {
                 name = "Duelverse Shared Card Frame",
@@ -38,16 +40,18 @@ namespace Duelverse.Presentation
             Color accent = new Color(.86f,.92f,1f);
             Color dark = new Color(.10f,.13f,.20f);
             var pixels = new Color32[width*height];
+            int borderInset = Mathf.Max(1, width / 26);
+            int frameInset = Mathf.Max(2, width / 12);
             for(int y=0;y<height;y++) for(int x=0;x<width;x++)
             {
-                bool border = x<10 || y<10 || x>=width-10 || y>=height-10;
-                bool frame = x<22 || y<22 || x>=width-22 || y>=height-22;
+                bool border = x<borderInset || y<borderInset || x>=width-borderInset || y>=height-borderInset;
+                bool frame = x<frameInset || y<frameInset || x>=width-frameInset || y>=height-frameInset;
                 float distance = Vector2.Distance(new Vector2(x,y),new Vector2(width*.5f,height*.46f));
-                float ring = Mathf.Clamp01(1f-Mathf.Abs(distance-96f)/18f);
+                float ring = Mathf.Clamp01(1f-Mathf.Abs(distance-height*.30f)/(height*.057f));
                 float gradient = y/(float)height;
                 Color color = border ? new Color(.06f,.08f,.13f) :
                     Color.Lerp(dark,accent*(.35f+.4f*gradient),Mathf.Clamp01(ring*.9f+gradient*.2f));
-                if(frame && !border) color = Color.Lerp(color,new Color(1f,.82f,.3f),Mathf.Clamp01(1f-distance/150f)*.25f);
+                if(frame && !border) color = Color.Lerp(color,new Color(1f,.82f,.3f),Mathf.Clamp01(1f-distance/(height*.47f))*.25f);
                 pixels[y*width+x]=color;
             }
             texture.SetPixels32(pixels);

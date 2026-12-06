@@ -57,12 +57,14 @@ namespace Duelverse.App
         private void Awake()
         {
             DontDestroyOnLoad(gameObject);
+            spikeDumped = new bool[DuelCount + 1];
             string reportPath = Environment.GetEnvironmentVariable("DUELVERSE_PERF_RESULT");
             progressPath = (string.IsNullOrWhiteSpace(reportPath)
                 ? "/tmp/duelverse-t54-performance.json"
                 : reportPath) + ".progress";
             Progress("runner-awake args=" + string.Join(" ", Environment.GetCommandLineArgs()));
             Application.runInBackground = true;
+            Cursor.visible = false;
             QualitySettings.vSyncCount = 0;
             Application.targetFrameRate = -1;
             Screen.SetResolution(1920, 1080, FullScreenMode.Windowed);
@@ -167,7 +169,7 @@ namespace Duelverse.App
                     stressDriver.Stop();
                     yield return null;
                 }
-                if (index == 1) LogRenderInventory();
+                if (index == 1) PerformanceSpikeDiagnostics.LogRenderInventory(Progress);
 
                 double duelStart = Time.realtimeSinceStartupAsDouble;
                 double stressUntil = duelStart + 2.1;
@@ -183,7 +185,7 @@ namespace Duelverse.App
                 Progress("stress-peak batches=" + PerformanceMetricsCollector.RecorderValue(batches) +
                     " draws=" + PerformanceMetricsCollector.RecorderValue(drawCalls) +
                     " setpass=" + PerformanceMetricsCollector.RecorderValue(setPassCalls) +
-                    " renderers=" + CountActiveRenderers() + " particles=" + stressDriver.Count);
+                    " renderers=" + PerformanceSpikeDiagnostics.CountActiveRenderers() + " particles=" + stressDriver.Count);
                 while (!manager.HasResult)
                 {
                     if (manager.Error != null) throw new InvalidOperationException(manager.Error);
@@ -194,9 +196,16 @@ namespace Duelverse.App
                         ref maximumBatches, ref maximumDrawCalls, ref maximumSetPassCalls);
                     int nowBatches = PerformanceMetricsCollector.RecorderValue(batches);
                     if (nowBatches >= 200)
+                    {
                         Progress("batch-spike duel=" + index + " batches=" + nowBatches +
                             " stress=" + (Time.realtimeSinceStartupAsDouble <= stressUntil) +
-                            " renderers=" + CountActiveRenderers());
+                            " renderers=" + PerformanceSpikeDiagnostics.CountActiveRenderers());
+                        if (!spikeDumped[index])
+                        {
+                            spikeDumped[index] = true;
+                            PerformanceSpikeDiagnostics.LogInventory(index, Progress);
+                        }
+                    }
                     record.frames++;
                     record.peakMemory = Math.Max(record.peakMemory, PerformanceMetricsCollector.MemoryNow(process));
                     aggregatePeak = Math.Max(aggregatePeak, record.peakMemory);
@@ -280,26 +289,6 @@ namespace Duelverse.App
             return true;
         }
 
-        private void LogRenderInventory()
-        {
-            var shaders = FindObjectsByType<MeshRenderer>(FindObjectsInactive.Exclude, FindObjectsSortMode.None)
-                .SelectMany(renderer => renderer.sharedMaterials)
-                .Where(material => material != null && material.shader != null)
-                .GroupBy(material => material.shader.name)
-                .OrderByDescending(group => group.Count())
-                .Select(group => group.Key + "=" + group.Count());
-            int textMeshes = FindObjectsByType<TextMesh>(FindObjectsInactive.Exclude, FindObjectsSortMode.None).Length;
-            var textStates = FindObjectsByType<TextMesh>(FindObjectsInactive.Exclude, FindObjectsSortMode.None)
-                .Select(text => text.GetComponent<MeshRenderer>())
-                .Where(renderer => renderer != null)
-                .Select(renderer => typeof(Renderer).GetProperty(
-                    "allowGPUDrivenRendering", System.Reflection.BindingFlags.Instance |
-                    System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.NonPublic)?.GetValue(renderer));
-            Progress("renderer-inventory textMeshes=" + textMeshes +
-                " textGpuDrivenStates=[" + string.Join(",", textStates) + "] shaders=[" +
-                string.Join(",", shaders) + "]");
-        }
-
         private IEnumerator WaitFrames(int count)
         {
             for (int index = 0; index < count; index++) yield return null;
@@ -347,14 +336,6 @@ namespace Duelverse.App
         private void StopStressEffects()
         {
             stressDriver.Stop();
-        }
-
-        private static int CountActiveRenderers()
-        {
-            int count = 0;
-            foreach (var renderer in FindObjectsByType<Renderer>(FindObjectsInactive.Exclude, FindObjectsSortMode.None))
-                if (renderer != null && renderer.enabled) count++;
-            return count;
         }
 
         private void WriteAndQuit()

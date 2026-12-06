@@ -25,7 +25,20 @@ namespace Duelverse.App
             public uint[] extra = Array.Empty<uint>();
         }
 
-        public static string Path { get; } = System.IO.Path.Combine(Application.persistentDataPath, "online_session.json");
+        public static string Path
+        {
+            get
+            {
+                // Two independent smoke-test .app processes share a macOS bundle
+                // identifier and therefore persistentDataPath. The override lets
+                // each process keep its own reconnect credential without weakening
+                // the normal per-player file location.
+                string overridePath = Environment.GetEnvironmentVariable("DUELVERSE_ONLINE_SESSION_PATH");
+                return string.IsNullOrWhiteSpace(overridePath)
+                    ? System.IO.Path.Combine(Application.persistentDataPath, "online_session.json")
+                    : overridePath;
+            }
+        }
 
         public static void Save(OnlineSessionRecord record)
         {

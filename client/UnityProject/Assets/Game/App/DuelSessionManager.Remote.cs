@@ -95,6 +95,10 @@ namespace Duelverse.App
 
         private static void ClearOnlineSession() => OnlineSessionStore.Clear();
 
+        /// <summary>Public entry used by the packaged remote smoke runner and
+        /// by the lobby's "恢复上局联机对战" action.</summary>
+        public void ResumeOnlineSession() => ResumeRemoteDuel();
+
         private void ResumeRemoteDuel()
         {
             var record = LoadOnlineSession();

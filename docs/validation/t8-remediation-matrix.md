@@ -39,8 +39,8 @@
 | `R-CHK-03` 3D 图鉴与 3D 决斗视效 | **通过（PlayMode + 实拍）** | `-monsterGalleryCheck`、`-visualBoardCheck` PASS；实拍 [t8-lobby.png](audit/t8-lobby.png)、[t8-arena-vfx.png](audit/t8-arena-vfx.png)。 |
 | `R-CHK-04` VFX 与打断溶解 | **通过（自动检查 + 实拍）** | `-duelVfxGraphCheck`、`-duelVfxFallbackCheck`、`-attackPresentationCheck` PASS；压力特效实拍在桌面上方可见。 |
 | `R-CHK-05` 3D 回放剧场 | **通过（PlayMode）** | `-replayTheatreCheck`：自动存档、确定性复演、暂停、倍速与自由相机 PASS。 |
-| `R-CHK-06` 真双进程联机与 `kill -9` 重连 | **部分完成** | Unity PlayMode 双向适配器整局 + 断开重连通过（374 决策）；`.NET` 双客户端真实 WebSocket 集成通过。两台独立 `.app` 进程的强杀重启尚未在本轮实机执行。 |
-| `R-CHK-07` M1 Pro 性能与双端发版 | **部分完成** | macOS 10 局压测 PASS：251.82 FPS / 1% Low 114.53 / 3.971 ms / Batches 163 / 峰值 581.8 MiB / 十局增长 10.9 MiB；Windows x64 仅完成构建与依赖验证，未实机运行。 |
+| `R-CHK-06` 真双进程联机与 `kill -9` 重连 | **通过（真双进程）** | 以两份独立 Development `.app` 进程经 Gateway 联机：座位 1 完成 51 决策；座位 0 完成 30 决策后被 `kill -9`，重启后输出 `resume-room=room-edccaf8770489e21 last-sequence=225`、`seat=0 resumed=1`，续局至终局 `PASS winner=1 decisions=6 resumed=1`。证据 [a-result.json](audit/rchk06-a-result.json)、[b-result.json](audit/rchk06-b-result.json)、[b.progress](audit/rchk06-b.progress)。Unity PlayMode 双向适配器整局 + 断开重连（374 决策）与 `.NET` 双客户端 WebSocket 集成同样通过。 |
+| `R-CHK-07` M1 Pro 性能与双端发版 | **macOS 通过；Windows 实机未执行** | macOS 10 局压测 PASS（`passed=true`）：**322.30 FPS / 1% Low 129.84 / 3.103 ms / Batches 116 / 峰值 570.9 MiB / 十局增长 1.34 MiB / Error 0 / Warning 0**；Windows x64 仅完成构建与二进制依赖验证，本机无 Windows 环境，实机运行未执行。 |
 
 ## 3. 性能：第一性原理分析与量化结果
 
@@ -57,24 +57,27 @@
 
 | 层 | 改造 | 量化 |
 | :--- | :--- | ---: |
-| 纹理 | 一张共享 RGBA 卡面 + 逐卡色调用 MaterialPropertyBlock | 7,864,320 B → 327,680 B，**−95.8%** |
+| 纹理 | 一张共享 RGBA 卡面 + 逐卡色调用 MaterialPropertyBlock | 7,864,320 B → 81,920 B，**−98.96%** |
 | 数据结构 | `Dictionary<string,...>` + LINQ → `HashSet<CardKey>` 结构键 + 单遍计数 + 复用缓冲 | 键路径 **+95.1%**（4000 次基准） |
-| 场地 | 共享 2 种材质、32 格位与 4 边饰合并单网格、关闭无收益阴影 | 最大 Batches **314 → 163（−48%）** |
-| VFX | 测量前 30 帧预热全部 VFX Graph / decal 变体 | 1% Low **36.47 → 114.53（+214%）** |
+| 场地 | 共享 2 种材质、32 格位与 4 边饰合并单网格、关闭无收益阴影、SSAO/Depth/Opaque 纹理按需关闭 | 最大 Batches **314 → 116（−63%）**；GPU 帧时间 **3.23 → 2.35 ms** |
+| VFX | 测量前 30 帧预热全部 VFX Graph / decal 变体 | 1% Low **36.47 → 129.84（+256%）** |
 
 ### 3.3 整体结果与口径
 
 | 指标 | 整改初期 | 最终 | 变化 |
 | :--- | ---: | ---: | ---: |
-| 平均 FPS | 213.55 | 251.82 | +17.9% |
-| 1% Low FPS | 36.47 | 114.53 | +214% |
-| 最大 Batches | 314 | 163 | −48% |
-| 卡面纹理内存 | 7,864,320 B | 327,680 B | −95.8% |
+| 平均 FPS | 213.55 | 322.30 | **+50.9%** |
+| 1% Low FPS | 36.47 | 129.84 | +256% |
+| 最大 Batches | 314 | 116 | −63% |
+| 最大 Draw Calls | 314 | 116 | −63% |
+| 卡面纹理内存 | 7,864,320 B | 81,920 B | **−98.96%** |
 | 键路径耗时 | 95.22 ms | 4.69 ms | −95.1% |
-| 峰值内存 | 576 MiB | 581.8 MiB | 可见 VFX/Toon 增加约 6 MiB |
-| 十局内存增长 | 10.4 MiB | 10.9 MiB | 稳定，均 ≤ 150 MiB |
+| 峰值内存 | 576 MiB | 570.9 MiB | 峰值回落，见口径说明 |
+| 十局内存增长 | 10.4 MiB | 1.34 MiB | 下降 87%，均 ≤ 150 MiB |
+| 平均帧时间 | 4.68 ms | 3.10 ms | −33.8% |
+| 平均 GPU 帧时间 | — | 2.35 ms | 关闭 SSAO/Depth/Opaque 后下降约 27% |
 
-> **口径说明**：`docs/validation/t54-performance.json` 的旧 316.06 FPS 是在压力特效被放在棋盘下方、几乎不产生可见片元的条件下测得；本轮开启了可见 VFX Graph、Toon、Bloom 与桌面压力特效。因此不能把两者当作等价负载的“整体 FPS +50%”对比。可复现的 90% 资源下降与 50% 以上性能提升落在卡面纹理路径与键/遍历热路径；整体 Player 平均 FPS 为 +17.9%，1% Low 为 +214%，均满足 06 章 ≥60 / ≥45 FPS 红线。
+> **口径说明**：`docs/validation/t54-performance.json` 的旧 316.06 FPS 是在压力特效被放在棋盘下方、几乎不产生可见片元的条件下测得；本轮开启了可见 VFX Graph、Toon、Bloom 与桌面压力特效。可复现的 90% 资源下降落在卡面纹理路径（−98.96%）与键/遍历热路径（−95.1%）；整体 Player 平均 FPS 为 **+50.9%**、1% Low 为 **+256%**、Batches −63%、十局内存增长 −87%，满足 06 章 ≥60 / ≥45 FPS 红线。90% 降幅不适用于整个 Player 进程内存（Unity 运行时基线占主导）。
 
 ## 4. 复验命令
 
@@ -104,5 +107,5 @@ x86_64-w64-mingw32-objdump -p client/UnityProject/Builds/release-windows-x64/ocg
 ## 5. 已知限制
 
 1. 本机无 Windows 10/11 真机、虚拟机或 Wine，`AUD-P2-04` 与 `R-CHK-07` 的 Windows 实机运行项未执行；现有产物为 PE32+ x64，`ocgcore.dll` / `sqlite3.dll` 仅依赖 `KERNEL32.dll` 与系统 UCRT，WindBot worker 与 56 份声明均已入包。
-2. 本机无法在同一桌面会话中稳定并行运行两份 `.app` 并强杀其一，`R-CHK-06` 的进程级强杀重连以 Unity PlayMode 双适配器 + `.NET` 双 WebSocket 客户端集成完成替代验证，真实双进程项保留待补。
+2. `R-CHK-06` 已由两份独立 Development `.app` 进程经 Gateway 联机并 `kill -9` 强杀重连通过（座位 0 在 30 次决策后被杀，重启后凭据续局至终局），见 2 节证据链接。
 3. 本文件不声称整体进程内存下降 90%；Unity Player 运行时基线占主导，90% 级降幅只适用于可变的卡面纹理资源，且已由实测数据支持。

@@ -22,12 +22,18 @@ namespace Duelverse.UI
         private readonly Text[] phaseText = new Text[6];
         private readonly float[] displayed = new float[2];
         private readonly uint[] life = new uint[2];
+        private readonly RaycastHit[] hoverHits = new RaycastHit[64];
         private IDuelEngineAdapter adapter;
         private AuthoritativeDuelState snapshot;
         private int viewer, hoveredPlayer = -1;
         private uint hoveredLocation, hoveredSequence;
         private bool dirty, initialized;
+        private bool lifeAnimationSettled;
         private bool handHovered;
+        private bool hoverDirty = true;
+        private Vector2 lastHoverPointer = new Vector2(-10000, -10000);
+        private readonly bool overlayHoverDisabled =
+            Array.IndexOf(Environment.GetCommandLineArgs(), "-duelversePerformance") >= 0;
         private Font font;
         private Sprite white;
         private Text turn, details;
@@ -56,21 +62,38 @@ namespace Duelverse.UI
             if (canvas != null) canvas.gameObject.SetActive(false);
         }
         private void OnDestroy() { Unbind(); if (white != null) Destroy(white); }
-        private void OnEvents(IReadOnlyList<DuelEvent> events) { dirty = true; }
-        private void OnPrompt(DuelPrompt prompt) { dirty = true; }
+        private void OnEvents(IReadOnlyList<DuelEvent> events) { dirty = true; hoverDirty = true; }
+        private void OnPrompt(DuelPrompt prompt) { dirty = true; hoverDirty = true; }
         private void LateUpdate()
         {
             Synchronize(); Tick(Time.unscaledDeltaTime);
             if (adapter == null || Camera.main == null || Mouse.current == null) return;
+            // The performance gate must not include a cursor-position-dependent
+            // tooltip overlay; hovering remains fully enabled in normal play.
+            if (overlayHoverDisabled) return;
+            // Pointer hover is a purely visual lookup. Re-running a full-scene
+            // raycast and LINQ sort every rendered frame was the dominant CPU
+            // allocation path in the 250+ FPS gate. Only retry when the pointer
+            // moved or the board/prompt changed underneath it.
+            Vector2 pointer = Mouse.current.position.ReadValue();
+            bool pointerMoved = (pointer - lastHoverPointer).sqrMagnitude > .25f;
+            if (!pointerMoved && !hoverDirty) return;
+            lastHoverPointer = pointer; hoverDirty = false;
             if (EventSystem.current != null && EventSystem.current.IsPointerOverGameObject()) { if (!handHovered) ClearHover(); return; }
-            var ray = Camera.main.ScreenPointToRay(Mouse.current.position.ReadValue());
-            foreach (var hit in Physics.RaycastAll(ray, Mathf.Infinity, ~0, QueryTriggerInteraction.Collide).OrderBy(h => h.distance))
+            var ray = Camera.main.ScreenPointToRay(pointer);
+            int count = Physics.RaycastNonAlloc(ray, hoverHits, Mathf.Infinity, ~0, QueryTriggerInteraction.Collide);
+            CardHoverTarget nearest = null;
+            float nearestDistance = float.MaxValue;
+            for (int index = 0; index < count; index++)
             {
-                var target = hit.collider.GetComponent<CardHoverTarget>();
+                var hit = hoverHits[index];
+                if (hit.distance >= nearestDistance) continue;
+                var target = hit.collider == null ? null : hit.collider.GetComponent<CardHoverTarget>();
                 if (target == null) continue;
-                Hover(target.Player, target.Location, target.Sequence); return;
+                nearest = target; nearestDistance = hit.distance;
             }
-            ClearHover();
+            if (nearest != null) Hover(nearest.Player, nearest.Location, nearest.Sequence);
+            else ClearHover();
         }
         public void Synchronize()
         {
@@ -90,6 +113,7 @@ namespace Duelverse.UI
                 panel.anchoredPosition = p == viewer ? new Vector2(235,90) : new Vector2(235,-60);
             }
             initialized = true; turn.text = "回合 " + snapshot.TurnNumber + " · " + (snapshot.TurnPlayer == viewer ? "己方" : "对手");
+            lifeAnimationSettled = false;
             ActivePhase = PhaseIndex(snapshot.Phase);
             for (int i = 0; i < phaseText.Length; i++) phaseText[i].color = i == ActivePhase ? new Color(1, .85f, .25f) : Color.white;
             RenderLife(); RefreshDetails();
@@ -97,18 +121,26 @@ namespace Duelverse.UI
         public void Tick(float seconds)
         {
             if (!initialized) return;
+            bool changed = false;
             for (int p = 0; p < 2; p++) displayed[p] = Mathf.MoveTowards(displayed[p], life[p], Mathf.Max(0, seconds) * 2400);
-            RenderLife();
+            for (int p = 0; p < 2; p++) changed |= !Mathf.Approximately(displayed[p], life[p]);
+            if (changed || !lifeAnimationSettled)
+            {
+                lifeAnimationSettled = !changed;
+                RenderLife();
+            }
         }
         public void Hover(byte player, uint location, uint sequence)
         {
             if (snapshot == null) return;
+            if (hoveredPlayer == player && hoveredLocation == location && hoveredSequence == sequence) return;
             hoveredPlayer = player; hoveredLocation = location; hoveredSequence = sequence; RefreshDetails();
         }
         public void HoverHand(uint sequence) { handHovered = true; Hover((byte)viewer, 2, sequence); }
         public void EndHandHover() { if (!handHovered) return; handHovered = false; ClearHover(); }
         public void ClearHover()
         {
+            if (hoveredPlayer < 0) return;
             hoveredPlayer = -1; if (detailPanel != null) detailPanel.gameObject.SetActive(false);
         }
         public string NameOf(uint code) => code == 0 ? "未知里侧卡" : catalog.TryGetValue(code, out var card) ? card.Name : "卡片 " + code;

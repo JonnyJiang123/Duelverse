@@ -42,6 +42,9 @@ namespace Duelverse.Presentation
         private bool dirty;
         private Material shieldMaterial;
         private Material ringMaterial;
+        private Vector3 lastBillboardCameraPosition;
+        private Quaternion lastBillboardCameraRotation;
+        private bool billboardCameraTracked;
         public AuthoritativeDuelState Snapshot { get; private set; }
         public int ViewCount => cards.Count;
         public event Action<int,uint> AreaClicked;
@@ -74,6 +77,7 @@ namespace Duelverse.Presentation
         {
             public GameObject Root, Shield, Monster, CardId;
             public GameObject GroundRing;
+            public GameObject Back, Pedestal, HoverGlow;
             public MeshRenderer CardIdRenderer;
             public TextMesh CardIdLabel;
             public Transform Front;
@@ -81,6 +85,7 @@ namespace Duelverse.Presentation
             public uint Code;
             public Vector3 Target;
             public bool HideAtTarget;
+            public bool Moving;
             public bool GpuDrivenDisabled;
             public Renderer RingRenderer;
             public string LabelText;
@@ -137,20 +142,45 @@ namespace Duelverse.Presentation
         {
             SynchronizeAfterStep();
             float amount = travelSeconds <= 0 ? 1 : Mathf.Clamp01(Time.deltaTime / travelSeconds * 4);
+            bool cameraChanged = false;
+            if (mainCamera != null)
+            {
+                var cameraTransform = mainCamera.transform;
+                Vector3 position = cameraTransform.position;
+                Quaternion rotation = cameraTransform.rotation;
+                cameraChanged = !billboardCameraTracked ||
+                    (position - lastBillboardCameraPosition).sqrMagnitude > .0004f ||
+                    Quaternion.Angle(rotation, lastBillboardCameraRotation) > .05f;
+                if (cameraChanged)
+                {
+                    billboardCameraTracked = true;
+                    lastBillboardCameraPosition = position;
+                    lastBillboardCameraRotation = rotation;
+                }
+            }
             foreach (var view in cards.Values)
             {
-                view.Root.transform.position = Vector3.Lerp(view.Root.transform.position, view.Target, amount);
-                if (view.GroundRing != null && view.Root.activeSelf)
-                    view.GroundRing.transform.position = new Vector3(view.Root.transform.position.x,.06f,view.Root.transform.position.z);
-                if (view.CardId != null && view.CardId.activeSelf && mainCamera != null)
+                if (view.Moving)
+                {
+                    Vector3 position = Vector3.Lerp(view.Root.transform.position, view.Target, amount);
+                    view.Root.transform.position = position;
+                    if (view.GroundRing != null && view.Root.activeSelf)
+                        view.GroundRing.transform.position = new Vector3(position.x, .06f, position.z);
+                    if ((position - view.Target).sqrMagnitude < .0004f)
+                    {
+                        view.Root.transform.position = view.Target;
+                        view.Moving = false;
+                        if (view.HideAtTarget)
+                        {
+                            view.Root.SetActive(false);
+                            if (view.GroundRing != null) view.GroundRing.SetActive(false);
+                            if (!view.GpuDrivenDisabled) { DisableGpuDrivenRendering(view.CardIdRenderer); view.GpuDrivenDisabled = true; }
+                        }
+                    }
+                }
+                if (view.CardId != null && view.CardId.activeSelf && mainCamera != null && (cameraChanged || view.Moving))
                     view.CardId.transform.rotation = Quaternion.LookRotation(
                         view.CardId.transform.position - mainCamera.transform.position,Vector3.up);
-                if (view.HideAtTarget && (view.Root.transform.position - view.Target).sqrMagnitude < .0004f)
-                {
-                    view.Root.SetActive(false);
-                    if (view.GroundRing != null) view.GroundRing.SetActive(false);
-                    if (!view.GpuDrivenDisabled) { DisableGpuDrivenRendering(view.CardIdRenderer); view.GpuDrivenDisabled = true; }
-                }
             }
             RestoreGpuCompatibilityRenderers();
         }
@@ -212,10 +242,12 @@ namespace Duelverse.Presentation
                         if (view.Monster != null) factory.ReleaseMonster(view.Monster);
                         Destroy(view.Root);
                     }
-                    view = CreateView(card.CardCode, card.Location == 4, card, yaw); cards[key] = view;
+                    view = CreateView(card.CardCode, card.Location == 4, card, yaw); view.Moving = true; cards[key] = view;
                     view.Root.transform.position = Origin(card, events, target);
                 }
+                bool targetChanged = (view.Target - target).sqrMagnitude > .000001f;
                 view.Target = target;
+                if (targetChanged) view.Moving = true;
                 view.HideAtTarget = card.Location == 2 && card.Controller == viewer;
                 if (!view.HideAtTarget && !view.Root.activeSelf) view.Root.SetActive(true);
                 var hover = view.Hover;
@@ -249,7 +281,17 @@ namespace Duelverse.Presentation
                 else
                     view.Root.transform.rotation = Quaternion.Euler(0, yaw, 0);
                 view.Shield.SetActive(threeDMonster && defense);
-                if (view.Front != null) view.Front.gameObject.SetActive(!hidden && !threeDMonster);
+                // A live 3D monster fully replaces the flat hologram slab. Leaving
+                // Back/Pedestal/HoverGlow enabled kept three invisible-in-practice
+                // renderers per monster on the GPU and inflated the batch peak.
+                bool showSlab = !threeDMonster;
+                // One cube is enough for a card slab: the face when public, the
+                // back when concealed. Heavily decorated slabs cost four extra
+                // renderers per slot across a twenty-slot board.
+                if (view.Front != null) view.Front.gameObject.SetActive(showSlab && !hidden);
+                if (view.Back != null) view.Back.SetActive(showSlab && hidden);
+                if (view.Pedestal != null) view.Pedestal.SetActive(false);
+                if (view.HoverGlow != null) view.HoverGlow.SetActive(false);
                 view.CardId.SetActive(threeDMonster && !hidden);
                 if (view.CardIdLabel != null)
                 {
@@ -287,143 +329,6 @@ namespace Duelverse.Presentation
             => cards[Key(player, location, sequence)].Shield.activeSelf;
         public uint GraveCount(int player) => (uint)Snapshot.Cards.Count(c => c.Controller == player && c.Location == 0x10);
         public float DeckHeight(int player) => decks[player].transform.localScale.y;
-
-        private CardView CreateView(uint code, bool isMonster, DuelCardState card, float yaw)
-        {
-            var root = factory.Create(code, transform);
-            ConfigureCardShadows(root);
-            var hover = root.AddComponent<CardHoverTarget>();
-            var hoverCollider = root.AddComponent<BoxCollider>(); hoverCollider.isTrigger = true;
-            hoverCollider.center = new Vector3(0, 1.45f, 0); hoverCollider.size = new Vector3(1.25f, 1.8f, .2f);
-            var shield = GameObject.CreatePrimitive(PrimitiveType.Sphere); shield.name = "Defense Shield";
-            Destroy(shield.GetComponent<Collider>()); shield.transform.SetParent(root.transform, false);
-            shield.transform.localPosition = new Vector3(0, 1.35f, 0); shield.transform.localScale = new Vector3(1.55f, 2.2f, .35f);
-            if (shieldMaterial == null)
-            {
-                shieldMaterial = new Material(Shader.Find("Universal Render Pipeline/Lit"));
-                shieldMaterial.color = new Color(.15f, .55f, 1f, .28f); shieldMaterial.SetFloat("_Surface", 1);
-                shieldMaterial.SetFloat("_SrcBlend", (float)BlendMode.SrcAlpha); shieldMaterial.SetFloat("_DstBlend", (float)BlendMode.OneMinusSrcAlpha);
-                shieldMaterial.SetFloat("_ZWrite", 0); shieldMaterial.EnableKeyword("_SURFACE_TYPE_TRANSPARENT"); shieldMaterial.renderQueue = (int)RenderQueue.Transparent;
-            }
-            shield.GetComponent<Renderer>().sharedMaterial = shieldMaterial;
-            var cardView = new CardView { Root = root, Shield = shield, Code = code, PendingCard = card, PendingYaw = yaw, Hover = hover };
-            var monster = isMonster && code != 0 ? factory.CreateMonster(code, root.transform) : null;
-            if (monster != null)
-            {
-                ConfigureCardShadows(monster);
-                cardView.Monster = monster;
-            }
-            else if (isMonster && code != 0)
-            {
-                factory.CreateMonsterAsync(code, root.transform, loaded =>
-                {
-                    if (loaded == null || root == null) return;
-                    if (cardView.Root == root)
-                    {
-                        cardView.Monster = loaded;
-                        ConfigureCardShadows(loaded);
-                        DisableGpuDrivenRenderingForUnsupportedShaders(root, true);
-                        if (cardView.PendingCard != null)
-                            ApplyMonsterPresentation(cardView, cardView.PendingCard, cardView.PendingYaw);
-                    }
-                });
-            }
-            DisableGpuDrivenRenderingForUnsupportedShaders(root, true);
-            var cardId = root.transform.Find("Card ID").gameObject;
-            var cardIdLabel = cardId.GetComponent<TextMesh>();
-            if (cardIdLabel != null)
-            {
-                cardIdLabel.anchor = TextAnchor.LowerCenter;
-                cardIdLabel.alignment = TextAlignment.Center;
-                cardIdLabel.characterSize = .028f;
-                cardIdLabel.fontSize = 48;
-                cardIdLabel.color = new Color(1f,.9f,.55f);
-                cardId.transform.localPosition = new Vector3(0,2.35f,0);
-                cardId.transform.localScale = Vector3.one * .8f;
-            }
-            cardView.CardId = cardId;
-            cardView.CardIdRenderer = cardId.GetComponent<MeshRenderer>();
-            cardView.CardIdLabel = cardIdLabel;
-            cardView.Front = root.transform.Find("Front");
-            return cardView;
-        }
-        private void UpdateGroundRing(CardView view, bool visible, bool defense)
-        {
-            if (!visible)
-            {
-                if (view.GroundRing != null) view.GroundRing.SetActive(false);
-                return;
-            }
-            if (view.GroundRing == null)
-            {
-                view.GroundRing = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
-                view.GroundRing.name = "Summon Ground Ring";
-                Destroy(view.GroundRing.GetComponent<Collider>());
-                view.GroundRing.transform.SetParent(transform, false);
-                view.GroundRing.transform.localScale = new Vector3(1.35f,.006f,1.5f);
-                var renderer = view.GroundRing.GetComponent<Renderer>();
-                view.RingRenderer = renderer;
-                renderer.sharedMaterial = RingMaterial();
-                renderer.shadowCastingMode = ShadowCastingMode.Off;
-                renderer.receiveShadows = false;
-            }
-            view.GroundRing.SetActive(true);
-            view.GroundRing.transform.position = new Vector3(view.Target.x,.06f,view.Target.z);
-            ringProperties.SetColor("_BaseColor", defense ? new Color(.1f,.5f,1.2f,.55f) : new Color(1.1f,.75f,.15f,.55f));
-            ringProperties.SetColor("_EmissionColor", defense ? new Color(.05f,.35f,1.4f) : new Color(1.6f,.85f,.05f));
-            view.RingRenderer.SetPropertyBlock(ringProperties);
-        }
-        private Material RingMaterial()
-        {
-            if (ringMaterial != null) return ringMaterial;
-            var shader = Shader.Find("Universal Render Pipeline/Lit") ?? Shader.Find("Universal Render Pipeline/Unlit");
-            if (shader == null) throw new InvalidOperationException("URP shader is required for board rings.");
-            ringMaterial = new Material(shader)
-            {
-                name = "Duelverse Ground Ring",
-                enableInstancing = true
-            };
-            ringMaterial.SetFloat("_Surface",1);
-            ringMaterial.SetFloat("_SrcBlend",(float)BlendMode.SrcAlpha);
-            ringMaterial.SetFloat("_DstBlend",(float)BlendMode.OneMinusSrcAlpha);
-            ringMaterial.SetFloat("_ZWrite",0);
-            ringMaterial.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
-            ringMaterial.EnableKeyword("_EMISSION");
-            ringMaterial.renderQueue = (int)RenderQueue.Transparent;
-            return ringMaterial;
-        }
-        private Vector3 Origin(DuelCardState card, IReadOnlyList<DuelEvent> events, Vector3 fallback)
-        {
-            if (events == null) return fallback;
-            foreach (var e in events.Reverse())
-            {
-                if (e is MoveEvent m && m.Current.Controller == card.Controller && m.Current.Location == card.Location && m.Current.Sequence == card.Sequence &&
-                    TryTarget(m.Previous.Controller, m.Previous.Location, m.Previous.Sequence, out Vector3 old, out _)) return old;
-                if (e is MoveEvent move && move.Current.Controller == card.Controller && move.Current.Location == card.Location && move.Current.Sequence == card.Sequence && move.Previous.Location == 1)
-                    return layout.GetSlot(BoardZone.Deck, move.Previous.Controller).position;
-                if (e is DrawEvent draw && card.Location == 2 && draw.Player == card.Controller)
-                    return layout.GetSlot(BoardZone.Deck, card.Controller).position;
-            }
-            return fallback;
-        }
-        private bool TryTarget(byte player, uint location, uint sequence, out Vector3 position, out float yaw)
-        {
-            position = default; yaw = player * 180;
-            if (player > 1) return false;
-            if (location == 2)
-            {
-                float sign = player == 0 ? 1 : -1;
-                position = new Vector3(sign * ((int)sequence - 2) * 1.1f, .08f, -7.1f * sign); return true;
-            }
-            BoardZone zone; int seq = (int)sequence;
-            if (location == 4 && seq < 5) zone = BoardZone.Monster;
-            else if (location == 4 && seq < 7) zone = BoardZone.ExtraMonster;
-            else if (location == 8 && seq < 5) zone = BoardZone.SpellTrap;
-            else if (location == 8 && seq == 5) { zone = BoardZone.Field; seq = 0; }
-            else return false;
-            var slot = layout.GetSlot(zone, player, seq); position = slot.position + Vector3.up * .08f; yaw = slot.yaw; return true;
-        }
-        private static CardKey Key(byte player, uint location, uint sequence) => new CardKey(player, location, sequence);
     }
 
     /// <summary>World-space graveyard/banished pile click target; presentation never owns UI.</summary>

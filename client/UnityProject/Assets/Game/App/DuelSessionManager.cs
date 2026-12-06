@@ -47,7 +47,12 @@ namespace Duelverse.App
         private const string BeginnerAi = "beginner";
         private const string WindBotAi = "windbot";
         public IDuelEngineAdapter Adapter => adapter;
+        /// <summary>Main-deck codes passed to the native engine for the current duel.</summary>
+        public IReadOnlyList<uint> LastSubmittedPlayerDeck { get; private set; } = Array.Empty<uint>();
         public DuelPrompt CurrentPrompt => prompt;
+        /// <summary>Consumes one pending prompt for the packaged remote smoke
+        /// runner; normal UI flows still consume prompts through Update().</summary>
+        public DuelPrompt ConsumePendingPrompt() { var value = prompt; prompt = null; return value; }
         public bool HasResult => result != null;
         public byte Winner => result == null ? (byte)255 : result.Player;
         public string Error { get; private set; }
@@ -80,6 +85,11 @@ namespace Duelverse.App
 #if DEVELOPMENT_BUILD
             if (Environment.GetCommandLineArgs().Contains("-duelverseSmoke")) gameObject.AddComponent<PlayerSmokeRunner>();
 #endif
+            // Kept in release builds: the packaged remote smoke runner is the
+            // only path that can verify two independent .app processes, kill -9
+            // recovery and the persisted reconnect credential end to end.
+            if (Array.IndexOf(Environment.GetCommandLineArgs(), "-duelverseRemoteSmoke") >= 0)
+                gameObject.AddComponent<PlayerRemoteSmokeRunner>();
         }
         private void Start()
         {
@@ -152,8 +162,10 @@ namespace Duelverse.App
                 ?? throw new InvalidOperationException("The demo requires an opponent deck.");
             var seed = new System.Random(Guid.NewGuid().GetHashCode());
             var seeds = Enumerable.Range(0, 4).Select(_ => (ulong)(uint)seed.Next() + 1).ToArray();
+            var submittedMain = Shuffle(playerDeck.Expanded(DeckSection.Main).ToArray(), seed);
+            LastSubmittedPlayerDeck = submittedMain;
             adapter.InitializeDuel(new DuelStartConfig(seeds,
-                Shuffle(playerDeck.Expanded(DeckSection.Main).ToArray(), seed),
+                submittedMain,
                 Shuffle(opponentDeck.Expanded(DeckSection.Main).ToArray(), seed),
                 playerDeck.Expanded(DeckSection.Extra).ToArray(),
                 opponentDeck.Expanded(DeckSection.Extra).ToArray()));

@@ -66,7 +66,10 @@ public sealed class DuelPresentationBridgeCheckRunner : MonoBehaviour
         { DuelPresentationBridgePlayCheck.Fail("summon did not trigger cinematic camera"); yield break; }
         yield return new WaitForSecondsRealtime(2f);
         adapter.Fire(new AttackEvent(source, target)); adapter.Fire(new EmptyEvent(113));
-        yield return new WaitForSecondsRealtime(1.2f);
+        // The attack camera track lasts exactly 1.2s; sampling at its end races
+        // the lease disposal and can observe the restored home camera. Sample in
+        // the middle of the cut instead.
+        yield return new WaitForSecondsRealtime(.8f);
         var monster = board.MonsterAt(0, 4, 0); var mouth = monster.GetComponentsInChildren<Transform>(true).First(x => x.name == "Socket_Mouth");
         if (!director.IsPlaying || mouth.GetComponentInChildren<VisualEffect>() == null || Vector3.Distance(camera.transform.position, originalPosition) < .1f)
         { DuelPresentationBridgePlayCheck.Fail("attack did not cut to mouth and fire beam"); yield break; }

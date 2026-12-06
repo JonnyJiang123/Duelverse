@@ -76,8 +76,11 @@ public sealed class ByocCheckRunner : MonoBehaviour
             yield return null;
         Require(manager.Error==null,"BYOC duel failed: "+manager.Error);
         Require(manager.Adapter!=null && SceneManager.GetActiveScene().name=="DuelArena","BYOC deck did not start a native duel");
-        var snapshot=manager.Adapter.QueryAuthoritativeSnapshot(0);
-        Require(snapshot.Cards.Any(card=>card.CardCode==90000025),"25th card is absent from the initialized native duel");
+        // Opening hands are random, so a snapshot could legitimately hide the
+        // 25th card in the deck. Assert on the exact main deck handed to the
+        // native engine instead.
+        Require(manager.LastSubmittedPlayerDeck.Contains(90000025u),
+            "25th card is absent from the deck submitted to the native engine");
 
         manager.ReturnToLobby();
         deadline=Time.realtimeSinceStartup+10;

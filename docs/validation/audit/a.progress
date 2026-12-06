@@ -1,0 +1,9 @@
+2026-12-06T13:22:44.2715440Z runner-awake pid=40201
+2026-12-06T13:22:44.7863240Z join url=ws://127.0.0.1:18090/ws player=rck2-a deck=astral_dragon
+2026-12-06T13:22:45.1303080Z seat=1 resumed=0
+2026-12-06T13:22:45.5698580Z decisions=10 turn=2
+2026-12-06T13:22:45.7011070Z decisions=20 turn=2
+2026-12-06T13:22:45.9139430Z decisions=30 turn=4
+2026-12-06T13:22:46.1242050Z decisions=40 turn=6
+2026-12-06T13:22:52.5144100Z decisions=50 turn=8
+2026-12-06T13:22:52.6277250Z PASS seat=1 winner=1 decisions=51 resumed=0
