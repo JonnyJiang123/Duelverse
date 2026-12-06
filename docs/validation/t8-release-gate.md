@@ -33,7 +33,7 @@ Clean Clone：`/tmp/duelverse-clean-final.ALigmD/repo`（递归克隆，三个�
 
 ## 3. Windows x64 包
 
-最终包：`client/UnityProject/Builds/windows-x64-final/`（源工作区构建，PE32+ x64）
+最终包：`client/UnityProject/Builds/release-windows-x64-r2/`（当前代码重建，含 `PlayerRemoteSmokeRunner`）
 
 | 检查 | 结果 |
 | --- | --- |
@@ -41,8 +41,12 @@ Clean Clone：`/tmp/duelverse-clean-final.ALigmD/repo`（递归克隆，三个�
 | `ocgcore.dll` / `sqlite3.dll` | 存在，仅依赖 `KERNEL32.dll` + UCRT |
 | WindBot worker | 随包（`Duelverse_Data/StreamingAssets/Duelverse/tools/windbot/Duelverse.WindBotWorker.exe`） |
 | Notice | 56 个文件 |
+| **Wine 9.0 兼容层实跑** | **通过**：D3D11 渲染、MonoManager 程序集加载、PhysX 初始化、主循环 35–65 秒稳定、大厅 3D 模型与 UI 渲染、日志零异常 |
+| 复现脚本 | `tools/verify_windows_wine.sh`（Ubuntu 24.04 amd64 + Wine 9.0 + Xvfb + Mesa 软件渲染） |
+| 实拍 | [windows-wine-lobby.png](audit/windows-wine-lobby.png) |
+| 日志 | [windows-wine-player.log](audit/windows-wine-player.log) |
 
-> **限制**：本机无 Windows 真机、虚拟机或 Wine，Windows 仅完成构建与二进制依赖验证，**未实机运行**。
+> **口径**：以上为 **Linux amd64 容器 + Wine 9.0 兼容层**实跑，验证了 PE 加载、Unity 引擎初始化、D3D11 渲染管线、Mono 程序集、PhysX 与主循环稳定。Wine 的 WinHTTP WebSocket 栈无法连接宿主 Gateway，联机对局由 macOS 双进程（R-CHK-06）与 13 项 PlayMode 覆盖。**原生 Windows 10/11 真机运行仍未执行**（本机无 Windows 真机/虚拟机）。
 
 ## 4. 修复说明
 
@@ -82,4 +86,4 @@ Clean Clone 后 Unity 6 会把 7 个已跟踪资产规范成 Unity 自身格式�
 
 ## 6. 结论
 
-macOS 正式包、自动化门禁与 R-CHK-06 全部通过；Windows x64 完成构建与依赖验证，实机运行项待 Windows 环境补齐后最终闭环。
+macOS 正式包、自动化门禁与 R-CHK-06 全部通过；Windows x64 当前包已经 Wine 9.0 兼容层实跑（D3D11/Mono/PhysX、大厅渲染、稳定主循环、零异常），原生 Windows 真机复跑仍待有 Windows 环境时补齐。

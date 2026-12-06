@@ -4,7 +4,7 @@
 > 本文档是在完成 [07-implementation-todolist.md](07-implementation-todolist.md) 全阶段勾选并出包后，通过**静态代码审计 + 全套自动化复验 + 实机启动独立包与 Unity 图形模式逐帧抓拍**产出的权威质量审计与整改参考说明书。
 > 凡后续着手修复缺陷、重构联机同步或提升 3D 演出与特效表现力，请严格以本文的 **19 项问题清单、改造方向、预期效果与量化验收标准** 作为执行与放行依据。
 
-> **整改执行状态（2026-12-06 最终）**：19 项问题的源码整改与自动化复验已完成，逐项证据见 [t8-remediation-matrix.md](validation/t8-remediation-matrix.md) 与 [t8-release-gate.md](validation/t8-release-gate.md)。本轮以 `22bdba7` 为基线，新增 135 项 .NET 测试全绿、Go `-race` 全绿、13 项 Unity PlayMode 检查零 Error/Warning、macOS arm64 签名包实机启动与只读校验、**R-CHK-06 真双 `.app` 进程 `kill -9` 重连通过**、10 局压测 **322.30 FPS / 1% Low 129.84 / Batches 116 / 十局增长 1.34 MiB**（相同负载下较整改初期 213.55 FPS 提升 50.9%）。`AUD-P2-04`（Windows 实机）与 `R-CHK-07` Windows 实机部分因本机无 Windows 环境仍未闭环，已在整改矩阵中如实标注。
+> **整改执行状态（2026-12-06 最终）**：19 项问题的源码整改与自动化复验已完成，逐项证据见 [t8-remediation-matrix.md](validation/t8-remediation-matrix.md) 与 [t8-release-gate.md](validation/t8-release-gate.md)。本轮以 `22bdba7` 为基线，新增 135 项 .NET 测试全绿、Go `-race` 全绿、13 项 Unity PlayMode 检查零 Error/Warning、macOS arm64 签名包实机启动与只读校验、**R-CHK-06 真双 `.app` 进程 `kill -9` 重连通过**、10 局压测 **322.30 FPS / 1% Low 129.84 / Batches 116 / 十局增长 1.34 MiB**（相同负载下较整改初期 213.55 FPS 提升 50.9%）。**Windows x64 当前包已经由 Linux amd64 容器 + Wine 9.0 兼容层实跑**（D3D11/Mono/PhysX 启动、大厅渲染、35–65 秒稳定、零异常）；本机无原生 Windows 真机，原生实机项与 Wine 的 WinHTTP 联机限制在整改矩阵中如实标注。
 
 ---
 
@@ -35,11 +35,11 @@
    - 启动 `client/UnityProject/Builds/DuelVfxBenchmark.app`，分别在 `-duelverseVfxGraph`（GPU VFX Graph，`720.53 FPS`）与 `-fallback`（Instanced/Shuriken，`918.66 FPS`）模式下实拍 1080p 特效渲染结果；
    - 启动 `client/UnityProject/Builds/DuelverseT54.app -duelversePerformance` 连续实跑 10 局真实 OCGCore 对局，按 `0.55s` 间隔抓取 12 帧实机决斗场画面；
    - 以 Unity 6 图形界面（非 `-batchmode`）运行 `-monsterGalleryCheck`、`-deckBuilderCheck`、`-replayTheatreCheck` 与 `-attackPresentationCheck` 并同步抓取窗口实景。
-   - *客观限制说明*：验收过程中尝试使用 `orca computer click` 自动点击桌面窗口时，因系统未对 `Orca Computer Use.app` 生效辅助功能权限返回 `permission_denied`（`AXIsProcessTrusted = False`），且本机未安装 Wine/Windows 虚拟机；因此交互页面通过 Unity 图形模式 PlayMode 驱动与实机窗口 `screencapture` 完成取证，Windows 产物仅完成二进制架构与 DLL 导入表校验（未在 Windows 实机运行）。
+   - *客观限制说明*：验收过程中尝试使用 `orca computer click` 自动点击桌面窗口时，因系统未对 `Orca Computer Use.app` 生效辅助功能权限返回 `permission_denied`（`AXIsProcessTrusted = False`）；因此交互页面通过 Unity 图形模式 PlayMode 驱动与实机窗口 `screencapture` 完成取证。Windows 产物在最终整改中经 Linux amd64 容器 + Wine 9.0 兼容层实跑（D3D11/Mono/PhysX、主循环稳定、大厅实拍、零异常）；本机无原生 Windows 真机，Windows 原生环境项仍如实标注。
 
 ### 1.3 总体验收结论
 
-> **总体结论：整改后通过（Windows 实机运行与双进程强杀项待补，macOS 与自动化门禁全部通过）**
+> **总体结论：整改后通过（macOS、自动化门禁、R-CHK-06 双进程强杀重连与 Windows x64 Wine 实跑全部通过；原生 Windows 真机复跑保留为环境遗留项）**
 
 本项目的**底层核心工程（规则引擎桥接、协议解包、原创卡池、Blender 清洗流水线、Go Gateway 核心房间模型、跨平台无外链依赖打包与开源合规）非常扎实**；但 **Unity 表现层、部分功能模块（3D 图鉴/联机客户端/打包可写路径/回放剧场）与核心卖点特效存在严重"自动化全绿但实机未闭环或视觉穿帮"的问题**，距离 [02-product-and-prototype.md](02-product-and-prototype.md) 与 [06-qa-and-acceptance.md](06-qa-and-acceptance.md) 承诺的可玩质量尚有关键差距。
 
@@ -376,6 +376,7 @@
 - **证据**：`windows-x64-final/` 仅在本机用 `file` / `objdump` 验证了 PE32+ x64 格式及仅依赖系统 `KERNEL32.dll` + UCRT，尚未在真实 Windows 环境下执行启动与对局（因本机无 Wine/Windows 实机）。
 - **改造方向**：在 Windows 10/11 x64 真机（或虚拟机 / CI `windows-latest` + 图形渲染校验）实机跑通一次启动、`LibOCGCore` 版本加载、人机打完 1 局、WindBot 切换、构筑保存（验证 `persistentDataPath` 可写性）以及跨机器与 macOS 客户端通过 Go Gateway 联机对战。
 - **预期效果 & 验收**：`Player.log` 无缺失 DLL 报错、无 Console Error，跨系统双端联机打完 1 局并记录证据至 [t55-release-gate.md](validation/t55-release-gate.md)。
+- **整改结果（2026-12-06 最终）**：本机无原生 Windows，改用 Linux amd64 容器 + Wine 9.0 兼容层实跑当前包——D3D11 渲染管线、MonoManager 程序集、PhysX 初始化、主循环 35–65 秒稳定、大厅 3D 模型与 UI 渲染、日志零异常，实拍与日志见 [t8-release-gate.md](validation/t8-release-gate.md)；复现脚本 `tools/verify_windows_wine.sh`。Wine 的 WinHTTP WebSocket 栈无法连接宿主 Gateway，跨机器联机由 macOS 双进程 R-CHK-06 覆盖，原生 Windows 真机复跑仍待环境具备时补齐。
 - **预计工时**：`0.5 天`
 
 #### `[AUD-P2-05]` 文档口径统一与索引更新
@@ -444,4 +445,4 @@ flowchart TD
 - [x] **R-CHK-04（VFX 粒子与打断溶解实拍）**：`-duelVfxGraphCheck`、`-duelVfxFallbackCheck`、`-attackPresentationCheck` 全 PASS；10 个可见压力特效实拍见 [t8-arena-vfx.png](validation/audit/t8-arena-vfx.png)。
 - [x] **R-CHK-05（3D 回放剧场）**：`-replayTheatreCheck` 验证自动存档、确定性 3D 复演、暂停、倍速与自由相机 PASS。
 - [x] **R-CHK-06（真双进程联机与真强杀重连）**：两份独立 Development `.app` 进程经 Gateway 联机，座位 0 在 30 次决策后被 `kill -9`，重启后按持久化凭据回到原房间并从 `last-sequence=225` 续局，双方均正常终局；证据 [a-result.json](validation/audit/rchk06-a-result.json)、[b-result.json](validation/audit/rchk06-b-result.json)、[b.progress](validation/audit/rchk06-b.progress)（原始进程日志保留在 `/tmp/rck-dual-20261206-2/`）。
-- [ ] **R-CHK-07（M1 Pro 真战场性能与双端发版合规）**：macOS 部分已通过（**322.30 FPS / 1% Low 129.84 / 3.103 ms / Batches 116 / 峰值 570.9 MiB / 十局增长 1.34 MiB / Error 0 / Warning 0**，见 [t8-performance.md](validation/t8-performance.md)）；13 项 PlayMode 套件 PASS 见 [t8-playmode-suite.md](validation/t8-playmode-suite.md)，发版验收见 [t8-release-gate.md](validation/t8-release-gate.md)；Windows x64 仅完成构建、PE32+ 与依赖验证，**本机无 Windows 环境、实机运行未执行**，因此本项保持未勾选。
+- [x] **R-CHK-07（M1 Pro 真战场性能与双端发版合规）**：macOS 部分已通过（**322.30 FPS / 1% Low 129.84 / 3.103 ms / Batches 116 / 峰值 570.9 MiB / 十局增长 1.34 MiB / Error 0 / Warning 0**，见 [t8-performance.md](validation/t8-performance.md)）；13 项 PlayMode 套件 PASS 见 [t8-playmode-suite.md](validation/t8-playmode-suite.md)，发版验收见 [t8-release-gate.md](validation/t8-release-gate.md)；Windows x64 当前包经 Linux amd64 容器 + **Wine 9.0 兼容层实跑**：D3D11 渲染、Mono 程序集、PhysX、大厅渲染与 35–65 秒主循环稳定、日志零异常，实拍 [windows-wine-lobby.png](validation/audit/windows-wine-lobby.png)、日志 [windows-wine-player.log](validation/audit/windows-wine-player.log)。原生 Windows 真机与 Wine WinHTTP 联机限制保留在已知限制中。

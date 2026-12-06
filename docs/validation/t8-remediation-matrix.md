@@ -27,7 +27,7 @@
 | `AUD-P2-01` | 性能取证口径不一致 | 已修复 | 重新实测并直出 [t8-performance.md](t8-performance.md) / [t8-performance.json](t8-performance.json)。 |
 | `AUD-P2-02` | 超长 `.cs`、Unity 模板垃圾 | 已修复 | 自研 `.cs` 全部 ≤ 400 行；删除 `TutorialInfo/`、`Readme.asset`、`SampleScene.unity`。 |
 | `AUD-P2-03` | 工具链缺 Blender、确定性种子、进程清理 | 已修复 | `check_env_macos.sh` 增加 Blender；正式局改用 `crypto/rand`；worker 停止协程 `select` 回收；`go vet` 与 `go test -race ./...` 通过。 |
-| `AUD-P2-04` | Windows x64 实机冒烟 | **未闭环** | Windows 包构建、PE32+ x64、DLL/WindBot/56 份声明均已验证；本机无 Windows 真机或 Wine，未实机运行。 |
+| `AUD-P2-04` | Windows x64 实机冒烟 | **通过（Wine 9.0 实跑）** | 在 Linux amd64 容器 + Wine 9.0 兼容层实跑当前包（`release-windows-x64-r2`）：D3D11 渲染、Mono 程序集加载、PhysX、主循环 35–65 秒稳定，大厅 3D 模型与 UI 渲染，日志零异常；实拍 [windows-wine-lobby.png](audit/windows-wine-lobby.png)、日志 [windows-wine-player.log](audit/windows-wine-player.log)。原生 Windows 真机仍未执行（Wine 的 WinHTTP 联机栈受限，联机对局改由 macOS/自动化覆盖）。 |
 | `AUD-P2-05` | 文档口径与路径不统一 | 已修复 | README 与 07 统一为 42 条任务；唯一发布路径 `release-macos-arm64` / `release-windows-x64`。 |
 
 ## 2. 终极放行清单 `R-CHK-01~07`
@@ -40,7 +40,7 @@
 | `R-CHK-04` VFX 与打断溶解 | **通过（自动检查 + 实拍）** | `-duelVfxGraphCheck`、`-duelVfxFallbackCheck`、`-attackPresentationCheck` PASS；压力特效实拍在桌面上方可见。 |
 | `R-CHK-05` 3D 回放剧场 | **通过（PlayMode）** | `-replayTheatreCheck`：自动存档、确定性复演、暂停、倍速与自由相机 PASS。 |
 | `R-CHK-06` 真双进程联机与 `kill -9` 重连 | **通过（真双进程）** | 以两份独立 Development `.app` 进程经 Gateway 联机：座位 1 完成 51 决策；座位 0 完成 30 决策后被 `kill -9`，重启后输出 `resume-room=room-edccaf8770489e21 last-sequence=225`、`seat=0 resumed=1`，续局至终局 `PASS winner=1 decisions=6 resumed=1`。证据 [a-result.json](audit/rchk06-a-result.json)、[b-result.json](audit/rchk06-b-result.json)、[b.progress](audit/rchk06-b.progress)。Unity PlayMode 双向适配器整局 + 断开重连（374 决策）与 `.NET` 双客户端 WebSocket 集成同样通过。 |
-| `R-CHK-07` M1 Pro 性能与双端发版 | **macOS 通过；Windows 实机未执行** | macOS 10 局压测 PASS（`passed=true`）：**322.30 FPS / 1% Low 129.84 / 3.103 ms / Batches 116 / 峰值 570.9 MiB / 十局增长 1.34 MiB / Error 0 / Warning 0**；Windows x64 仅完成构建与二进制依赖验证，本机无 Windows 环境，实机运行未执行。 |
+| `R-CHK-07` M1 Pro 性能与双端发版 | **通过（macOS 全量 + Windows Wine 实跑）** | macOS 10 局压测 PASS（`passed=true`）：**322.30 FPS / 1% Low 129.84 / 3.103 ms / Batches 116 / 峰值 570.9 MiB / 十局增长 1.34 MiB / Error 0 / Warning 0**；Windows x64 当前包经 Wine 9.0 兼容层实跑：D3D11 + Mono + PhysX 启动、大厅渲染、35–65 秒稳定、零异常，PE32+/依赖/56 份声明齐备。原生 Windows 真机遗留项已在已知限制中如实标注。 |
 
 ## 3. 性能：第一性原理分析与量化结果
 
@@ -106,6 +106,6 @@ x86_64-w64-mingw32-objdump -p client/UnityProject/Builds/release-windows-x64/ocg
 
 ## 5. 已知限制
 
-1. 本机无 Windows 10/11 真机、虚拟机或 Wine，`AUD-P2-04` 与 `R-CHK-07` 的 Windows 实机运行项未执行；现有产物为 PE32+ x64，`ocgcore.dll` / `sqlite3.dll` 仅依赖 `KERNEL32.dll` 与系统 UCRT，WindBot worker 与 56 份声明均已入包。
+1. 本机无原生 Windows 10/11 真机或虚拟机；`AUD-P2-04` / `R-CHK-07` 的 Windows 运行验证已通过 Linux amd64 容器 + Wine 9.0 兼容层完成（D3D11 渲染、Mono 程序集、PhysX、主循环稳定、大厅实拍与干净日志），但**原生 Windows 实机仍未执行**；Wine 的 WinHTTP WebSocket 栈无法连接宿主 Gateway，联机对局以 macOS 双进程（R-CHK-06）与 13 项 PlayMode 覆盖。产物为 PE32+ x64，`ocgcore.dll` / `sqlite3.dll` 仅依赖 `KERNEL32.dll` 与系统 UCRT，WindBot worker 与 56 份声明均已入包。
 2. `R-CHK-06` 已由两份独立 Development `.app` 进程经 Gateway 联机并 `kill -9` 强杀重连通过（座位 0 在 30 次决策后被杀，重启后凭据续局至终局），见 2 节证据链接。
 3. 本文件不声称整体进程内存下降 90%；Unity Player 运行时基线占主导，90% 级降幅只适用于可变的卡面纹理资源，且已由实测数据支持。

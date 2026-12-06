@@ -261,5 +261,7 @@
     Clean Clone `b14afff` 重新通过环境检查、原生内核／Worker 构建、
     133 项 .NET 测试、Go race/vet、macOS arm64 签名 Player 构建与实机启动，
     以及 Windows x64 Player／运行时依赖构建验证。两平台包内各含 56 个声明文件，
-    构建后 Git 工作区保持干净。Windows 未在 Windows 实机运行（本机无 Wine）。
+    构建后 Git 工作区保持干净。Windows x64 后续经 Linux amd64 容器 + Wine 9.0
+    兼容层实跑（D3D11/Mono/PhysX、大厅渲染、主循环稳定、零异常），
+    原生 Windows 真机项仍如实标注；见 `docs/validation/t8-release-gate.md`。
     见 `docs/validation/t55-release-gate.md`。
