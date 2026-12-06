@@ -1,0 +1,9 @@
+* text=auto eol=lf
+
+# Unity serializes empty YAML values with a trailing space. Treat its native
+# serialization format as authoritative so clean player builds do not dirty
+# otherwise unchanged project assets.
+*.asset -whitespace
+*.meta -whitespace
+*.prefab -whitespace
+*.unity -whitespace
