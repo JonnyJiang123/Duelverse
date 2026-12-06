@@ -254,6 +254,12 @@
   - **操作**：在 MacBook Pro M1 Pro 上跑 `MTL_HUD_ENABLED=1` 与 Unity Profiler 压测 10 局，修复卡顿 GC Alloc 尖峰与残留 Asset 句柄。
   - **验证标准**：满足第六章 6.2 节所有性能指标（1080p 60FPS、内存 ≤ 3GB、10 局增长 ≤ 150MB）。
   - **验证记录**：Unity 6000.3.30f1、Metal arm64、1920×1080，连续 10 局真实 OCGCore 对局并同时运行 10 个压力特效。平均 316.06 FPS，1% Low 115.20 FPS，平均帧 3.164 ms，Batches／Draw Calls 最大 190，峰值内存约 534.5 MiB，十局增长约 10.1 MiB，Console 0 Error／0 Warning。启用 GPU Resident Drawer 并设置 `BatchRendererGroup Variants=Keep All`，修复 Metal 粒子 Shader、文字／粒子兼容路径和全息卡牌阴影 pass。见 `docs/validation/t54-performance.md`。
-- [ ] **T-5.5** | 预计 3h | 依赖 `T-5.4`
+- [x] **T-5.5** | 预计 3h | 依赖 `T-5.4`
   - **操作**：补全 `LICENSE`（AGPL-3.0-or-later）、`THIRD_PARTY_NOTICES.md`，打包 macOS Apple Silicon `.app`（及 Windows x64 构建验证），在一个全新空目录执行 Clean Clone 跑通全流程验证。
   - **验证标准**：全部 Gate 通过，开源仓库可正式对外发布！
+  - **验证记录**：根 `LICENSE` 与 `THIRD_PARTY_NOTICES.md` 已补全；从
+    Clean Clone `b14afff` 重新通过环境检查、原生内核／Worker 构建、
+    133 项 .NET 测试、Go race/vet、macOS arm64 签名 Player 构建与实机启动，
+    以及 Windows x64 Player／运行时依赖构建验证。两平台包内各含 56 个声明文件，
+    构建后 Git 工作区保持干净。Windows 未在 Windows 实机运行（本机无 Wine）。
+    见 `docs/validation/t55-release-gate.md`。
