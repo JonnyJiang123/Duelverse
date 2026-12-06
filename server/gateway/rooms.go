@@ -25,6 +25,7 @@ type roomMember struct {
 	playerID    string
 	displayName string
 	deckID      string
+	deck        *proto.DeckPayload
 	seat        int
 	token       string
 	connected   bool
@@ -219,6 +220,7 @@ func (m *roomMatcher) reconnect(
 	member.playerID = previous.playerID
 	member.displayName = previous.displayName
 	member.deckID = previous.deckID
+	member.deck = previous.deck
 	member.seat = previous.seat
 	member.token = previous.token
 	member.connected = true
@@ -473,6 +475,7 @@ func (r *room) players() []proto.RoomPlayer {
 			PlayerID:    member.playerID,
 			DisplayName: member.displayName,
 			DeckID:      member.deckID,
+			Deck:        member.deck,
 			Seat:        member.seat,
 		})
 	}

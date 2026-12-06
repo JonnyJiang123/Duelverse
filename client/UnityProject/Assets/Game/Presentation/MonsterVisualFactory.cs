@@ -1,6 +1,8 @@
 using System;
 using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.AddressableAssets;
+using UnityEngine.ResourceManagement.AsyncOperations;
 
 namespace Duelverse.Presentation
 {
@@ -8,6 +10,10 @@ namespace Duelverse.Presentation
     public sealed class MonsterVisualFactory : MonoBehaviour
     {
         private static readonly Dictionary<int, Material> gpuCompatibleMaterials = new Dictionary<int, Material>();
+        private static Material toonTemplate;
+        private readonly Dictionary<GameObject,AsyncOperationHandle<GameObject>> addressableInstances =
+            new Dictionary<GameObject,AsyncOperationHandle<GameObject>>();
+        public static int ActiveAddressableMonsterHandles { get; private set; }
         [Serializable] public sealed class MonsterEntry { public uint cardCode; public GameObject prefab; }
         [SerializeField] private GameObject hologramPrefab;
         [SerializeField] private MonsterEntry[] monsterPrefabs = Array.Empty<MonsterEntry>();
@@ -35,6 +41,86 @@ namespace Duelverse.Presentation
                 }
             return null;
         }
+        public void CreateMonsterAsync(uint cardId, Transform parent, Action<GameObject> onReady)
+        {
+            if(cardId==0){onReady?.Invoke(null);return;}
+            // Addressables content is emitted by the Player build. Editor PlayMode checks
+            // use the serialized catalogue directly so they do not raise missing-key noise.
+            if (Application.isEditor)
+            {
+                onReady?.Invoke(CreateMonster(cardId,parent));
+                return;
+            }
+            string key="monster/"+cardId;
+            // Resolve the key first: a missing Addressables catalogue key otherwise raises an
+            // InvalidKeyException that Unity records as a console error before we can fall back.
+            AsyncOperationHandle<IList<UnityEngine.ResourceManagement.ResourceLocations.IResourceLocation>> locations;
+            try { locations=Addressables.LoadResourceLocationsAsync(key); }
+            catch(Exception)
+            {
+                var fallback=CreateMonster(cardId,parent);onReady?.Invoke(fallback);return;
+            }
+            locations.Completed += locationOperation =>
+            {
+                bool present=locationOperation.Status==AsyncOperationStatus.Succeeded &&
+                    locationOperation.Result!=null && locationOperation.Result.Count>0;
+                if(locations.IsValid())Addressables.Release(locations);
+                if(!present)
+                {
+                    var fallback=CreateMonster(cardId,parent);onReady?.Invoke(fallback);return;
+                }
+                AsyncOperationHandle<GameObject> handle;
+                try { handle=Addressables.InstantiateAsync(key,parent); }
+                catch(Exception)
+                {
+                    var fallback=CreateMonster(cardId,parent);onReady?.Invoke(fallback);return;
+                }
+                handle.Completed += operation =>
+                {
+                    if(operation.Status==AsyncOperationStatus.Succeeded && operation.Result!=null)
+                    {
+                        operation.Result.name="Monster_"+cardId;
+                        ReplaceGltfShaderGraphMaterials(operation.Result);
+                        addressableInstances[operation.Result]=handle;
+                        ActiveAddressableMonsterHandles=addressableInstances.Count;
+                        onReady?.Invoke(operation.Result);
+                        return;
+                    }
+                    if(handle.IsValid())Addressables.ReleaseInstance(handle);
+                    var fallback=CreateMonster(cardId,parent);
+                    onReady?.Invoke(fallback);
+                };
+            };
+        }
+        public void ReleaseMonster(GameObject monster)
+        {
+            if(monster==null)return;
+            if(addressableInstances.TryGetValue(monster,out var handle))
+            {
+                addressableInstances.Remove(monster);
+                if(handle.IsValid())Addressables.ReleaseInstance(handle);
+                ActiveAddressableMonsterHandles=addressableInstances.Count;
+            }
+            else Destroy(monster);
+        }
+        /// <summary>
+        /// Applies the Player-safe toon/Lit material set and disables GPU-driven
+        /// rendering for legacy shader graphs. Shared by arena and lobby previews
+        /// so raw catalog prefabs do not render black in shipped builds.
+        /// </summary>
+        public static void PreparePreviewModel(GameObject root)
+        {
+            if (root == null) return;
+            ReplaceGltfShaderGraphMaterials(root);
+            var gpuDriven = typeof(Renderer).GetProperty(
+                "allowGPUDrivenRendering",
+                System.Reflection.BindingFlags.Instance |
+                System.Reflection.BindingFlags.Public |
+                System.Reflection.BindingFlags.NonPublic);
+            foreach (var renderer in root.GetComponentsInChildren<Renderer>(true))
+                gpuDriven?.SetValue(renderer, false);
+        }
+
         private static void ReplaceGltfShaderGraphMaterials(GameObject root)
         {
             foreach (var renderer in root.GetComponentsInChildren<Renderer>(true))
@@ -58,13 +144,27 @@ namespace Duelverse.Presentation
             int key = source.GetInstanceID();
             if (gpuCompatibleMaterials.TryGetValue(key, out Material cached) && cached != null)
                 return cached;
-            var shader = Shader.Find("Universal Render Pipeline/Lit");
-            if (shader == null) throw new InvalidOperationException("URP Lit shader is required for monster rendering.");
-            var material = new Material(shader)
+            if (toonTemplate == null) toonTemplate = Resources.Load<Material>("DuelverseToon");
+            Material material;
+            if (toonTemplate != null && toonTemplate.shader != null)
             {
-                name = source.name + " (GPU instanced)",
-                enableInstancing = true
-            };
+                material = new Material(toonTemplate)
+                {
+                    name = source.name + " (toon)",
+                    enableInstancing = true
+                };
+                material.SetFloat("_Dissolve", 0f);
+            }
+            else
+            {
+                var shader = Shader.Find("Universal Render Pipeline/Lit");
+                if (shader == null) throw new InvalidOperationException("URP Lit shader is required for monster rendering.");
+                material = new Material(shader)
+                {
+                    name = source.name + " (GPU instanced)",
+                    enableInstancing = true
+                };
+            }
             CopyTexture(source, material, "baseColorTexture", "_BaseMap");
             CopyTexture(source, material, "normalTexture", "_BumpMap");
             CopyTexture(source, material, "emissiveTexture", "_EmissionMap");

@@ -2,6 +2,7 @@ using System;
 using System.IO;
 using System.Linq;
 using System.Text.Json;
+using Duelverse.Core;
 using Duelverse.DuelWorker;
 using Duelverse.EngineAdapter.Native;
 using NUnit.Framework;
@@ -71,5 +72,50 @@ public class DuelWorkerSessionTests
         string packetA = JsonSerializer.Serialize(viewA);
         Assert.That(packetA, Does.Not.Contain("\"code\":90000022"));
         Assert.That(packetA, Does.Not.Contain("\"code\":90000024"));
+        Assert.That(snapshotA.VisualEvents.Where(e => e.Type == "draw" && e.Player == 1).All(e => e.Code == 0),
+            Is.True, "Opponent draw events must never leak the drawn card code.");
+        Assert.That(snapshotA.VisualEvents.Where(e => e.Type == "card_location")
+            .Where(e => e.Location.Controller == 1 && e.Location.Location == 8)
+            .All(e => e.Code == 0), Is.True, "Face-down opponent sets must not leak their code.");
+    }
+
+    [Test]
+    public void CustomDeckPayloadStartsWithoutServerDeckIds()
+    {
+        string root = TestContext.CurrentContext.TestDirectory;
+        var pack = new CardPackLoader().Scan(Path.Combine(root, "Packs")).Single();
+        var player = pack.Decks.Single(deck => deck.Name == "astral_dragon");
+        var opponent = pack.Decks.Single(deck => deck.Name == "shadow_mage");
+        using var worker = new DuelWorkerSession(
+            Path.Combine(root, "Packs"),
+            Path.Combine(root, "Fixtures", "ignis"),
+            _ => { },
+            testMode: true);
+        var command = new WorkerCommand
+        {
+            SchemaVersion = 1,
+            CommandId = "custom-start",
+            Type = "start",
+            RoomId = "custom-room",
+            Start = new StartDuelCommand
+            {
+                Players =
+                {
+                    new WorkerPlayer { PlayerId = "custom-a", Seat = 0 },
+                    new WorkerPlayer { PlayerId = "custom-b", Seat = 1 }
+                },
+                DeckIds = new[] { "custom-a", "custom-b" },
+                Decks = new[]
+                {
+                    new WorkerDeck { Main = player.Main.ToArray(), Extra = player.Extra.ToArray() },
+                    new WorkerDeck { Main = opponent.Main.ToArray(), Extra = opponent.Extra.ToArray() }
+                },
+                Seeds = new ulong[] { 11, 12, 13, 14 },
+                Flags = OcgNative.DUEL_MODE_MR5
+            }
+        };
+        var batches = worker.Start(command);
+        Assert.That(batches, Has.Count.EqualTo(2));
+        Assert.That(batches.All(batch => batch.Events[0].DuelSnapshot!.State.Cards.Length > 0), Is.True);
     }
 }

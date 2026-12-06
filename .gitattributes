@@ -7,3 +7,4 @@
 *.meta -whitespace
 *.prefab -whitespace
 *.unity -whitespace
+*.mat -whitespace

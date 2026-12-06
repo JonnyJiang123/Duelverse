@@ -55,6 +55,8 @@ public class RemoteWebSocketIntegrationTests
             int decisions = 0;
             while (true)
             {
+                remoteA.Pump();
+                remoteB.Pump();
                 lock (wins) if (wins.Count > 0) break;
                 var choices = new[]
                 {

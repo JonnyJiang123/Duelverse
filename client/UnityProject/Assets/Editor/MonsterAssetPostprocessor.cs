@@ -66,7 +66,14 @@ public sealed class MonsterAssetPostprocessor : AssetPostprocessor
             // Respect an explicit user move to a different Addressables group.
             if (existing != null && existing.parentGroup != group) continue;
             var entry = settings.CreateOrMoveEntry(guid, group);
-            entry.address = "monsters/" + path.Substring(Root.Length);
+            string extension = System.IO.Path.GetExtension(path).ToLowerInvariant();
+            string fileCode = System.IO.Path.GetFileNameWithoutExtension(path);
+            if (extension == ".prefab" && uint.TryParse(fileCode,out _))
+            {
+                entry.address = "monster/" + fileCode;
+                entry.SetLabel("duelverse-monster",true,true);
+            }
+            else entry.address = "monsters/" + path.Substring(Root.Length);
         }
         AssetDatabase.SaveAssets();
     }

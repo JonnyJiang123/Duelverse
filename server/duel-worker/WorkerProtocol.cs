@@ -1,5 +1,6 @@
 #nullable enable
 using System.Text.Json.Serialization;
+using Duelverse.Protocol;
 
 namespace Duelverse.DuelWorker;
 
@@ -17,9 +18,16 @@ public sealed class StartDuelCommand
 {
     [JsonPropertyName("players")] public List<WorkerPlayer> Players { get; set; } = new();
     [JsonPropertyName("deckIds")] public string[] DeckIds { get; set; } = Array.Empty<string>();
+    [JsonPropertyName("decks")] public WorkerDeck[]? Decks { get; set; }
     [JsonPropertyName("seeds")] public ulong[] Seeds { get; set; } = Array.Empty<ulong>();
     [JsonPropertyName("flags")] public ulong Flags { get; set; }
     [JsonPropertyName("testSetCard")] public TestSetCard? TestSetCard { get; set; }
+}
+
+public sealed class WorkerDeck
+{
+    [JsonPropertyName("main")] public uint[] Main { get; set; } = Array.Empty<uint>();
+    [JsonPropertyName("extra")] public uint[] Extra { get; set; } = Array.Empty<uint>();
 }
 
 public sealed class WorkerPlayer
@@ -95,6 +103,39 @@ public sealed class DuelSnapshotEvent
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public byte? WinReason { get; set; }
     [JsonPropertyName("ended")] public bool Ended { get; set; }
+    [JsonPropertyName("visualEvents")] public List<VisualEvent> VisualEvents { get; set; } = new();
+}
+
+public sealed class VisualEvent
+{
+    [JsonPropertyName("type")] public string Type { get; set; } = "";
+    [JsonPropertyName("code")] public uint Code { get; set; }
+    [JsonPropertyName("player")] public byte Player { get; set; }
+    [JsonPropertyName("location")] public VisualLocation Location { get; set; } = new();
+    [JsonPropertyName("previous")] public VisualLocation Previous { get; set; } = new();
+    [JsonPropertyName("current")] public VisualLocation Current { get; set; } = new();
+    [JsonPropertyName("reason")] public uint Reason { get; set; }
+    [JsonPropertyName("previousPosition")] public byte PreviousPosition { get; set; }
+    [JsonPropertyName("currentPosition")] public byte CurrentPosition { get; set; }
+    [JsonPropertyName("amount")] public uint Amount { get; set; }
+    [JsonPropertyName("chainCount")] public uint ChainCount { get; set; }
+    [JsonPropertyName("triggerController")] public byte TriggerController { get; set; }
+    [JsonPropertyName("triggerLocation")] public byte TriggerLocation { get; set; }
+    [JsonPropertyName("triggerSequence")] public uint TriggerSequence { get; set; }
+    [JsonPropertyName("description")] public ulong Description { get; set; }
+    [JsonPropertyName("messageType")] public byte MessageType { get; set; }
+}
+
+public sealed class VisualLocation
+{
+    [JsonPropertyName("controller")] public byte Controller { get; set; }
+    [JsonPropertyName("location")] public uint Location { get; set; }
+    [JsonPropertyName("sequence")] public uint Sequence { get; set; }
+    [JsonPropertyName("position")] public uint Position { get; set; }
+    public static VisualLocation From(LocInfoDto value) => new()
+    {
+        Controller = value.Controller, Location = value.Location, Sequence = value.Sequence, Position = value.Position
+    };
 }
 
 public sealed class PromptFrame

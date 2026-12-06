@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using Duelverse.Core;
 using Duelverse.EngineAdapter;
 using Duelverse.Protocol;
 using UnityEngine;
@@ -16,6 +17,7 @@ namespace Duelverse.UI
     {
         [SerializeField] private float timeoutSeconds = 28;
         private readonly List<ChainingEvent> stack = new List<ChainingEvent>();
+        private readonly Dictionary<uint,SqliteCard> catalog = new Dictionary<uint,SqliteCard>();
         private IDuelEngineAdapter adapter;
         private int viewer;
         private DuelPrompt pending;
@@ -30,6 +32,13 @@ namespace Duelverse.UI
         public bool CanCancel => current != null && !current.Forced;
         public bool IsHidden => hidden;
         public float Remaining => remaining;
+        public void SetCardCatalog(IEnumerable<SqliteCard> cards)
+        {
+            catalog.Clear();
+            if(cards!=null) foreach(var card in cards)
+                if(card.Id>=0 && card.Id<=uint.MaxValue) catalog[checked((uint)card.Id)]=card;
+        }
+        private string NameOf(uint code) => catalog.TryGetValue(code,out var card) ? card.Name : "卡片 "+code;
 
         public void Bind(IDuelEngineAdapter source, int viewerTeam)
         {
@@ -131,7 +140,7 @@ namespace Duelverse.UI
             {
                 int index = i; var option = current.Options[i];
                 var pos = new Vector2((i % 5 - 2) * 165, height / 2 - 180 - (i / 5) * 86);
-                Button(expanded, option.Code + "\n发动效果 " + (i + 1), pos, new Vector2(156, 70), () => Choose(index));
+                Button(expanded, NameOf(option.Code) + "\n发动效果 " + (i + 1), pos, new Vector2(156, 70), () => Choose(index));
             }
             status = Label(expanded, "", new Vector2(0, -height / 2 + 65), new Vector2(300, 36), 20);
             Button(expanded, "隐藏窗口查看盘面", new Vector2(-220, -height / 2 + 25), new Vector2(220, 42), () => SetHidden(true));
@@ -149,7 +158,7 @@ namespace Duelverse.UI
             string time = remaining > 0 ? Mathf.CeilToInt(remaining) + "s" : "请选择必发效果";
             if (status != null) status.text = "剩余 " + time;
             if (miniature != null) miniature.text = "连锁响应 " + time;
-            if (stackLabel != null) stackLabel.text = stack.Count == 0 ? "当前连锁：无" : "当前连锁：\n" + string.Join("   ", stack.Select(e => "CL " + e.ChainCount + " · P" + e.TriggerController + " · " + e.Code));
+            if (stackLabel != null) stackLabel.text = stack.Count == 0 ? "当前连锁：无" : "当前连锁：\n" + string.Join("   ", stack.Select(e => "CL " + e.ChainCount + " · P" + e.TriggerController + " · " + NameOf(e.Code)));
         }
         private RectTransform Panel(string name, Transform parent, Vector2 size)
         {

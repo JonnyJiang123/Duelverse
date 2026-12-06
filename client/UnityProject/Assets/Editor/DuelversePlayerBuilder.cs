@@ -4,6 +4,8 @@ using Process = System.Diagnostics.Process;
 using ProcessStartInfo = System.Diagnostics.ProcessStartInfo;
 using UnityEditor;
 using UnityEditor.Build.Reporting;
+using UnityEditor.AddressableAssets;
+using UnityEditor.AddressableAssets.Settings;
 using UnityEngine;
 
 public static class DuelversePlayerBuilder
@@ -46,12 +48,18 @@ public static class DuelversePlayerBuilder
         }
 
         string defaultOutput = windows
-            ? Path.Combine(project, "Builds/windows-x64/Duelverse.exe")
-            : Path.Combine(project, "Builds/macos-arm64/Duelverse.app");
+            ? Path.Combine(project, "Builds/release-windows-x64/Duelverse.exe")
+            : Path.Combine(project, "Builds/release-macos-arm64/Duelverse.app");
         string requestedOutput = Environment.GetEnvironmentVariable(OutputVariable);
         string output = string.IsNullOrWhiteSpace(requestedOutput)
             ? defaultOutput
             : Path.GetFullPath(requestedOutput);
+        bool cleanOutput = Environment.GetEnvironmentVariable("DUELVERSE_CLEAN_OUTPUT") == "1";
+        if (cleanOutput && (Directory.Exists(output) || File.Exists(output)))
+        {
+            if (Directory.Exists(output)) Directory.Delete(output, true);
+            else File.Delete(output);
+        }
         if (Directory.Exists(output) || File.Exists(output))
         {
             throw new IOException("Refusing to overwrite existing build: " + output);
@@ -61,6 +69,9 @@ public static class DuelversePlayerBuilder
         {
             CopyPlayerContent(content, repository, stage, windows);
             Directory.CreateDirectory(Path.GetDirectoryName(output));
+            bool development = Environment.GetEnvironmentVariable("DUELVERSE_PLAYER_DEVELOPMENT") == "1";
+            var settings = AddressableAssetSettingsDefaultObject.Settings;
+            if (settings != null) AddressableAssetSettings.BuildPlayerContent();
             var report = BuildPipeline.BuildPlayer(new BuildPlayerOptions
             {
                 scenes = new[]
@@ -72,7 +83,11 @@ public static class DuelversePlayerBuilder
                 target = windows
                     ? BuildTarget.StandaloneWindows64
                     : BuildTarget.StandaloneOSX,
-                options = BuildOptions.None
+                // Performance profiling gates are compiled behind DEVELOPMENT_BUILD;
+                // DUELVERSE_PLAYER_DEVELOPMENT=1 produces the benchmarking player.
+                options = development
+                    ? BuildOptions.Development | BuildOptions.AllowDebugging
+                    : BuildOptions.None
             });
             if (report.summary.result != BuildResult.Succeeded)
             {
@@ -191,7 +206,9 @@ public static class DuelversePlayerBuilder
                     $"Windows native dependency is missing: {source}. " +
                     "Run tools/build_ocgcore_windows.sh first.");
             }
-            File.Copy(source, Path.Combine(outputDirectory, file));
+            // Unity may already copy Plugins/Windows natives into the player root;
+            // overwrite so the verified tools/native build is the shipped one.
+            File.Copy(source, Path.Combine(outputDirectory, file), true);
         }
         string player = Path.Combine(outputDirectory, "UnityPlayer.dll");
         if (!File.Exists(player))

@@ -3,6 +3,7 @@ Shader "Duelverse/InstancedParticle"
     Properties
     {
         _BaseColor ("Base Color", Color) = (1, 1, 1, 1)
+        _MainTex ("Soft Texture", 2D) = "white" {}
     }
 
     SubShader
@@ -31,7 +32,11 @@ Shader "Duelverse/InstancedParticle"
 
             CBUFFER_START(UnityPerMaterial)
                 float4 _BaseColor;
+                float4 _MainTex_ST;
             CBUFFER_END
+
+            TEXTURE2D(_MainTex);
+            SAMPLER(sampler_MainTex);
 
             struct Attributes
             {
@@ -60,7 +65,9 @@ Shader "Duelverse/InstancedParticle"
                 float2 radialPoint = input.uv * 2.0 - 1.0;
                 float radial = saturate(1.0 - dot(radialPoint, radialPoint));
                 radial = radial * radial;
-                return half4(_BaseColor.rgb * radial, _BaseColor.a * radial);
+                half4 soft = SAMPLE_TEXTURE2D(_MainTex, sampler_MainTex, input.uv);
+                float alpha = radial * soft.a;
+                return half4((_BaseColor.rgb + soft.rgb * 0.35) * alpha, _BaseColor.a * alpha);
             }
             ENDHLSL
         }

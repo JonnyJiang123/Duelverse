@@ -9,6 +9,9 @@ namespace Duelverse.EngineAdapter
 {
     internal static class NativeStateQuery
     {
+        // CODE | POSITION | ATTACK | DEFENSE | OWNER | IS_PUBLIC
+        internal const uint QueryFlags = 0x140303;
+        internal const uint IsPublicFlag = 0x100000;
         private static readonly uint[] Locations = { 2, 4, 8, 16, 32, 64 };
         internal static AuthoritativeDuelState Read(IntPtr duel, int turn, byte player, ushort phase)
         {
@@ -28,7 +31,9 @@ namespace Duelverse.EngineAdapter
             var cards=new List<DuelCardState>();
             for(byte team=0;team<2;team++) foreach(uint location in Locations)
             {
-                var query=new OcgQueryInfo { flags=0x40303, con=team, loc=location };
+                // QUERY_IS_PUBLIC must be requested so that temporary public
+                // hand/face-up cards are surfaced to the opponent viewer.
+                var query=new OcgQueryInfo { flags=QueryFlags, con=team, loc=location };
                 var bytes=Copy(OcgNative.OCG_DuelQueryLocation(duel,out uint size,ref query),size);
                 using var reader=new BinaryReader(new MemoryStream(bytes,false));
                 if(reader.ReadUInt32()!=bytes.Length-4) throw new InvalidDataException("Invalid location query length.");

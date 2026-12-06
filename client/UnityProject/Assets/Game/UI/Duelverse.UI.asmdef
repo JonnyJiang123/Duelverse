@@ -1,0 +1,23 @@
+{
+  "name": "Duelverse.UI",
+  "rootNamespace": "Duelverse.UI",
+  "references": [
+    "Duelverse.Arena",
+    "Duelverse.Core",
+    "Duelverse.Protocol",
+    "Duelverse.EngineAdapter",
+    "Duelverse.Presentation",
+    "Unity.InputSystem",
+    "Unity.InputSystem.ForUI",
+    "UnityEngine.UI"
+  ],
+  "includePlatforms": [],
+  "excludePlatforms": [],
+  "allowUnsafeCode": false,
+  "overrideReferences": false,
+  "precompiledReferences": [],
+  "autoReferenced": true,
+  "defineConstraints": [],
+  "versionDefines": [],
+  "noEngineReferences": false
+}

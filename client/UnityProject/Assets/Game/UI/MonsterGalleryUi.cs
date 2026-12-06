@@ -28,12 +28,14 @@ namespace Duelverse.UI
         private GameObject target;
         private Animator currentAnimator;
         private Camera galleryCamera;
+        private RenderTexture previewTexture;
         private PresentationDirector director;
         private PresentationTemplate lastTemplate;
         private Text title;
         private Text details;
         private Text status;
         private RawImage viewport;
+        private ScrollRect monsterListScroll;
         private uint currentCardId;
         private float yaw, pitch = 16, distance = 6.2f;
         private bool socketsVisible;
@@ -66,7 +68,7 @@ namespace Duelverse.UI
             foreach(var card in cardCatalog) cards[checked((uint)card.Id)]=card;
             foreach(var entry in catalog)
                 if(entry?.prefab!=null) prefabs[entry.cardCode]=entry.prefab;
-            if(prefabs.Count!=6) throw new InvalidOperationException("Monster gallery requires exactly six authored models.");
+            if(prefabs.Count==0) throw new InvalidOperationException("Monster gallery requires at least one authored model.");
             BuildUi();
             BuildStage();
             SelectMonster(MonsterIds[0]);
@@ -81,6 +83,7 @@ namespace Duelverse.UI
             currentCardId=cardId;
             currentModel=Instantiate(prefab,modelRoot);
             currentModel.name="Gallery Monster "+cardId;
+            MonsterVisualFactory.PreparePreviewModel(currentModel);
             currentModel.transform.localPosition=Vector3.zero;
             currentAnimator=currentModel.GetComponentInChildren<Animator>();
             if(currentAnimator==null) throw new InvalidOperationException("Gallery monster has no Animator: "+cardId);
@@ -163,6 +166,16 @@ namespace Duelverse.UI
             Destroy(gameObject);
         }
 
+        private void OnDestroy()
+        {
+            StopPresentation();
+            ClearSocketGuides();
+            if (galleryCamera != null) galleryCamera.targetTexture = null;
+            if (viewport != null) viewport.texture = null;
+            if (previewTexture != null) { previewTexture.Release(); Destroy(previewTexture); previewTexture = null; }
+            if (font != null) { Destroy(font); font = null; }
+        }
+
         private IEnumerator PlayAllSequence()
         {
             playingAll=true; allCompleted=false; playedUltimateCount=0;
@@ -192,23 +205,37 @@ namespace Duelverse.UI
             Label(background,"3D 怪兽图鉴与演出实验室",new Vector2(-570,465),38,new Vector2(700,70),TextAnchor.MiddleLeft);
             Button(background,"返回大厅",new Vector2(765,465),new Vector2(220,54),Close);
             var list=Panel("Monster List",background,new Vector2(390,820),new Vector2(-710,0),new Color(.04f,.09f,.13f,.99f));
-            Label(list,"怪兽目录 · 6",new Vector2(0,365),25,new Vector2(340,54),TextAnchor.MiddleLeft);
+            Label(list,"怪兽目录 · "+prefabs.Count,new Vector2(0,365),25,new Vector2(340,54),TextAnchor.MiddleLeft);
+            // ScrollRect keeps the catalogue usable as the monster roster grows past six.
+            var viewportRectObj=new GameObject("Monster List Viewport",typeof(RectTransform),typeof(Image),typeof(RectMask2D));
+            viewportRectObj.transform.SetParent(list,false);
+            var listViewport=viewportRectObj.GetComponent<RectTransform>();
+            listViewport.sizeDelta=new Vector2(340,720);listViewport.anchoredPosition=new Vector2(0,0);
+            viewportRectObj.GetComponent<Image>().color=new Color(0,0,0,0.01f);
+            var content=new GameObject("Monster List Content",typeof(RectTransform));content.transform.SetParent(viewportRectObj.transform,false);
+            var listContent=content.GetComponent<RectTransform>();
+            listContent.anchorMin=new Vector2(0,1);listContent.anchorMax=new Vector2(1,1);listContent.pivot=new Vector2(.5f,1);
+            listContent.sizeDelta=new Vector2(0,Mathf.Max(720,prefabs.Count*96+20));listContent.anchoredPosition=Vector2.zero;
+            monsterListScroll=viewportRectObj.AddComponent<ScrollRect>();
+            monsterListScroll.viewport=listViewport;monsterListScroll.content=listContent;
+            monsterListScroll.horizontal=false;monsterListScroll.vertical=true;monsterListScroll.movementType=ScrollRect.MovementType.Clamped;
+            monsterListScroll.scrollSensitivity=30;
             int index=0;
             foreach(var pair in prefabs.OrderBy(pair=>pair.Key))
             {
                 uint id=pair.Key;string name=cards.TryGetValue(id,out var card)?card.Name:id.ToString();
-                Button(list,name+"\n"+id,new Vector2(0,275-index*105),new Vector2(340,84),()=>SelectMonster(id));
+                Button(listContent,name+"\n"+id,new Vector2(0,-52-index*92),new Vector2(320,80),()=>SelectMonster(id));
                 index++;
             }
             var viewportObject=new GameObject("Preview",typeof(RectTransform),typeof(RawImage));
             viewportObject.transform.SetParent(background,false);
             var viewportRect=viewportObject.GetComponent<RectTransform>();
             viewportRect.sizeDelta=new Vector2(1060,770);viewportRect.anchoredPosition=new Vector2(80,0);
-            viewport=viewportObject.GetComponent<RawImage>();viewport.color=Color.black;viewport.raycastTarget=true;
+            viewport=viewportObject.GetComponent<RawImage>();viewport.color=Color.white;viewport.raycastTarget=true;
             viewport.gameObject.AddComponent<MonsterGalleryInput>().Configure(this);
             var actions=Panel("Actions",background,new Vector2(310,820),new Vector2(765,0),new Color(.04f,.09f,.13f,.99f));
-            title=Label(actions,"",new Vector2(0,355),21,new Vector2(285,80),TextAnchor.MiddleLeft);
-            details=Label(actions,"",new Vector2(0,285),15,new Vector2(285,110),TextAnchor.UpperLeft);
+            title=Label(actions,"",new Vector2(0,385),21,new Vector2(285,56),TextAnchor.MiddleLeft);
+            details=Label(actions,"",new Vector2(0,295),15,new Vector2(285,120),TextAnchor.UpperLeft);
             Button(actions,"待机",new Vector2(0,175),new Vector2(270,54),()=>PlayAction(MonsterGalleryAction.Idle));
             Button(actions,"召唤演出",new Vector2(0,105),new Vector2(270,54),()=>PlayAction(MonsterGalleryAction.Summon));
             Button(actions,"必杀演出",new Vector2(0,35),new Vector2(270,54),()=>PlayAction(MonsterGalleryAction.Ultimate));
@@ -229,8 +256,12 @@ namespace Duelverse.UI
             galleryCamera.transform.SetParent(stage.transform,false);galleryCamera.clearFlags=CameraClearFlags.SolidColor;
             galleryCamera.backgroundColor=new Color(.008f,.016f,.035f);galleryCamera.fieldOfView=34;
             if(FindFirstObjectByType<AudioListener>()==null)galleryCamera.gameObject.AddComponent<AudioListener>();
-            var texture=new RenderTexture(1280,800,24,RenderTextureFormat.ARGB32){name="Monster Gallery RenderTexture"};
-            texture.Create();galleryCamera.targetTexture=texture;viewport.texture=texture;
+            if (previewTexture == null)
+            {
+                previewTexture=new RenderTexture(1280,800,24,RenderTextureFormat.ARGB32){name="Monster Gallery RenderTexture"};
+                previewTexture.Create();
+            }
+            galleryCamera.targetTexture=previewTexture;viewport.texture=previewTexture;
             var lightObject=new GameObject("Gallery Key Light",typeof(Light));lightObject.transform.SetParent(stage.transform,false);
             var light=lightObject.GetComponent<Light>();light.type=LightType.Directional;light.intensity=1.35f;
             lightObject.transform.rotation=Quaternion.Euler(42,-32,0);
@@ -254,9 +285,14 @@ namespace Duelverse.UI
             ClearSocketGuides();
             if(currentModel==null)return;
             Transform root=currentModel.transform;
+            // Prefer the authored Socket_* attachments so guides land on real mount points.
             var candidates=currentModel.GetComponentsInChildren<Transform>(true)
-                .Where(t=>t!=null && (Contains(t.name,"mouth") || Contains(t.name,"head") || Contains(t.name,"hand") || Contains(t.name,"weapon")))
-                .Take(3).ToArray();
+                .Where(t=>t!=null && t.name.StartsWith("Socket_",StringComparison.OrdinalIgnoreCase))
+                .Take(5).ToArray();
+            if(candidates.Length==0)
+                candidates=currentModel.GetComponentsInChildren<Transform>(true)
+                    .Where(t=>t!=null && (Contains(t.name,"mouth") || Contains(t.name,"head") || Contains(t.name,"hand") || Contains(t.name,"weapon")))
+                    .Take(5).ToArray();
             if(candidates.Length==0)candidates=new[]{root};
             foreach(var socket in candidates)
             {

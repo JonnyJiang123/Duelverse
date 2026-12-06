@@ -1,0 +1,28 @@
+{
+  "name": "Duelverse.Presentation",
+  "rootNamespace": "Duelverse.Presentation",
+  "references": [
+    "Duelverse.Arena",
+    "Duelverse.Core",
+    "Duelverse.Protocol",
+    "Duelverse.EngineAdapter",
+    "Duelverse.VFX",
+    "Unity.Cinemachine",
+    "Unity.InputSystem",
+    "Unity.RenderPipelines.Core.Runtime",
+    "Unity.RenderPipelines.Universal.Runtime",
+    "Unity.ResourceManager",
+    "UnityEngine.UI",
+    "Unity.VisualEffectGraph.Runtime",
+    "Unity.Addressables"
+  ],
+  "includePlatforms": [],
+  "excludePlatforms": [],
+  "allowUnsafeCode": false,
+  "overrideReferences": false,
+  "precompiledReferences": [],
+  "autoReferenced": true,
+  "defineConstraints": [],
+  "versionDefines": [],
+  "noEngineReferences": false
+}

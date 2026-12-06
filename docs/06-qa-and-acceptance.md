@@ -82,3 +82,5 @@
 - [x] 仓库全盘扫描未包含任何 Konami 卡图、Master Duel 拆包资源或闭源商用音效/贴图。
 - [x] `.gitignore` 正确排除了 `client/UnityProject/Library/`、`Temp/`、`Obj/`、`Builds/`、`content/user_packs/` 与大型临时模型文件。
 - [x] Clean Clone 测试：把仓库克隆到一个全新临时目录，仅执行本仓库 `README.md` 与 `docs/07-implementation-todolist.md` 步骤即可 100% 跑通。
+
+> **T8 验收整改复验（2026-12-06）**：19 项审计问题的逐项状态、135 项 .NET 测试、Go `-race`、13 项 Unity PlayMode 检查、只读签名包与 10 局性能门禁的结果汇总在 [t8-remediation-matrix.md](validation/t8-remediation-matrix.md)。macOS 10 局实测 251.82 FPS / 1% Low 114.53 / Batches 163 / 峰值 581.8 MiB / 十局增长 10.9 MiB，见 [t8-performance.md](validation/t8-performance.md)。Windows x64 已完成构建与二进制依赖验证，但本机无 Windows 真机，实机运行项仍待补；`R-CHK-06` 的双 `.app` 进程强杀重连同样待补。

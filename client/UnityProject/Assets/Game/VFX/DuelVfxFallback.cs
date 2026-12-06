@@ -24,7 +24,7 @@ namespace Duelverse.Presentation
         private static readonly Matrix4x4[] beamLightMatrices = new Matrix4x4[8192];
         private static readonly Matrix4x4[] beamDarkMatrices = new Matrix4x4[8192];
         private static readonly Matrix4x4[] drawScratch = new Matrix4x4[1023];
-        private static readonly MaterialPropertyBlock instanceProperties = new MaterialPropertyBlock();
+        private static MaterialPropertyBlock instanceProperties;
         private DuelVfxKind instancedKind;
         private DuelVfxElement instancedElement;
         private float instancedStartedAt;
@@ -55,6 +55,8 @@ namespace Duelverse.Presentation
             instancedKind = kind;
             instancedElement = element;
             instancedStartedAt = Time.time;
+            if (kind == DuelVfxKind.SummonCircle || kind == DuelVfxKind.ImpactBurst)
+                DuelVfxDecal.Create(kind,element,transform);
             if (!Application.isEditor)
             {
                 instancedMode = true;
@@ -157,6 +159,7 @@ namespace Duelverse.Presentation
             {
                 int batch = Mathf.Min(1023, count - offset);
                 Array.Copy(matrices, offset, drawScratch, 0, batch);
+                if (instanceProperties == null) instanceProperties = new MaterialPropertyBlock();
                 instanceProperties.SetColor("_BaseColor", color);
                 instanceProperties.SetColor("_Color", color);
                 Graphics.DrawMeshInstanced(mesh, 0, GetSharedMaterial(), drawScratch, batch,
@@ -243,6 +246,7 @@ namespace Duelverse.Presentation
             child.transform.SetParent(transform, false);
             if (horizontal) child.transform.localRotation = Quaternion.Euler(-90, 0, 0);
             var particles = child.AddComponent<ParticleSystem>();
+            particles.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
             var main = particles.main;
             main.playOnAwake = false; main.loop = loop; main.duration = loop ? 2f : .1f;
             main.startLifetime = lifetime; main.startSpeed = speed; main.startSize = size;
@@ -298,6 +302,9 @@ namespace Duelverse.Presentation
             sharedMaterial.SetFloat("_ZWrite", 0);
             sharedMaterial.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
             sharedMaterial.renderQueue = (int)RenderQueue.Transparent;
+            var loaded = Resources.Load<Texture2D>("DuelVfx/SoftGlow");
+            var glowTexture = loaded != null ? loaded : DuelVfxTextures.SoftGlow;
+            sharedMaterial.SetTexture("_MainTex",glowTexture);
             return sharedMaterial;
         }
         private static Mesh GetQuadMesh()

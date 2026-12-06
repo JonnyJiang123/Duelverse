@@ -1,0 +1,27 @@
+{
+  "name": "Duelverse.App",
+  "rootNamespace": "Duelverse.App",
+  "references": [
+    "Duelverse.Arena",
+    "Duelverse.Core",
+    "Duelverse.Protocol",
+    "Duelverse.EngineAdapter",
+    "Duelverse.Presentation",
+    "Duelverse.UI",
+    "Duelverse.VFX",
+    "Unity.InputSystem",
+    "Unity.InputSystem.ForUI",
+    "Unity.Profiling.Core",
+    "Unity.VisualEffectGraph.Runtime",
+    "UnityEngine.UI"
+  ],
+  "includePlatforms": [],
+  "excludePlatforms": [],
+  "allowUnsafeCode": false,
+  "overrideReferences": false,
+  "precompiledReferences": [],
+  "autoReferenced": true,
+  "defineConstraints": [],
+  "versionDefines": [],
+  "noEngineReferences": false
+}

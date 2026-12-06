@@ -133,6 +133,7 @@ func (s *Server) handleCommand(current *client, command proto.ClientCommand) {
 		current.member.playerID = command.Join.PlayerID
 		current.member.displayName = command.Join.DisplayName
 		current.member.deckID = command.Join.DeckID
+		current.member.deck = command.Join.Deck
 		if err := s.matcher.join(current.member, command.RoomID); err != nil {
 			code := "join_failed"
 			if errors.Is(err, errRoomFull) {

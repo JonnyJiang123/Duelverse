@@ -3,6 +3,7 @@ using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.InputSystem.UI;
 using UnityEngine.UI;
+using Duelverse.UI;
 
 namespace Duelverse.App
 {
@@ -13,23 +14,32 @@ namespace Duelverse.App
         public string View { get; private set; } = "";
         public void Hide() { View = ""; if (panel != null) { panel.gameObject.SetActive(false); Destroy(panel.gameObject); panel = null; } }
         public void ShowLobby(Action quickDuel,Action previousDeck,Action nextDeck,Action openDeckBuilder,
-            Action openMonsterGallery,Action openReplayTheatre,Action openRemoteDuel,Action cycleAi,string selectedDeck,string aiName)
+            Action openMonsterGallery,Action openReplayTheatre,Action openRemoteDuel,Action cycleAi,
+            string selectedDeck,string aiName,Action resumeOnline=null)
         {
             Build("Lobby", "DUELVERSE", "当前卡组：" + selectedDeck);
-            Button("快速开战", new Vector2(0, -45), quickDuel);
-            Button("◀", new Vector2(-150, -125), previousDeck, new Vector2(70, 54));
-            Button("切换卡组", new Vector2(0, -125), nextDeck);
-            Button("▶", new Vector2(150, -125), nextDeck, new Vector2(70, 54));
-            Button("构筑卡组", new Vector2(0, -200), openDeckBuilder);
-            Button("3D 怪兽图鉴", new Vector2(0, -265), openMonsterGallery);
-            Button("决斗回放剧场", new Vector2(0, -330), openReplayTheatre);
-            Button("AI 对手：" + aiName, new Vector2(0, -395), cycleAi);
-            Button("在线对战（本机测试）", new Vector2(0, -460), openRemoteDuel);
+            BuildLobbyPreview(panel);
+            Button("快速开战", new Vector2(240, 250), quickDuel);
+            Button("◀", new Vector2(90, 175), previousDeck, new Vector2(70, 54));
+            Button("切换卡组", new Vector2(240, 175), nextDeck);
+            Button("▶", new Vector2(390, 175), nextDeck, new Vector2(70, 54));
+            Button("构筑卡组", new Vector2(240, 100), openDeckBuilder);
+            Button("3D 怪兽图鉴", new Vector2(240, 25), openMonsterGallery);
+            Button("决斗回放剧场", new Vector2(240, -50), openReplayTheatre);
+            Button("AI 对手：" + aiName, new Vector2(240, -125), cycleAi);
+            Button("在线对战（本机测试）", new Vector2(240, -200), openRemoteDuel);
+            if(resumeOnline!=null) Button("恢复上局联机对战", new Vector2(240, -275), resumeOnline);
         }
-        public void ShowResult(byte winner, Action replay, Action lobby)
+        public void ShowResult(byte winner,int localSeat, Action replay, Action lobby)
         {
-            Build("Result", winner == 0 ? "胜利" : winner == 1 ? "失败" : "平局", "决斗结束");
+            string outcome = winner > 1 ? "平局" : winner == localSeat ? "胜利" : "失败";
+            Build("Result", outcome, "决斗结束");
             Button("再来一局", new Vector2(-130, -70), replay); Button("返回大厅", new Vector2(130, -70), lobby);
+        }
+        public void ShowMatching(string message,Action cancel)
+        {
+            Build("Matching", "联机匹配", message);
+            if(cancel!=null) Button("取消",new Vector2(0,-70),cancel,new Vector2(230,60));
         }
         public void ShowError(string message, Action lobby)
         {
@@ -39,9 +49,23 @@ namespace Duelverse.App
         {
             EnsureUi(); Hide(); View = view;
             if (EventSystem.current == null) new GameObject("EventSystem", typeof(EventSystem), typeof(InputSystemUIInputModule));
-            panel = Panel(view, canvas, new Vector2(740, view == "Lobby" ? 620 : 500));
-            Label(panel, heading, new Vector2(0, 130), 48, new Vector2(700, 80));
-            Label(panel, subtitle, new Vector2(0, 55), 24, new Vector2(650, 80));
+            panel = Panel(view, canvas, new Vector2(view=="Lobby"?1180:760, view == "Lobby" ? 980 : 500));
+            Label(panel, heading, new Vector2(view=="Lobby"?240:0, view=="Lobby" ? 410 : 130), 48, new Vector2(700, 80));
+            Label(panel, subtitle, new Vector2(view=="Lobby"?240:0, view=="Lobby" ? 340 : 55), 24, new Vector2(650, 80));
+        }
+        private void BuildLobbyPreview(RectTransform parent)
+        {
+            var previewObject = new GameObject("Lobby 3D Ace Preview",typeof(RectTransform),typeof(RawImage));
+            previewObject.transform.SetParent(parent,false);
+            var rect = previewObject.GetComponent<RectTransform>();
+            rect.sizeDelta = new Vector2(430,680);
+            rect.anchoredPosition = new Vector2(-345,-15);
+            var raw = previewObject.GetComponent<RawImage>();
+            raw.color = new Color(.006f,.014f,.035f);
+            var preview = previewObject.AddComponent<LobbyMonsterPreview>();
+            var catalog = Resources.Load<Duelverse.Presentation.MonsterGalleryCatalog>("MonsterGalleryCatalog");
+            preview.Bind(catalog,raw);
+            Label(previewObject.transform,"王牌预览 · 拖拽旋转",new Vector2(0,-290),17,new Vector2(380,40));
         }
         private void EnsureUi()
         {

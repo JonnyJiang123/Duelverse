@@ -13,20 +13,20 @@ namespace Duelverse.Presentation
             if (!Enum.IsDefined(typeof(DuelVfxKind), kind)) throw new ArgumentOutOfRangeException(nameof(kind));
             if (!Enum.IsDefined(typeof(DuelVfxElement), element)) throw new ArgumentOutOfRangeException(nameof(element));
             var asset = Resources.Load<VisualEffectAsset>($"DuelVfx/{kind}_{element}");
-            // The standalone budget uses the batched Shuriken implementation. Editor
-            // validation and the explicit -duelverseVfxGraph switch still exercise Graph.
-            bool useGraph = Application.isEditor ||
-                Array.IndexOf(Environment.GetCommandLineArgs(), "-duelverseVfxGraph") >= 0;
-            bool supported = !forceFallback && useGraph &&
+            // The batched instanced layer is always present for soft glow, beams and
+            // rune circles. Supported players additionally layer the authored GPU graph.
+            bool disabled = Array.IndexOf(Environment.GetCommandLineArgs(), "-duelverseVfxFallback") >= 0 ||
+                Array.IndexOf(Environment.GetCommandLineArgs(), "-fallback") >= 0;
+            bool supported = !forceFallback && !disabled &&
                 SystemInfo.supportsComputeShaders && SystemInfo.graphicsDeviceType != GraphicsDeviceType.Null;
+            var fallback = DuelVfxFallback.Create(kind, element, parent);
             if (supported && asset != null)
             {
-                var result = new GameObject($"VFX_{kind}_{element}");
-                if (parent != null) result.transform.SetParent(parent, false);
-                var graph = result.AddComponent<VisualEffect>(); graph.visualEffectAsset = asset; graph.Play();
-                return result;
+                var graph = fallback.gameObject.AddComponent<VisualEffect>();
+                graph.visualEffectAsset = asset;
+                graph.Play();
             }
-            return DuelVfxFallback.Create(kind, element, parent).gameObject;
+            return fallback.gameObject;
         }
 
         public static void Stop(GameObject effect, bool clear = false)

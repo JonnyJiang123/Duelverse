@@ -14,19 +14,24 @@ namespace Duelverse.EngineAdapter
         public string PlayerId { get; }
         public string DisplayName { get; }
         public string DeckId { get; }
+        public uint[] DeckMain { get; }
+        public uint[] DeckExtra { get; }
         public string? RoomId { get; set; }
         public string? ReconnectToken { get; set; }
         public ulong LastRoomSequence { get; set; }
 
-        public RemoteDuelConnection(string url,string playerId,string displayName,string deckId)
+        public RemoteDuelConnection(string url,string playerId,string displayName,string deckId,
+            uint[]? deckMain=null,uint[]? deckExtra=null)
         {
             if(string.IsNullOrWhiteSpace(url))throw new ArgumentException("A WebSocket URL is required.",nameof(url));
             if(string.IsNullOrWhiteSpace(playerId))throw new ArgumentException("A player ID is required.",nameof(playerId));
             if(string.IsNullOrWhiteSpace(displayName))throw new ArgumentException("A display name is required.",nameof(displayName));
             if(string.IsNullOrWhiteSpace(deckId))throw new ArgumentException("A deck ID is required.",nameof(deckId));
             Url=url;PlayerId=playerId;DisplayName=displayName;DeckId=deckId;
+            DeckMain=(uint[])(deckMain?.Clone()??Array.Empty<uint>());
+            DeckExtra=(uint[])(deckExtra?.Clone()??Array.Empty<uint>());
         }
-        public RemoteDuelConnection ReconnectCopy()=>new RemoteDuelConnection(Url,PlayerId,DisplayName,DeckId)
+        public RemoteDuelConnection ReconnectCopy()=>new RemoteDuelConnection(Url,PlayerId,DisplayName,DeckId,DeckMain,DeckExtra)
             {RoomId=RoomId,ReconnectToken=ReconnectToken,LastRoomSequence=LastRoomSequence};
     }
 
@@ -48,6 +53,13 @@ namespace Duelverse.EngineAdapter
         [DataMember(Name="playerId")] public string PlayerId { get; set; }="";
         [DataMember(Name="displayName")] public string DisplayName { get; set; }="";
         [DataMember(Name="deckId")] public string DeckId { get; set; }="";
+        [DataMember(Name="deck",EmitDefaultValue=false)] public DeckWire? Deck { get; set; }
+    }
+
+    [DataContract] internal sealed class DeckWire
+    {
+        [DataMember(Name="main")] public uint[] Main { get; set; }=Array.Empty<uint>();
+        [DataMember(Name="extra")] public uint[] Extra { get; set; }=Array.Empty<uint>();
     }
 
     [DataContract] internal sealed class ReconnectWire
@@ -107,6 +119,36 @@ namespace Duelverse.EngineAdapter
         [DataMember(Name="winner")] public int? Winner { get; set; }
         [DataMember(Name="winReason")] public byte? WinReason { get; set; }
         [DataMember(Name="ended")] public bool Ended { get; set; }
+        [DataMember(Name="visualEvents")] public VisualEventWire[] VisualEvents { get; set; }=Array.Empty<VisualEventWire>();
+    }
+
+    [DataContract] internal sealed class CardLocationWire
+    {
+        [DataMember(Name="controller")] public byte Controller { get; set; }
+        [DataMember(Name="location")] public uint Location { get; set; }
+        [DataMember(Name="sequence")] public uint Sequence { get; set; }
+        [DataMember(Name="position")] public uint Position { get; set; }
+        public LocInfoDto ToLoc() => new LocInfoDto(Controller,checked((byte)Location),Sequence,Position);
+    }
+
+    [DataContract] internal sealed class VisualEventWire
+    {
+        [DataMember(Name="type")] public string Type { get; set; }="";
+        [DataMember(Name="code")] public uint Code { get; set; }
+        [DataMember(Name="player")] public byte Player { get; set; }
+        [DataMember(Name="location")] public CardLocationWire Location { get; set; }=new CardLocationWire();
+        [DataMember(Name="previous")] public CardLocationWire Previous { get; set; }=new CardLocationWire();
+        [DataMember(Name="current")] public CardLocationWire Current { get; set; }=new CardLocationWire();
+        [DataMember(Name="reason")] public uint Reason { get; set; }
+        [DataMember(Name="previousPosition")] public byte PreviousPosition { get; set; }
+        [DataMember(Name="currentPosition")] public byte CurrentPosition { get; set; }
+        [DataMember(Name="amount")] public uint Amount { get; set; }
+        [DataMember(Name="chainCount")] public uint ChainCount { get; set; }
+        [DataMember(Name="triggerController")] public byte TriggerController { get; set; }
+        [DataMember(Name="triggerLocation")] public byte TriggerLocation { get; set; }
+        [DataMember(Name="triggerSequence")] public uint TriggerSequence { get; set; }
+        [DataMember(Name="description")] public ulong Description { get; set; }
+        [DataMember(Name="messageType")] public byte MessageType { get; set; }
     }
 
     [DataContract] internal sealed class ViewerStateWire
@@ -158,6 +200,29 @@ namespace Duelverse.EngineAdapter
 
     internal static class RemoteDuelWireConversion
     {
+        public static DuelEvent? ToEvent(VisualEventWire? wire)
+        {
+            if(wire==null)return null;
+            return wire.Type switch
+            {
+                "draw" => new DrawEvent(wire.Player,new[]{new DrawnCard(wire.Code,0)}),
+                "move" => new MoveEvent(wire.Code,wire.Previous.ToLoc(),wire.Current.ToLoc(),wire.Reason),
+                "position" => new PositionChangeEvent(wire.Code,wire.Location.Controller,
+                    checked((byte)wire.Location.Location),checked((byte)wire.Location.Sequence),
+                    wire.PreviousPosition,wire.CurrentPosition),
+                "card_location" => new CardLocationEvent(wire.MessageType,wire.Code,wire.Location.ToLoc()),
+                "shuffle_deck" => new ShuffleDeckEvent(wire.Player),
+                "shuffle_cards" => new ShuffleCardsEvent(wire.MessageType,wire.Player,Array.Empty<uint>()),
+                "attack" => new AttackEvent(wire.Location.ToLoc(),wire.Current.ToLoc()),
+                "chain" => new ChainingEvent(wire.Code,wire.Location.ToLoc(),wire.TriggerController,
+                    wire.TriggerLocation,wire.TriggerSequence,wire.Description,wire.ChainCount),
+                "empty" => new EmptyEvent(wire.MessageType),
+                "damage" => new DamageEvent(wire.Player,wire.Amount),
+                "win" => new WinEvent(wire.Player,checked((byte)wire.Amount)),
+                _ => null
+            };
+        }
+
         public static AuthoritativeDuelState ToState(ViewerStateWire wire)
         {
             if(wire.LifePoints.Length!=2 || wire.DeckCounts.Length!=2)

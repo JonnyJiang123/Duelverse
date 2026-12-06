@@ -25,6 +25,7 @@ namespace Duelverse.UI
         private InputField nameField;
         private InputField searchField;
         private Text status;
+        private Button attributeButton, kindButton, tierButton;
         private int attributeMask, cardKind=1, tier, page;
         private string deckId, deckName="我的卡组";
         private string databasePath, decksPath;
@@ -129,9 +130,10 @@ namespace Duelverse.UI
             var catalogPanel=Panel("Catalog",background,new Vector2(900,760),new Vector2(-430,-15),new Color(.05f,.09f,.14f,.98f));
             searchField=Input(catalogPanel,new Vector2(-230,320),new Vector2(390,42),"按卡名筛选","");
             searchField.onValueChanged.AddListener(_=>{page=0;RefreshCatalog();});
-            Button(catalogPanel,"属性：全部",new Vector2(30,320),new Vector2(180,42),()=>{CycleAttribute();RefreshCatalog();});
-            Button(catalogPanel,"类型：怪兽",new Vector2(230,320),new Vector2(160,42),()=>{CycleKind();RefreshCatalog();});
-            Button(catalogPanel,"3D：全部",new Vector2(380,320),new Vector2(130,42),()=>{CycleTier();RefreshCatalog();});
+            attributeButton=Button(catalogPanel,"属性：全部",new Vector2(30,320),new Vector2(180,42),()=>{CycleAttribute();RefreshCatalog();});
+            kindButton=Button(catalogPanel,"类型：怪兽",new Vector2(230,320),new Vector2(160,42),()=>{CycleKind();RefreshCatalog();});
+            tierButton=Button(catalogPanel,"3D：全部",new Vector2(380,320),new Vector2(130,42),()=>{CycleTier();RefreshCatalog();});
+            RefreshFilterLabels();
             catalogGrid=Panel("Card Grid",catalogPanel,new Vector2(830,520),new Vector2(0,25),Color.clear);
             Button(catalogPanel,"上一页",new Vector2(-170,-320),new Vector2(140,42),()=>{page=Mathf.Max(0,page-1);RefreshCatalog();});
             Button(catalogPanel,"下一页",new Vector2(170,-320),new Vector2(140,42),()=>{page=Mathf.Min(Mathf.Max(0,PageCount()-1),page+1);RefreshCatalog();});
@@ -149,7 +151,14 @@ namespace Duelverse.UI
             var panel=Panel(section.ToString(),parent,new Vector2(210,760),position,new Color(.055f,.115f,.16f,.98f));
             var zone=panel.gameObject.AddComponent<DeckDropZone>(); zone.Configure(this,section);
             deckSummaries[section]=Label(panel,title,new Vector2(0,335),22,new Vector2(190,46),TextAnchor.MiddleCenter);
-            var content=Panel("Content",panel,new Vector2(190,660),new Vector2(0,-30),Color.clear);
+            var viewport=Panel("Viewport",panel,new Vector2(190,660),new Vector2(0,-30),Color.clear);
+            viewport.gameObject.AddComponent<RectMask2D>();
+            var content=Panel("Content",viewport,new Vector2(190,660),Vector2.zero,Color.clear);
+            content.anchorMin=new Vector2(.5f,1);content.anchorMax=new Vector2(.5f,1);content.pivot=new Vector2(.5f,1);
+            content.anchoredPosition=Vector2.zero;
+            var scroll=viewport.gameObject.AddComponent<ScrollRect>();
+            scroll.viewport=viewport;scroll.content=content;scroll.horizontal=false;scroll.vertical=true;
+            scroll.movementType=ScrollRect.MovementType.Clamped;scroll.scrollSensitivity=26;
             deckContents[section]=content;
             Button(panel,"清空",new Vector2(0,-350),new Vector2(100,34),()=>Clear(section));
         }
@@ -186,7 +195,7 @@ namespace Duelverse.UI
                 if(cardKind==1 && (card.Type&0x7)!=0x1) return false;
                 if(cardKind==2 && (card.Type&0x2)==0) return false;
                 if(cardKind==3 && (card.Type&0x4)==0) return false;
-                return tier==0 || tiers.TryGetValue((uint)card.Id,out int value) && value==tier;
+                return tier==0 || tiers.GetValueOrDefault((uint)card.Id,3)==tier;
             }).OrderBy(card=>card.Id).ToList();
         }
 
@@ -196,12 +205,17 @@ namespace Duelverse.UI
             {
                 foreach(Transform child in pair.Value) Destroy(child.gameObject);
                 var rows=entries.Where(entry=>entry.Key.Item1==pair.Key).OrderBy(entry=>entry.Key.Item2).ToArray();
+                var content=pair.Value;
+                content.sizeDelta=new Vector2(190,Mathf.Max(660,rows.Length*31+12));
                 for(int index=0;index<rows.Length;index++)
                 {
                     uint id=rows[index].Key.Item2; DeckSection section=pair.Key;
                     string name=cards.TryGetValue(id,out var card)?card.Name:id.ToString();
-                    Label(pair.Value,name+" ×"+rows[index].Value,new Vector2(5,-index*31),14,new Vector2(160,27),TextAnchor.MiddleLeft);
-                    Button(pair.Value,"−",new Vector2(82,-index*31),new Vector2(28,27),()=>{TryRemove(id,section,out string message);ShowStatus(message);});
+                    var row=Panel("Row "+id,content,new Vector2(190,30),new Vector2(0,-index*31-15),new Color(0,0,0,0));
+                    Label(row,name+" ×"+rows[index].Value,new Vector2(-6,0),14,new Vector2(160,27),TextAnchor.MiddleLeft);
+                    Button(row,"−",new Vector2(82,0),new Vector2(28,27),()=>{TryRemove(id,section,out string message);ShowStatus(message);});
+                    var rightClick=row.gameObject.AddComponent<DeckDecrementOnRightClick>();
+                    rightClick.Configure(this,id,section);
                 }
             }
             UpdateSummary(DeckSection.Main,"主卡组"); UpdateSummary(DeckSection.Extra,"额外卡组"); UpdateSummary(DeckSection.Side,"副卡组");
@@ -214,9 +228,23 @@ namespace Duelverse.UI
         private string Metadata(SqliteCard card)
             => $"ID {card.Id} · 属性 {AttributeName(card.Attribute)} · 3D T{tiers.GetValueOrDefault((uint)card.Id,3)}";
         private static string AttributeName(long attribute)=>attribute switch{1=>"地",2=>"水",4=>"炎",8=>"风",16=>"光",32=>"暗",64=>"神",_=>"无"};
-        private void CycleAttribute(){uint[] values={0,16,32,1,2,4,8,64};int index=Array.IndexOf(values,checked((uint)attributeMask));attributeMask=(int)values[(index+1)%values.Length];page=0;}
-        private void CycleKind(){cardKind=cardKind%3+1;page=0;}
-        private void CycleTier(){tier=(tier+1)%4;page=0;}
+        private void CycleAttribute(){uint[] values={0,16,32,1,2,4,8,64};int index=Mathf.Max(0,Array.IndexOf(values,checked((uint)attributeMask)));attributeMask=(int)values[(index+1)%values.Length];page=0;RefreshFilterLabels();}
+        private void CycleKind(){cardKind=(cardKind+1)%4;page=0;RefreshFilterLabels();}
+        private void CycleTier(){tier=(tier+1)%4;page=0;RefreshFilterLabels();}
+        private void RefreshFilterLabels()
+        {
+            string attribute=checked((uint)attributeMask) switch {0=>"全部",16=>"光",32=>"暗",1=>"地",2=>"水",4=>"炎",8=>"风",64=>"神",_=>"其它"};
+            string kind=cardKind switch {0=>"全部",1=>"怪兽",2=>"魔法",3=>"陷阱",_=>"全部"};
+            string visual=tier==0?"全部":"T"+tier;
+            SetButtonLabel(attributeButton,"属性："+attribute);
+            SetButtonLabel(kindButton,"类型："+kind);
+            SetButtonLabel(tierButton,"3D："+visual);
+        }
+        private static void SetButtonLabel(Button button,string value)
+        {
+            if(button==null)return;
+            var label=button.GetComponentInChildren<Text>();if(label!=null)label.text=value;
+        }
         private void Clear(DeckSection section){foreach(var key in entries.Keys.Where(key=>key.Item1==section).ToArray())entries.Remove(key);RefreshDeckPanels();}
 
         private void NewDeck()
@@ -238,10 +266,11 @@ namespace Duelverse.UI
             var text=obj.GetComponent<Text>();text.font=font;text.text=value;text.fontSize=size;text.alignment=alignment;text.color=Color.white;text.raycastTarget=false;
             text.rectTransform.anchoredPosition=position;text.rectTransform.sizeDelta=dimensions;return text;
         }
-        private void Button(Transform parent,string value,Vector2 position,Vector2 size,Action action)
+        private Button Button(Transform parent,string value,Vector2 position,Vector2 size,Action action)
         {
-            var rect=Panel(value,parent,size,position,new Color(.10f,.40f,.50f,.98f));rect.gameObject.AddComponent<Button>().onClick.AddListener(()=>action());
+            var rect=Panel(value,parent,size,position,new Color(.10f,.40f,.50f,.98f));var button=rect.gameObject.AddComponent<Button>();button.onClick.AddListener(()=>action());
             Label(rect,value,Vector2.zero,16,size- new Vector2(10,6),TextAnchor.MiddleCenter);
+            return button;
         }
         private InputField Input(Transform parent,Vector2 position,Vector2 size,string placeholder,string value)
         {
@@ -249,6 +278,21 @@ namespace Duelverse.UI
             var text=Label(rect,value,Vector2.zero,18,size-new Vector2(18,8),TextAnchor.MiddleLeft);text.color=Color.black;text.raycastTarget=false;
             var hint=Label(rect,placeholder,Vector2.zero,16,size-new Vector2(18,8),TextAnchor.MiddleLeft);hint.color=new Color(.25f,.28f,.32f,.7f);hint.raycastTarget=false;
             input.textComponent=text;input.placeholder=hint;input.text=value;input.lineType=InputField.LineType.SingleLine;return input;
+        }
+    }
+
+    /// <summary>Right-clicking a deck row removes a single copy.</summary>
+    public sealed class DeckDecrementOnRightClick : MonoBehaviour, IPointerClickHandler
+    {
+        private DeckBuilderUi owner;
+        private uint cardId;
+        private DeckSection section;
+        public void Configure(DeckBuilderUi builder,uint id,DeckSection deckSection)
+        { owner=builder;cardId=id;section=deckSection; }
+        public void OnPointerClick(PointerEventData eventData)
+        {
+            if(eventData == null || eventData.button != PointerEventData.InputButton.Right) return;
+            if(owner != null && owner.TryRemove(cardId,section,out string message)) owner.ShowStatus(message);
         }
     }
 }

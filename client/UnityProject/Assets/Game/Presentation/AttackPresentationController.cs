@@ -24,6 +24,8 @@ namespace Duelverse.Presentation
         {
             if (presentationDirector == null || attackContext == null || chargeTemplate == null)
                 throw new ArgumentNullException(presentationDirector == null ? nameof(presentationDirector) : "Attack presentation dependencies");
+            // Re-beginning must never stack duplicate Completed handlers on the shared director.
+            if (director != null) director.Completed -= OnDirectorCompleted;
             director = presentationDirector;
             context = attackContext;
             impactTemplate = impact;
@@ -54,7 +56,8 @@ namespace Duelverse.Presentation
                 animator.SetTrigger("Destroy");
             }
             Transition(AttackPresentationState.AbortedDissipate);
-            if (aborted != null) director.Play(aborted, context);
+            var template = aborted ?? abortTemplate;
+            if (template != null) director.Play(template, context);
             else Transition(AttackPresentationState.Completed);
         }
 
@@ -104,7 +107,7 @@ namespace Duelverse.Presentation
 
         private void OnDirectorCompleted()
         {
-            if (State == AttackPresentationState.CommittingImpact)
+            if (State == AttackPresentationState.CommittingImpact || State == AttackPresentationState.AbortedDissipate)
                 Transition(AttackPresentationState.Completed);
         }
     }

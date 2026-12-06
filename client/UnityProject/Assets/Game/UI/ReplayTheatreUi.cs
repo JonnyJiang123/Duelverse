@@ -24,10 +24,13 @@ namespace Duelverse.UI
         private Text status;
         private Func<IDuelEngineAdapter> createAdapter;
         private Action closed;
+        private Action<string> openArena;
+        private string replayDirectory;
         private ReplayPlaybackAdapter playback;
         private DuelReplay replay;
         private Coroutine playingRoutine;
         private int eventCount;
+        private string loadedPath;
 
         public bool Ready { get; private set; }
         public bool IsPlaying => playingRoutine!=null;
@@ -42,11 +45,13 @@ namespace Duelverse.UI
         public DuelReplaySnapshot LastSnapshot => playback?.LastSnapshot;
         public int LoadedStepCount => replay?.Steps.Count??0;
 
-        public void Bind(string replayDirectory,Func<IDuelEngineAdapter> adapterFactory,Action onClosed)
+        public void Bind(string directory,Func<IDuelEngineAdapter> adapterFactory,Action onClosed,Action<string> onOpenArena=null)
         {
-            if(string.IsNullOrWhiteSpace(replayDirectory))throw new ArgumentException("A replay directory is required.",nameof(replayDirectory));
+            if(string.IsNullOrWhiteSpace(directory))throw new ArgumentException("A replay directory is required.",nameof(directory));
+            replayDirectory=directory;
             createAdapter=adapterFactory ?? throw new ArgumentNullException(nameof(adapterFactory));
             closed=onClosed;
+            openArena=onOpenArena;
             BuildUi();
             RefreshReplayList(replayDirectory);
             Ready=true;
@@ -58,6 +63,7 @@ namespace Duelverse.UI
             try
             {
                 replay=DuelReplayCodec.Load(path);
+                loadedPath=path;
                 playback=new ReplayPlaybackAdapter(replay,createAdapter);
                 playback.OnEventsProduced+=events=>{eventCount+=events.Count;UpdateState();};
                 playback.Begin();
@@ -192,14 +198,16 @@ namespace Duelverse.UI
             Button(controls,"切换速度",new Vector2(0,150),new Vector2(280,58),CycleSpeed);
             Button(controls,"自由摄影机",new Vector2(0,75),new Vector2(280,58),()=>ToggleFreeCamera());
             Button(controls,"回到初始状态",new Vector2(0,0),new Vector2(280,58),ReloadCurrent);
-            status=Label(controls,"0.5x / 1x / 2x / 4x",new Vector2(0,-110),17,new Vector2(290,150),TextAnchor.MiddleCenter);
+            Button(controls,"进入 3D 回放",new Vector2(0,-75),new Vector2(280,58),
+                ()=>openArena?.Invoke(loadedPath));
+            status=Label(controls,"0.5x / 1x / 2x / 4x",new Vector2(0,-180),17,new Vector2(290,110),TextAnchor.MiddleCenter);
         }
 
         private void ReloadCurrent()
         {
             if(replay==null)return;
             string id=replay.DuelId;
-            string path=Directory.GetFiles(Duelverse.App.DuelSessionManager.ReplayDirectory,"*.dvr")
+            string path=Directory.GetFiles(replayDirectory,"*.dvr")
                 .FirstOrDefault(file=>{try{return DuelReplayCodec.Load(file).DuelId==id;}catch{return false;}});
             if(path!=null)LoadReplay(path);
         }

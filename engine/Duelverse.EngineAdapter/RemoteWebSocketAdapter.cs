@@ -2,6 +2,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using System.Net.WebSockets;
 using System.Runtime.Serialization.Json;
 using System.Text;
@@ -16,7 +17,7 @@ namespace Duelverse.EngineAdapter
     /// Pure C# client for the authoritative Go gateway. One instance owns one
     /// viewer connection and automatically resumes after transport failures.
     /// </summary>
-    public sealed class RemoteWebSocketAdapter : IDuelEngineAdapter
+    public sealed partial class RemoteWebSocketAdapter : IDuelEngineAdapter
     {
         private readonly object gate = new object();
         private readonly SemaphoreSlim sendGate = new SemaphoreSlim(1, 1);
@@ -38,6 +39,11 @@ namespace Duelverse.EngineAdapter
         private bool disposed;
         private bool resultRaised;
         private bool forcedReconnect;
+        private bool failed;
+        private ulong lastAppliedSequence;
+        private ulong lastPromptSequence;
+        private readonly Queue<IReadOnlyList<DuelEvent>> pendingEventBatches = new Queue<IReadOnlyList<DuelEvent>>();
+        private readonly Queue<DuelPrompt> pendingPrompts = new Queue<DuelPrompt>();
 
         public event Action<IReadOnlyList<DuelEvent>>? OnEventsProduced;
         public event Action<DuelPrompt>? OnPromptRequested;
@@ -51,10 +57,14 @@ namespace Duelverse.EngineAdapter
                 lock (gate) return socket?.State == WebSocketState.Open;
             }
         }
+        public bool HasSnapshot { get { lock (gate) return state != null; } }
+        public bool Failed { get { lock (gate) return failed; } }
+        public string? LastError { get { lock (gate) return lastError; } }
 
         public RemoteWebSocketAdapter(RemoteDuelConnection connection, Action<string>? warning = null)
         {
             this.connection = connection ?? throw new ArgumentNullException(nameof(connection));
+            lastAppliedSequence = connection.LastRoomSequence;
             this.warning = warning;
         }
 
@@ -71,6 +81,12 @@ namespace Duelverse.EngineAdapter
         }
 
         public void InitializeDuel(DuelStartConfig config)
+            => InitializeDuel(config, waitForFirstSnapshot: true);
+
+        /// <summary>Starts the connection. When waitForFirstSnapshot is false the
+        /// caller pumps HasSnapshot/Pump from the Unity main thread instead of
+        /// blocking it for the network handshake.</summary>
+        public void InitializeDuel(DuelStartConfig config, bool waitForFirstSnapshot)
         {
             if (config == null) throw new ArgumentNullException(nameof(config));
             lock (gate)
@@ -80,25 +96,21 @@ namespace Duelverse.EngineAdapter
                 initialized = true;
             }
             _ = Task.Run(RunConnectionLoopAsync);
-            if (!firstSnapshot.Wait(TimeSpan.FromSeconds(20)))
+            if (waitForFirstSnapshot && !firstSnapshot.Wait(TimeSpan.FromSeconds(20)))
                 throw new InvalidOperationException(lastError ?? "Timed out waiting for the remote duel snapshot.");
-            if (lastError != null && state == null)
+            if (waitForFirstSnapshot && lastError != null && state == null)
                 throw new InvalidOperationException(lastError);
         }
 
         public void StepUntilAwaitingOrEnd()
         {
             EnsureReady();
-            ulong waitAfter;
-            lock (gate) waitAfter = submittedAtSequence;
-            if (waitAfter == 0) return;
-            if (!stateChanged.Wait(TimeSpan.FromSeconds(10)))
-                throw new TimeoutException(lastError ?? "Timed out waiting for the remote duel to advance.");
+            // Remote state arrives on the socket reader thread. Advancing is
+            // asynchronous; the Unity main thread pumps Pump() each frame.
             lock (gate)
             {
-                if (lastError != null && result == null) throw new InvalidOperationException(lastError);
+                if (failed && lastError != null) throw new InvalidOperationException(lastError);
                 submittedAtSequence = 0;
-                stateChanged.Reset();
             }
         }
 
@@ -158,153 +170,13 @@ namespace Duelverse.EngineAdapter
             {
                 if (disposed) return;
                 forcedReconnect = true;
+                lastPromptSequence = 0;
                 socket?.Abort();
                 socket?.Dispose();
                 socket = null;
             }
         }
 
-        private async Task RunConnectionLoopAsync()
-        {
-            int failures = 0;
-            while (!lifetime.IsCancellationRequested)
-            {
-                ClientWebSocket? current = null;
-                try
-                {
-                    current = new ClientWebSocket();
-                    current.Options.KeepAliveInterval = TimeSpan.FromSeconds(30);
-                    await current.ConnectAsync(new Uri(connection.Url), lifetime.Token).ConfigureAwait(false);
-                    lock (gate) socket = current;
-                    await SendJoinOrReconnectAsync().ConfigureAwait(false);
-                    failures = 0;
-                    forcedReconnect = false;
-                    await ReceiveLoopAsync(current, lifetime.Token).ConfigureAwait(false);
-                }
-                catch (OperationCanceledException) when (lifetime.IsCancellationRequested)
-                {
-                    return;
-                }
-                catch (Exception exception)
-                {
-                    bool report;
-                    lock (gate)
-                    {
-                        report = !forcedReconnect;
-                        if (string.IsNullOrWhiteSpace(connection.ReconnectToken)) lastError = exception.Message;
-                    }
-                    if (report) warning?.Invoke("Remote duel connection interrupted: " + exception.Message);
-                }
-                finally
-                {
-                    current?.Dispose();
-                    lock (gate)
-                    {
-                        if (ReferenceEquals(socket, current)) socket = null;
-                    }
-                }
-                if (lifetime.IsCancellationRequested) return;
-                failures++;
-                int delay = Math.Min(2000, 250 * (1 << Math.Min(failures, 3)));
-                try { await Task.Delay(delay, lifetime.Token).ConfigureAwait(false); }
-                catch (OperationCanceledException) { return; }
-            }
-        }
-
-        private async Task SendJoinOrReconnectAsync()
-        {
-            ClientCommandWire command;
-            lock (gate)
-            {
-                string? roomId = connection.RoomId;
-                string? reconnectToken = connection.ReconnectToken;
-                bool resume = !string.IsNullOrWhiteSpace(roomId) &&
-                    !string.IsNullOrWhiteSpace(reconnectToken);
-                command = resume
-                    ? new ClientCommandWire
-                    {
-                        CommandId = NewCommandId(),
-                        Type = "reconnect",
-                        RoomId = roomId!,
-                        Sequence = ++commandSequence,
-                        Reconnect = new ReconnectWire
-                        {
-                            PlayerId = connection.PlayerId,
-                            RoomId = roomId!,
-                            ReconnectToken = reconnectToken!,
-                            LastRoomSequence = roomSequence
-                        }
-                    }
-                    : new ClientCommandWire
-                    {
-                        CommandId = NewCommandId(),
-                        Type = "join_room",
-                        Sequence = ++commandSequence,
-                        Join = new JoinRoomWire
-                        {
-                            PlayerId = connection.PlayerId,
-                            DisplayName = connection.DisplayName,
-                            DeckId = connection.DeckId
-                        }
-                    };
-            }
-            await SendAsync(command).ConfigureAwait(false);
-        }
-
-        private async Task SendAsync(ClientCommandWire command)
-        {
-            ClientWebSocket? current;
-            lock (gate) current = socket;
-            if (current == null || current.State != WebSocketState.Open)
-                throw new InvalidOperationException("Remote WebSocket is not connected.");
-            byte[] bytes = Serialize(command);
-            await sendGate.WaitAsync(lifetime.Token).ConfigureAwait(false);
-            try
-            {
-                await current.SendAsync(new ArraySegment<byte>(bytes), WebSocketMessageType.Text, true,
-                    lifetime.Token).ConfigureAwait(false);
-            }
-            finally { sendGate.Release(); }
-        }
-
-        private async Task ReceiveLoopAsync(ClientWebSocket current, CancellationToken token)
-        {
-            while (!token.IsCancellationRequested && current.State == WebSocketState.Open)
-            {
-                string json = await ReceiveTextAsync(current, token).ConfigureAwait(false);
-                var batch = Deserialize<ServerEventBatchWire>(Encoding.UTF8.GetBytes(json));
-                ProcessBatch(batch);
-            }
-        }
-
-        private void ProcessBatch(ServerEventBatchWire batch)
-        {
-            if (batch.SchemaVersion != 1 || batch.Events == null) return;
-            foreach (var item in batch.Events)
-            {
-                if (item.Type == "room_matched" && item.Room != null)
-                {
-                    lock (gate)
-                    {
-                        connection.RoomId = item.Room.RoomId;
-                        connection.ReconnectToken = item.Room.ReconnectToken;
-                        viewerSeat = item.Room.Seat;
-                    }
-                }
-                else if (item.Type == "duel_snapshot" && item.DuelSnapshot != null)
-                {
-                    ApplySnapshot(batch.Sequence, item.DuelSnapshot);
-                }
-                else if ((item.Type == "protocol_error" && item.ProtocolError != null) ||
-                         (item.Type == "duel_worker_failed" && item.DuelWorkerFailed != null))
-                {
-                    string message = item.ProtocolError?.Message ?? item.DuelWorkerFailed?.Message ?? "Remote duel failed.";
-                    lock (gate) lastError = message;
-                    firstSnapshot.Set();
-                    stateChanged.Set();
-                }
-            }
-        }
 
         private void ApplySnapshot(ulong sequence, DuelSnapshotWire snapshot)
         {
@@ -312,6 +184,10 @@ namespace Duelverse.EngineAdapter
             WinEvent? win = null;
             if (snapshot.Ended && snapshot.Winner.HasValue)
                 win = new WinEvent(checked((byte)snapshot.Winner.Value), snapshot.WinReason ?? 0);
+            var visualEvents = (snapshot.VisualEvents ?? Array.Empty<VisualEventWire>())
+                .Select(RemoteDuelWireConversion.ToEvent).Where(value => value != null)
+                .Select(value => value!).ToArray();
+            bool deliverEvents;
             bool promptChanged;
             bool raiseResult;
             lock (gate)
@@ -320,7 +196,10 @@ namespace Duelverse.EngineAdapter
                 viewerSeat = snapshot.ViewerSeat;
                 connection.LastRoomSequence = sequence;
                 if (sequence > roomSequence) roomSequence = sequence;
-                promptChanged = decodedPrompt != null;
+                deliverEvents = sequence > lastAppliedSequence;
+                if (deliverEvents) lastAppliedSequence = sequence;
+                promptChanged = decodedPrompt != null && sequence > lastPromptSequence;
+                if (promptChanged) lastPromptSequence = sequence;
                 prompt = decodedPrompt;
                 if (win != null)
                 {
@@ -329,12 +208,27 @@ namespace Duelverse.EngineAdapter
                     resultRaised = true;
                 }
                 else raiseResult = false;
-                lastError = null;
+                lastError = null; failed = false;
+                if (deliverEvents && visualEvents.Length > 0) pendingEventBatches.Enqueue(visualEvents);
+                if (raiseResult) pendingEventBatches.Enqueue(new DuelEvent[] { win! });
+                if (promptChanged) pendingPrompts.Enqueue(decodedPrompt!);
             }
             firstSnapshot.Set();
             stateChanged.Set();
-            if (promptChanged) OnPromptRequested?.Invoke(decodedPrompt!);
-            if (raiseResult) OnEventsProduced?.Invoke(new[] { win! });
+        }
+
+        /// <summary>Dispatch queued prompts/events on the Unity main thread.</summary>
+        public void Pump()
+        {
+            var batches = new List<IReadOnlyList<DuelEvent>>();
+            var prompts = new List<DuelPrompt>();
+            lock (gate)
+            {
+                while (pendingEventBatches.Count > 0) batches.Add(pendingEventBatches.Dequeue());
+                while (pendingPrompts.Count > 0) prompts.Add(pendingPrompts.Dequeue());
+            }
+            foreach (var batch in batches) OnEventsProduced?.Invoke(batch);
+            foreach (var prompt in prompts) OnPromptRequested?.Invoke(prompt);
         }
 
         private static async Task<string> ReceiveTextAsync(ClientWebSocket socket, CancellationToken token)

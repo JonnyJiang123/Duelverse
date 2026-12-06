@@ -63,14 +63,14 @@ namespace Duelverse.UI
             {
                 AddCards(idle.Reposition, 2, "切换表示"); AddCards(idle.SpecialSummon, 1, "特殊召唤", true);
                 for (int i = 0; i < idle.Effects.Count; i++) if (idle.Effects[i].Card.Location != 2)
-                { int index = i; var card = idle.Effects[i].Card; Add("发动 " + card.Code, () => Submit(DuelResponseDto.Command(5, (ushort)index))); }
+                { int index = i; var card = idle.Effects[i].Card; Add("发动 " + NameOf(card.Code), () => Submit(DuelResponseDto.Command(5, (ushort)index))); }
                 if (idle.ToBattle) Add("进入战斗阶段", () => Submit(DuelResponseDto.Command(6)));
                 if (idle.ToEnd) Add("结束回合", () => Submit(DuelResponseDto.Command(7)));
             }
             else if (current is BattleCommandPrompt battle && battle.Player == viewer)
             {
                 for (int i = 0; i < battle.Effects.Count; i++)
-                { int index = i; var card = battle.Effects[i].Card; Add("发动 " + card.Code, () => Submit(DuelResponseDto.Command(0, (ushort)index))); }
+                { int index = i; var card = battle.Effects[i].Card; Add("发动 " + NameOf(card.Code), () => Submit(DuelResponseDto.Command(0, (ushort)index))); }
                 if (battle.ToMain2) Add("进入主要阶段 2", () => Submit(DuelResponseDto.Command(2)));
                 if (battle.ToEnd) Add("结束回合", () => Submit(DuelResponseDto.Command(3)));
             }
@@ -102,7 +102,7 @@ namespace Duelverse.UI
             for (int i = 0; i < cards.Count; i++)
             {
                 int index = i; var card = cards[i]; if (excludeHand && card.Location == 2) continue;
-                Add(action + " " + card.Code, () => Submit(DuelResponseDto.Command(operation, (ushort)index)));
+                Add(action + " " + NameOf(card.Code), () => Submit(DuelResponseDto.Command(operation, (ushort)index)));
             }
         }
         private void AddYesNo() { Add("是", () => Submit(DuelResponseDto.Integer(1))); Add("否", () => Submit(DuelResponseDto.Integer(0))); }
@@ -110,8 +110,9 @@ namespace Duelverse.UI
         private string SafeName(uint code, LocInfoDto location)
         {
             var visible = adapter.QueryAuthoritativeSnapshot(viewer).Cards.FirstOrDefault(c => c.Controller == location.Controller && c.Location == location.Location && c.Sequence == location.Sequence);
-            return visible != null ? (visible.CardCode == 0 ? "未知卡" : code.ToString()) : (location.Controller == viewer ? code.ToString() : "未知卡");
+            return visible != null ? (visible.CardCode == 0 ? "未知卡" : NameOf(code)) : (location.Controller == viewer ? NameOf(code) : "未知卡");
         }
+        private string NameOf(uint code) => catalog.TryGetValue(code,out var card) ? card.Name : "卡片 "+code;
         private bool ValidSum(SumSelectionPrompt prompt)
         {
             if (prompt.Mode == 0 && (sumSelected.Count < prompt.Min || sumSelected.Count > prompt.Max)) return false;

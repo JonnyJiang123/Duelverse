@@ -27,7 +27,7 @@ public sealed class ByocCheckRunner : MonoBehaviour
         DontDestroyOnLoad(gameObject);
         string root=Path.GetFullPath(Path.Combine(Application.dataPath,"../../.."));
         string source=Path.Combine(root,"engine/Duelverse.Tests/Fixtures/byoc_pack");
-        string userPack=Path.Combine(root,"content/user_packs/t44_byoc");
+        string userPack=Path.Combine(DuelSessionManager.UserPacksRoot,"t44_byoc");
         if(Directory.Exists(userPack))Directory.Delete(userPack,true);
         CopyDirectory(source,userPack);
 
@@ -41,6 +41,7 @@ public sealed class ByocCheckRunner : MonoBehaviour
         Require(resolver.Resolve(new PresentationEvent(PresentationEventKind.Summon,90000001,default),16)?.id=="summon_byoc",
             "higher-priority user presentation did not override the built-in binding");
 
+        manager.SelectDeck("astral_dragon");
         manager.OpenDeckBuilder();
         yield return null;
         var builder=UnityEngine.Object.FindFirstObjectByType<DeckBuilderUi>();
@@ -48,7 +49,8 @@ public sealed class ByocCheckRunner : MonoBehaviour
         builder.SetFilters("BYOC",16,1,0);
         Require(builder.FilteredCardCount==1,"25th card cannot be found through builder filters");
         builder.SetFilters("",0,0,0);
-        Require(builder.TryAdd(90000025,DeckSection.Main,out _),"first BYOC card add failed");
+        bool firstAdd=builder.TryAdd(90000025,DeckSection.Main,out string firstMessage);
+        Require(firstAdd,"first BYOC card add failed: "+firstMessage);
         Require(builder.TryAdd(90000025,DeckSection.Main,out _),"second BYOC card add failed");
         Require(builder.TryAdd(90000025,DeckSection.Main,out _),"third BYOC card add failed");
         var builtIn=new CardPackLoader().Scan(Path.Combine(root,"content/packs")).Single();
@@ -62,7 +64,7 @@ public sealed class ByocCheckRunner : MonoBehaviour
         Require(builder.MainCount==20,"builder fixture did not reach 20 main cards");
         Require(builder.Save(out string saveMessage),saveMessage);
         string deckId=builder.DeckId;
-        string ydk=Path.Combine(root,"content/packs/astral_genesis/decks",deckId+".ydk");
+        string ydk=Path.Combine(DuelSessionManager.UserDecksRoot,deckId+".ydk");
         UnityEngine.Object.Destroy(builder.gameObject);
         manager.RefreshDeckChoices(deckId);
         Require(manager.AvailableDeckIds.Contains(deckId),"saved BYOC deck is absent from lobby choices");
@@ -80,7 +82,7 @@ public sealed class ByocCheckRunner : MonoBehaviour
         manager.ReturnToLobby();
         deadline=Time.realtimeSinceStartup+10;
         while(SceneManager.GetActiveScene().name!="Lobby" && Time.realtimeSinceStartup<deadline)yield return null;
-        using(var repository=new DeckRepository(Path.Combine(root,"content/packs/astral_genesis/duelverse.db")))repository.DeleteDeck(deckId);
+        using(var repository=new DeckRepository(DuelSessionManager.UserDatabasePath))repository.DeleteDeck(deckId);
         if(File.Exists(ydk))File.Delete(ydk);
         Directory.Delete(userPack,true);
         manager.ReloadContentPacks();

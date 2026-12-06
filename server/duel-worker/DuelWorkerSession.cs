@@ -26,6 +26,8 @@ public sealed class DuelWorkerSession : IDisposable
     private WinEvent? lastWin;
     private ulong sequence;
     private IReadOnlyList<WorkerPlayer> players = Array.Empty<WorkerPlayer>();
+    private readonly List<DuelEvent> lastEvents = new();
+    private int lastResponderSeat;
 
     public DuelWorkerSession(string contentRoot, string sharedScripts, Action<string> diagnostic, bool testMode = false)
     {
@@ -44,7 +46,7 @@ public sealed class DuelWorkerSession : IDisposable
         ValidateStart(start);
         DisposeAdapter();
 
-        var decks = start.DeckIds.Select(FindDeck).ToArray();
+        var decks = ResolveDecks(start);
         ended = false;
         lastWin = null;
         prompt = null;
@@ -67,6 +69,7 @@ public sealed class DuelWorkerSession : IDisposable
             start.Flags == 0 ? OcgNative.DUEL_MODE_MR5 : start.Flags));
 
         if (start.TestSetCard != null) InjectTestCard(start.TestSetCard);
+        lastEvents.Clear();
         adapter.StepUntilAwaitingOrEnd();
         return EmitSnapshots(command.RoomId, start.Players);
     }
@@ -83,14 +86,17 @@ public sealed class DuelWorkerSession : IDisposable
         if (command.Response.PromptSequence != sequence)
             throw new InvalidDataException($"Prompt sequence is {sequence}.");
 
+        lastResponderSeat = promptPlayer;
         adapter.SubmitResponse(ToDuelResponse(command.Response.Response));
         prompt = null;
+        lastEvents.Clear();
         adapter.StepUntilAwaitingOrEnd();
         return EmitSnapshots(command.RoomId, players);
     }
 
     private void OnEvents(IReadOnlyList<DuelEvent> events)
     {
+        lastEvents.AddRange(events);
         lastWin = events.OfType<WinEvent>().LastOrDefault() ?? lastWin;
         if (lastWin != null) ended = true;
     }
@@ -135,7 +141,8 @@ public sealed class DuelWorkerSession : IDisposable
                             Prompt = promptPlayer == player.Seat ? messagePrompt : null,
                             Winner = ended ? lastWin?.Player : null,
                             WinReason = ended ? lastWin?.Reason : null,
-                            Ended = ended
+                            Ended = ended,
+                            VisualEvents = BuildVisualEvents(player.Seat)
                         }
                     }
                 }
@@ -154,6 +161,88 @@ public sealed class DuelWorkerSession : IDisposable
         }
         throw new InvalidDataException($"Unknown deck ID: {deckID}");
     }
+
+    private (uint[] Main,uint[] Extra)[] ResolveDecks(StartDuelCommand start)
+    {
+        if (start.Decks == null || start.Decks.Length != 2 || start.Decks.Any(deck => deck == null))
+            return start.DeckIds.Select(FindDeck).Select(deck => (deck.Main.ToArray(), deck.Extra.ToArray())).ToArray();
+        return start.Decks.Select(ValidateDeck).ToArray();
+    }
+
+    private (uint[] Main,uint[] Extra) ValidateDeck(WorkerDeck deck)
+    {
+        if (deck == null || deck.Main.Length < 5 || deck.Main.Length > 60)
+            throw new InvalidDataException("A custom main deck must contain between 5 and 60 cards.");
+        if (deck.Extra.Length > 15) throw new InvalidDataException("A custom extra deck cannot exceed 15 cards.");
+        foreach (uint code in deck.Main.Concat(deck.Extra))
+            if (!repository.TryGetCardData(code, out _)) throw new InvalidDataException($"Custom deck references unknown card {code}.");
+        return (deck.Main.ToArray(), deck.Extra.ToArray());
+    }
+
+    private List<VisualEvent> BuildVisualEvents(int viewer)
+    {
+        var visible = new HashSet<(byte,uint,uint)>();
+        if (adapter != null)
+            foreach (var card in adapter.QueryAuthoritativeSnapshot(viewer).Cards)
+                if (card.CardCode != 0) visible.Add((card.Controller, card.Location, card.Sequence));
+        var result = new List<VisualEvent>();
+        foreach (var item in lastEvents)
+        {
+            switch (item)
+            {
+                case DrawEvent draw:
+                    foreach (var card in draw.Cards)
+                        result.Add(new VisualEvent { Type = "draw", Player = draw.Player,
+                            Code = draw.Player == viewer ? card.Code : 0 });
+                    break;
+                case MoveEvent move:
+                    bool currentVisible = move.Current.Controller == viewer || IsPublicLocation(move.Current.Location);
+                    result.Add(new VisualEvent { Type = "move", Code = currentVisible ? move.Code : 0,
+                        Previous = VisualLocation.From(move.Previous), Current = VisualLocation.From(move.Current),
+                        Reason = move.Reason });
+                    break;
+                case PositionChangeEvent position:
+                    result.Add(new VisualEvent { Type = "position",
+                        Code = visible.Contains((position.Controller, position.Location, position.Sequence)) ? position.Code : 0,
+                        Location = new VisualLocation { Controller = position.Controller, Location = position.Location, Sequence = position.Sequence },
+                        PreviousPosition = position.Previous, CurrentPosition = position.Current });
+                    break;
+                case CardLocationEvent location:
+                    result.Add(new VisualEvent { Type = "card_location", MessageType = location.MessageType,
+                        Code = location.Location.Controller == viewer || IsPublicLocation(location.Location.Location) ? location.Code : 0,
+                        Location = VisualLocation.From(location.Location) });
+                    break;
+                case ShuffleDeckEvent shuffle:
+                    result.Add(new VisualEvent { Type = "shuffle_deck", Player = shuffle.Player });
+                    break;
+                case ShuffleCardsEvent shuffleCards:
+                    result.Add(new VisualEvent { Type = "shuffle_cards", MessageType = shuffleCards.MessageType, Player = shuffleCards.Player });
+                    break;
+                case AttackEvent attack:
+                    result.Add(new VisualEvent { Type = "attack", Location = VisualLocation.From(attack.Attacker),
+                        Current = VisualLocation.From(attack.Target) });
+                    break;
+                case ChainingEvent chain:
+                    result.Add(new VisualEvent { Type = "chain", Code = chain.Code, Location = VisualLocation.From(chain.Location),
+                        TriggerController = chain.TriggerController, TriggerLocation = chain.TriggerLocation,
+                        TriggerSequence = chain.TriggerSequence, Description = chain.Description, ChainCount = chain.ChainCount });
+                    break;
+                case EmptyEvent empty:
+                    result.Add(new VisualEvent { Type = "empty", MessageType = empty.MessageType });
+                    break;
+                case DamageEvent damage:
+                    result.Add(new VisualEvent { Type = "damage", Player = damage.Player, Amount = damage.Amount });
+                    break;
+                case WinEvent win:
+                    result.Add(new VisualEvent { Type = "win", Player = win.Player, Amount = win.Reason });
+                    break;
+            }
+        }
+        return result;
+    }
+
+    private static bool IsPublicLocation(uint location)
+        => location == 4 || location == 8 || location == 16 || location == 32 || location == 64;
 
     private void InjectTestCard(TestSetCard card)
     {
@@ -191,7 +280,7 @@ public sealed class DuelWorkerSession : IDisposable
             throw new InvalidDataException("Exactly four nonzero seeds are required.");
     }
 
-    private static int PromptPlayer(DuelPrompt value) => value switch
+    private int PromptPlayer(DuelPrompt value) => value switch
     {
         IdleCommandPrompt item => item.Player,
         BattleCommandPrompt item => item.Player,
@@ -205,7 +294,7 @@ public sealed class DuelWorkerSession : IDisposable
         TributePrompt item => item.Player,
         SelectUnselectPrompt item => item.Player,
         SumSelectionPrompt item => item.Player,
-        RetryPrompt => 0,
+        RetryPrompt => lastResponderSeat,
         _ => throw new InvalidOperationException($"Unsupported prompt {value.GetType().Name}.")
     };
 

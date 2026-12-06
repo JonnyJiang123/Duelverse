@@ -28,7 +28,7 @@
 | [docs/04-micro-implementation-engine.md](docs/04-micro-implementation-engine.md) | **微观实现（上）：规则引擎、协议与数据层**：M1 Pro 环境搭建、`libocgcore.dylib` arm64 编译脚本、C# P/Invoke 生产级桥接代码、v11.0 二进制解包、SQLite DDL 与 Lua 卡脚本示例 | Phase 0 ~ Phase 1 编码核心参考书 | 45 分钟 |
 | [docs/05-micro-implementation-3d-presentation.md](docs/05-micro-implementation-3d-presentation.md) | **微观实现（下）：3D 场景、演出引擎、资产管线与联机**：决斗盘空间坐标、URP Metal 配置、`PresentationDirector` 攻宣中断状态机、Blender CLI 自动质检脚本、AI 对战与 Go 联机 | Phase 2 ~ Phase 5 编码与做 3D 资产核心参考书 | 45 分钟 |
 | [docs/06-qa-and-acceptance.md](docs/06-qa-and-acceptance.md) | **质量保障与验收标准**：四层测试金字塔、M1 Pro 量化性能红线（60FPS / <3GB 内存）、Phase 0~5 逐阶段 Gate 准出清单、开源合规审查表 | 每个阶段收尾与验收时逐条打勾 | 20 分钟 |
-| [docs/07-implementation-todolist.md](docs/07-implementation-todolist.md) | **从 0 到 1 保姆级 TodoList**：涵盖 Phase 0 ~ Phase 5 共 90 条精细可执行任务（含前置条件、完成标志、小白避坑与 AI Prompt 模板） | **日常施工总台账**，每做完一条勾一条 | 按天执行 |
+| [docs/07-implementation-todolist.md](docs/07-implementation-todolist.md) | **从 0 到 1 保姆级 TodoList**：涵盖 Phase 0 ~ Phase 5 共 42 条精细可执行任务（含前置条件、完成标志、小白避坑与 AI Prompt 模板） | **日常施工总台账**，每做完一条勾一条 | 按天执行 |
 
 ---
 
@@ -139,7 +139,7 @@ tools/build_ocgcore_windows.sh
 tools/build_windbot_windows.sh
 tools/build_duel_worker_windows.sh
 export DUELVERSE_PLAYER_TARGET=windows-x64
-export DUELVERSE_PLAYER_OUTPUT="$PWD/client/UnityProject/Builds/windows-x64/Duelverse.exe"
+export DUELVERSE_PLAYER_OUTPUT="$PWD/client/UnityProject/Builds/release-windows-x64/Duelverse.exe"
 ~/.unity/bin/unity build client/UnityProject \
   --target StandaloneWindows64 \
   --execute-method DuelversePlayerBuilder.Build \
@@ -154,9 +154,9 @@ Player Builder 使用非 Development 模式。macOS 包会运行 `lipo -thin arm
 ```sh
 lipo -archs "client/UnityProject/Builds/release-macos-arm64/Duelverse.app/Contents/MacOS/Duelverse"
 codesign --verify --deep --strict client/UnityProject/Builds/release-macos-arm64/Duelverse.app
-file client/UnityProject/Builds/windows-x64/Duelverse.exe
-file client/UnityProject/Builds/windows-x64/ocgcore.dll
-file client/UnityProject/Builds/windows-x64/sqlite3.dll
+file client/UnityProject/Builds/release-windows-x64/Duelverse.exe
+file client/UnityProject/Builds/release-windows-x64/ocgcore.dll
+file client/UnityProject/Builds/release-windows-x64/sqlite3.dll
 ```
 
 在线服务在单独终端启动：

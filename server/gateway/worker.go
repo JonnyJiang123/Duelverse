@@ -2,7 +2,7 @@ package gateway
 
 import (
 	"bufio"
-	"crypto/sha256"
+	"crypto/rand"
 	"encoding/binary"
 	"encoding/json"
 	"errors"
@@ -62,9 +62,15 @@ type workerStartCommand struct {
 type workerStartDuel struct {
 	Players     []workerStartPlayer `json:"players"`
 	DeckIDs     []string            `json:"deckIds"`
+	Decks       []*workerDeck       `json:"decks,omitempty"`
 	Seeds       []uint64            `json:"seeds"`
 	Flags       uint64              `json:"flags"`
 	TestSetCard *WorkerTestSetCard  `json:"testSetCard,omitempty"`
+}
+
+type workerDeck struct {
+	Main  []uint32 `json:"main"`
+	Extra []uint32 `json:"extra"`
 }
 
 type workerStartPlayer struct {
@@ -149,6 +155,10 @@ func (s *workerSupervisor) startRoom(roomID string, players []proto.RoomPlayer) 
 	if ordered[0].Seat > ordered[1].Seat {
 		ordered[0], ordered[1] = ordered[1], ordered[0]
 	}
+	var customDecks []*workerDeck
+	if ordered[0].Deck != nil && ordered[1].Deck != nil {
+		customDecks = []*workerDeck{toWorkerDeck(ordered[0].Deck), toWorkerDeck(ordered[1].Deck)}
+	}
 	start := workerStartCommand{
 		SchemaVersion: proto.SchemaVersion,
 		CommandID:     "worker-start-" + roomID,
@@ -160,7 +170,8 @@ func (s *workerSupervisor) startRoom(roomID string, players []proto.RoomPlayer) 
 				{PlayerID: ordered[1].PlayerID, Seat: ordered[1].Seat},
 			},
 			DeckIDs: []string{ordered[0].DeckID, ordered[1].DeckID},
-			Seeds:   deterministicSeeds(roomID),
+			Decks:   customDecks,
+			Seeds:   s.seedsForRoom(roomID),
 		},
 	}
 	if s.options.TestMode {
@@ -171,6 +182,13 @@ func (s *workerSupervisor) startRoom(roomID string, players []proto.RoomPlayer) 
 		return err
 	}
 	return nil
+}
+
+func toWorkerDeck(deck *proto.DeckPayload) *workerDeck {
+	if deck == nil {
+		return nil
+	}
+	return &workerDeck{Main: deck.Main, Extra: deck.Extra}
 }
 
 func (s *workerSupervisor) submit(
@@ -250,9 +268,14 @@ func (s *workerSupervisor) stopProcess(process *workerProcess) {
 	go func() {
 		timer := time.NewTimer(3 * time.Second)
 		defer timer.Stop()
-		<-timer.C
-		if process.command.Process != nil {
-			_ = process.command.Process.Kill()
+		select {
+		case <-process.done:
+			// Normal shutdown already reaped the process; do not wait or signal.
+			return
+		case <-timer.C:
+			if process.command.Process != nil {
+				_ = process.command.Process.Kill()
+			}
 		}
 	}()
 }
@@ -302,20 +325,62 @@ func (p *workerProcess) send(value any) error {
 	return nil
 }
 
-func deterministicSeeds(roomID string) []uint64 {
-	sum := sha256.Sum256([]byte(roomID))
+// seedsForRoom uses cryptographically secure, independent seeds for real
+// matches. Test mode keeps deterministic seeds so regressions stay repeatable.
+func (s *workerSupervisor) seedsForRoom(roomID string) []uint64 {
+	if s.options.TestMode {
+		return deterministicSeeds(roomID)
+	}
+	seeds, err := secureSeeds()
+	if err != nil {
+		// crypto/rand failing is fatal for fair shuffling; surface it.
+		panic("crypto/rand unavailable: " + err.Error())
+	}
+	return seeds
+}
+
+func secureSeeds() ([]uint64, error) {
+	raw := make([]byte, 32)
+	if _, err := rand.Read(raw); err != nil {
+		return nil, err
+	}
 	seeds := []uint64{
-		binary.BigEndian.Uint64(sum[0:8]),
-		binary.BigEndian.Uint64(sum[8:16]),
-		binary.BigEndian.Uint64(sum[16:24]),
-		binary.BigEndian.Uint64(sum[24:32]),
+		binary.BigEndian.Uint64(raw[0:8]),
+		binary.BigEndian.Uint64(raw[8:16]),
+		binary.BigEndian.Uint64(raw[16:24]),
+		binary.BigEndian.Uint64(raw[24:32]),
 	}
 	for index := range seeds {
 		if seeds[index] == 0 {
 			seeds[index] = uint64(index + 1)
 		}
 	}
+	return seeds, nil
+}
+
+// deterministicSeeds is used only when WorkerOptions.TestMode is enabled.
+func deterministicSeeds(roomID string) []uint64 {
+	seeds := make([]uint64, 4)
+	for index := range seeds {
+		seeds[index] = fnv64a(fmt.Sprintf("%s\x00%d", roomID, index))
+		if seeds[index] == 0 {
+			seeds[index] = uint64(index + 1)
+		}
+	}
 	return seeds
+}
+
+func fnv64a(value string) uint64 {
+	const (
+		offset = 14695981039346656037
+		prime  = 1099511628211
+	)
+	hash := uint64(offset)
+	for index := 0; index < len(value); index++ {
+		hash ^= uint64(value[index])
+		hash *= prime
+	}
+	return hash
 }
 
 func logWorkerStart(roomID string, process *exec.Cmd) {

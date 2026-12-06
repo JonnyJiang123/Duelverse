@@ -48,6 +48,19 @@ public static class DuelArenaPlayModeCheck
     {
         BeginCommandLineCheck("-remoteWebSocketCheck");
     }
+    public static void BeginVisualBoardAllocation()
+    {
+        BeginCommandLineCheck("-visualBoardAllocationCheck");
+    }
+    public static void BeginVisualBoard()
+    {
+        errors=0;
+        SessionState.EraseBool("DuelArenaCheckStarted");
+        SessionState.EraseBool("DuelArenaPlayModeCheckStarted");
+        Application.logMessageReceived -= Capture; Application.logMessageReceived += Capture;
+        EditorApplication.playModeStateChanged -= Changed; EditorApplication.playModeStateChanged += Changed;
+        ScheduleStart();
+    }
     private static void BeginCommandLineCheck(string flag)
     {
         Require(Environment.GetCommandLineArgs().Contains(flag), "Missing "+flag+".");
@@ -109,8 +122,9 @@ public static class DuelArenaPlayModeCheck
         bool byocCheck = Environment.GetCommandLineArgs().Contains("-byocCheck");
         bool windBotCheck = Environment.GetCommandLineArgs().Contains("-windBotCheck");
         bool remoteWebSocketCheck = Environment.GetCommandLineArgs().Contains("-remoteWebSocketCheck");
+        bool visualBoardAllocationCheck = Environment.GetCommandLineArgs().Contains("-visualBoardAllocationCheck");
         Debug.Log("DUEL_ARENA_ENTERED_PLAYMODE lobby=" + lobbyCheck);
-        try { if (lobbyCheck) LobbyLoopPlayModeCheck.Start(); else if (!deckBuilderCheck && !monsterGalleryCheck && !replayTheatreCheck && !byocCheck && !windBotCheck && !remoteWebSocketCheck) Validate(); }
+        try { if (lobbyCheck) LobbyLoopPlayModeCheck.Start(); else if (!deckBuilderCheck && !monsterGalleryCheck && !replayTheatreCheck && !byocCheck && !windBotCheck && !remoteWebSocketCheck && !visualBoardAllocationCheck) Validate(); }
         catch (Exception ex) { Debug.LogException(ex); }
         if (deckBuilderCheck)
         {
@@ -135,6 +149,11 @@ public static class DuelArenaPlayModeCheck
         if (windBotCheck)
         {
             try { WindBotPlayModeCheck.Start(); }
+            catch (Exception ex) { Debug.LogException(ex); }
+        }
+        if (visualBoardAllocationCheck)
+        {
+            try { VisualBoardAllocationCheck.Start(); }
             catch (Exception ex) { Debug.LogException(ex); }
         }
         if (remoteWebSocketCheck)

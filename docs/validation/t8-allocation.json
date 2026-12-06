@@ -1,0 +1,15 @@
+{
+    "iterations": 300,
+    "cardCount": 20,
+    "currentAllocatedBytes": 16728064,
+    "currentNativeBytes": 410392996,
+    "currentBytesPerIteration": 55760,
+    "currentMilliseconds": 717.1373,
+    "legacyTextureBytes": 7864320,
+    "currentTextureBytes": 327680,
+    "allocationReductionPercent": 95.83333333333333,
+    "legacyKeyMilliseconds": 95.2184,
+    "structKeyMilliseconds": 4.6894,
+    "keyPathSpeedupPercent": 95.07511153306503,
+    "passed": true
+}

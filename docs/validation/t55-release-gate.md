@@ -74,11 +74,11 @@ SQLite、Python 3.12、.NET 8 SDK、Go 与 Unity CLI 均可用，磁盘剩余 26
 
 ```sh
 DUELVERSE_PLAYER_TARGET=windows-x64 \
-DUELVERSE_PLAYER_OUTPUT="$PWD/client/UnityProject/Builds/windows-x64/Duelverse.exe" \
+DUELVERSE_PLAYER_OUTPUT="$PWD/client/UnityProject/Builds/release-windows-x64/Duelverse.exe" \
 ~/.unity/bin/unity build client/UnityProject \
   --target StandaloneWindows64 \
   --execute-method DuelversePlayerBuilder.Build \
-  --output "$PWD/client/UnityProject/Builds/windows-x64/Duelverse.exe" \
+  --output "$PWD/client/UnityProject/Builds/release-windows-x64/Duelverse.exe" \
   --no-provenance \
   --timeout 1800
 ```

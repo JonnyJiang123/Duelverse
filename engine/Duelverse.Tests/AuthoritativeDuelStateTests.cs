@@ -10,6 +10,15 @@ using NUnit.Framework;
 namespace Duelverse.Tests;
 public class AuthoritativeDuelStateTests
 {
+    [Test] public void SnapshotQueryRequestsThePublicFlag()
+    {
+        Assert.That(NativeStateQuery.QueryFlags & NativeStateQuery.IsPublicFlag,
+            Is.EqualTo(NativeStateQuery.IsPublicFlag),
+            "NativeStateQuery must request QUERY_IS_PUBLIC so public hand cards are visible.");
+        Assert.That(NativeStateQuery.QueryFlags & 0x303u, Is.EqualTo(0x303u));
+        Assert.That(NativeStateQuery.QueryFlags & 0x40000u, Is.EqualTo(0x40000u));
+    }
+
     [Test] public void FiltersBothViewsAndPreservesPublicInformation()
     {
         var cards=new[]{

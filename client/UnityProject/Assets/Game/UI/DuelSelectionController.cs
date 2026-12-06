@@ -30,6 +30,7 @@ namespace Duelverse.UI
         private uint minimum, maximum;
         private bool tribute;
         private Material highlight;
+        private readonly Dictionary<uint,SqliteCard> catalog = new Dictionary<uint,SqliteCard>();
         private RectTransform canvas, panel;
         private Font font;
         private Button confirm;
@@ -38,6 +39,13 @@ namespace Duelverse.UI
         public bool CanConfirm => confirm != null && confirm.interactable;
 
         public void Configure(BoardLayoutConfig board) { layout = board; }
+        public void SetCardCatalog(IEnumerable<SqliteCard> cards)
+        {
+            catalog.Clear();
+            if(cards!=null) foreach(var card in cards)
+                if(card.Id>=0 && card.Id<=uint.MaxValue) catalog[checked((uint)card.Id)]=card;
+        }
+        private string NameOf(uint code) => catalog.TryGetValue(code,out var card) ? card.Name : "卡片 "+code;
         public void Bind(IDuelEngineAdapter source, int viewerTeam)
         {
             if (source == null) throw new ArgumentNullException(nameof(source));
@@ -143,7 +151,7 @@ namespace Duelverse.UI
                 int index = i; var option = options[i];
                 var visible = snapshot.Cards.FirstOrDefault(c => c.Controller == option.Location.Controller && c.Location == option.Location.Location && c.Sequence == option.Location.Sequence);
                 bool canSee = visible != null ? visible.CardCode != 0 : option.Location.Controller == viewer && option.Location.Location != 0x20;
-                string identity = canSee && option.Code != 0 ? option.Code.ToString() : "未知卡";
+                string identity = canSee && option.Code != 0 ? NameOf(option.Code) : "未知卡";
                 var pos = new Vector2((i % 6 - 2.5f) * 125, panel.sizeDelta.y / 2 - 75 - (i / 6) * 72);
                 var button = MakeButton(panel, identity + (isTribute ? " ×" + option.Value : ""), pos, new Vector2(118, 58), null);
                 button.onClick.AddListener(() => { ToggleCard((uint)index); button.image.color = selectedCards.Contains((uint)index) ? new Color(.15f, .8f, .75f) : new Color(.16f, .28f, .38f); });

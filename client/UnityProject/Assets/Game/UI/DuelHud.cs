@@ -31,7 +31,7 @@ namespace Duelverse.UI
         private Font font;
         private Sprite white;
         private Text turn, details;
-        private RectTransform canvas, detailPanel;
+        private RectTransform canvas, detailPanel, areaPanel;
         public string DetailText => details == null ? "" : details.text;
         public string TurnText => turn == null ? "" : turn.text;
         public float DisplayedLife(int player) => displayed[player];
@@ -86,8 +86,8 @@ namespace Duelverse.UI
                 life[p] = snapshot.LifePoints[p];
                 if (!initialized) displayed[p] = life[p];
                 var panel = (RectTransform)lpText[p].transform.parent;
-                panel.anchorMin = panel.anchorMax = new Vector2(.5f, p == viewer ? 0 : 1);
-                panel.anchoredPosition = new Vector2(0, p == viewer ? 175 : -45);
+                panel.anchorMin = panel.anchorMax = p == viewer ? new Vector2(0,0) : new Vector2(0,1);
+                panel.anchoredPosition = p == viewer ? new Vector2(235,90) : new Vector2(235,-60);
             }
             initialized = true; turn.text = "回合 " + snapshot.TurnNumber + " · " + (snapshot.TurnPlayer == viewer ? "己方" : "对手");
             ActivePhase = PhaseIndex(snapshot.Phase);
@@ -110,6 +110,32 @@ namespace Duelverse.UI
         public void ClearHover()
         {
             hoveredPlayer = -1; if (detailPanel != null) detailPanel.gameObject.SetActive(false);
+        }
+        public string NameOf(uint code) => code == 0 ? "未知里侧卡" : catalog.TryGetValue(code, out var card) ? card.Name : "卡片 " + code;
+        public void ShowArea(int player,uint location)
+        {
+            if(snapshot==null || player<0 || player>1) return;
+            EnsureUi();
+            if(areaPanel!=null){Destroy(areaPanel.gameObject);areaPanel=null;}
+            var cards=snapshot.Cards.Where(card=>card.Controller==player && card.Location==location)
+                .OrderBy(card=>card.Sequence).ToList();
+            areaPanel=Panel("Area Browser",canvas,new Vector2(560,640),new Color(.025f,.06f,.1f,.97f));
+            areaPanel.anchorMin=areaPanel.anchorMax=new Vector2(1,.5f);
+            areaPanel.anchoredPosition=new Vector2(-310,0);
+            string title=location==0x10?"墓地":location==0x20?"除外区":"区域";
+            Label(areaPanel,"玩家 "+(player==viewer?"己方":"对手")+" · "+title+"（"+cards.Count+" 张）",
+                new Vector2(0,285),new Vector2(510,50),21);
+            for(int index=0;index<Mathf.Min(12,cards.Count);index++)
+            {
+                var card=cards[index];
+                string name=card.CardCode==0?"未知里侧卡":NameOf(card.CardCode);
+                Label(areaPanel,name,new Vector2(-10,235-index*44),new Vector2(490,38),18);
+            }
+            if(cards.Count==0) Label(areaPanel,"该区域目前没有卡片",Vector2.zero,new Vector2(500,50),18);
+            var close=Panel("Close Area",areaPanel,new Vector2(180,46),new Color(.12f,.4f,.5f,.98f));
+            close.anchoredPosition=new Vector2(0,-280);
+            close.gameObject.AddComponent<Button>().onClick.AddListener(()=>{if(areaPanel!=null){Destroy(areaPanel.gameObject);areaPanel=null;}});
+            Label(close,"关闭",Vector2.zero,new Vector2(170,40),18);
         }
         private void RefreshDetails()
         {
@@ -157,8 +183,8 @@ namespace Duelverse.UI
             for (int p = 0; p < 2; p++)
             {
                 var panel = Panel("Life " + p, canvas, new Vector2(400, 60), new Color(.04f, .07f, .12f, .9f));
-                panel.anchorMin = panel.anchorMax = new Vector2(.5f, p == viewer ? 0 : 1);
-                panel.anchoredPosition = new Vector2(0, p == viewer ? 175 : -45);
+                panel.anchorMin = panel.anchorMax = p == viewer ? new Vector2(0,0) : new Vector2(0,1);
+                panel.anchoredPosition = p == viewer ? new Vector2(235,90) : new Vector2(235,-60);
                 var bar = Panel("Bar", panel, new Vector2(385, 42), new Color(.1f, .58f, .75f, 1));
                 var image = bar.GetComponent<Image>(); image.sprite = white; image.type = Image.Type.Filled; image.fillMethod = Image.FillMethod.Horizontal; image.raycastTarget = false; lpFill[p] = image;
                 lpText[p] = Label(panel, "", Vector2.zero, new Vector2(380, 46), 22);

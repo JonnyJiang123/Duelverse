@@ -27,6 +27,7 @@ check 'Git' git --version
 check 'Git LFS' git lfs version
 check 'SQLite' sqlite3 --version
 check 'Python 3.12' python3.12 --version
+check 'Blender CLI (asset pipeline)' bash -c 'command -v blender || ls /Applications/Blender.app/Contents/MacOS/Blender'
 check '.NET 8 SDK' bash -c 'dotnet --list-sdks | grep -Eq "^8\\.0\\."'
 check 'Go' go version
 check 'Unity CLI' bash -c '"$HOME/.unity/bin/unity" --version'

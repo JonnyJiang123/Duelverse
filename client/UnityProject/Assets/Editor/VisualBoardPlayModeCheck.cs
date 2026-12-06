@@ -28,7 +28,9 @@ public static class VisualBoardPlayModeCheck
         Require(board.Snapshot.Cards.Single(c => c.Controller == 1 && c.Location == 8).CardCode == 0, "Opponent set card leaked");
         Require(board.Snapshot.Cards.Single(c => c.Controller == 1 && c.Location == 2).CardCode == 0, "Opponent hand leaked");
         Require(!board.FaceVisible(1, 8, 1) && !board.FaceVisible(1, 2, 0), "Hidden card face visible");
-        Require(Mathf.Abs(Mathf.DeltaAngle(board.YawOf(0, 4, 2), 90)) < .001f, "Defense rotation mismatch");
+        // AUD-P0-04: fielded 3D monsters stand upright and face the opponent; the
+        // defense posture is expressed by the shield instead of a 90 degree plank.
+        Require(Mathf.Abs(Mathf.DeltaAngle(board.YawOf(0, 4, 2), 0)) < .001f, "3D defense monster facing mismatch");
         Require(Vector3.Distance(board.TargetOf(0, 4, 2), layout.GetSlot(BoardZone.Monster, 0, 2).position + Vector3.up * .08f) < .001f, "Monster target mismatch");
         Require(Mathf.Abs(board.DeckHeight(0) - .45f) < .001f, "Deck height mismatch");
         var deck = GameObject.Find("Deck 0").GetComponent<Renderer>();

@@ -50,6 +50,12 @@ type JoinRoomRequest struct {
 	PlayerID    string `json:"playerId"`
 	DisplayName string `json:"displayName"`
 	DeckID      string `json:"deckId"`
+	Deck        *DeckPayload `json:"deck,omitempty"`
+}
+
+type DeckPayload struct {
+	Main  []uint32 `json:"main"`
+	Extra []uint32 `json:"extra"`
 }
 
 type ReconnectRequest struct {
@@ -104,6 +110,7 @@ type RoomPlayer struct {
 	DisplayName string `json:"displayName"`
 	DeckID      string `json:"deckId"`
 	Seat        int    `json:"seat"`
+	Deck        *DeckPayload `json:"deck,omitempty"`
 }
 
 type CommandAcceptedEvent struct {
@@ -118,6 +125,7 @@ type DuelSnapshotEvent struct {
 	PlayerID   string          `json:"playerId"`
 	ViewerSeat int             `json:"viewerSeat"`
 	State      json.RawMessage `json:"state"`
+	VisualEvents json.RawMessage `json:"visualEvents,omitempty"`
 	StateHash  string          `json:"stateHash"`
 	Prompt     json.RawMessage `json:"prompt,omitempty"`
 	Winner     *int            `json:"winner,omitempty"`

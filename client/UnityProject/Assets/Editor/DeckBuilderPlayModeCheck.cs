@@ -31,6 +31,8 @@ public sealed class DeckBuilderCheckRunner : MonoBehaviour
     private IEnumerator Start()
     {
         DontDestroyOnLoad(gameObject);
+        var manager=DuelSessionManager.GetOrCreate();
+        manager.ReloadContentPacks();
         string root=Path.GetFullPath(Path.Combine(Application.dataPath,"../../.."));
         string packPath=Path.Combine(root,"content/packs/astral_genesis");
         var pack=new CardPackLoader().Scan(Path.Combine(root,"content/packs")).Single();
@@ -39,7 +41,7 @@ public sealed class DeckBuilderCheckRunner : MonoBehaviour
         using(var database=new SqliteRepository(Path.Combine(packPath,"cards.cdb"))) cards=database.ReadAllCards().ToList();
         using(var repository=new DeckRepository(Path.Combine(packPath,"duelverse.db"),true)) tiers=repository.LoadCardTiers();
         var builder=new GameObject("Builder check UI").AddComponent<DeckBuilderUi>();
-        builder.Bind(cards,tiers,Path.Combine(packPath,"duelverse.db"),Path.Combine(packPath,"decks"),null,null,null);
+        builder.Bind(cards,tiers,DuelSessionManager.UserDatabasePath,DuelSessionManager.UserDecksRoot,null,null,null);
         builder.SetFilters("星辉",16,1,1);
         Require(builder.FilteredCardCount==1,"combined name/attribute/monster/tier filter did not isolate the Tier 1 light card");
         builder.SetFilters("",0,0,0);
@@ -64,9 +66,9 @@ public sealed class DeckBuilderCheckRunner : MonoBehaviour
 
         Require(builder.Save(out string saveMessage),saveMessage);
         string deckId=builder.DeckId;
-        string ydk=Path.Combine(packPath,"decks",deckId+".ydk");
+        string ydk=Path.Combine(DuelSessionManager.UserDecksRoot,deckId+".ydk");
         Require(File.Exists(ydk),"YDK export was not created");
-        using(var repository=new DeckRepository(Path.Combine(packPath,"duelverse.db"),true))
+        using(var repository=new DeckRepository(DuelSessionManager.UserDatabasePath,true))
         {
             var saved=repository.LoadDecks().SingleOrDefault(deck=>deck.DeckId==deckId);
             Require(saved!=null,"saved deck was not reloaded from duelverse.db");
@@ -76,8 +78,6 @@ public sealed class DeckBuilderCheckRunner : MonoBehaviour
         Destroy(builder.gameObject);
         yield return null;
 
-        var manager=DuelSessionManager.Instance;
-        Require(manager!=null,"lobby session manager missing");
         manager.RefreshDeckChoices(deckId);
         Require(manager.AvailableDeckIds.Contains(deckId),"new deck did not appear in lobby choices");
         Require(manager.SelectDeck(deckId),"new deck could not be selected in lobby");
@@ -93,7 +93,7 @@ public sealed class DeckBuilderCheckRunner : MonoBehaviour
         while((SceneManager.GetActiveScene().name!="Lobby" || manager.Adapter!=null) && Time.realtimeSinceStartup<deadline) yield return null;
         Require(SceneManager.GetActiveScene().name=="Lobby" && manager.Adapter==null,"could not return to lobby after custom deck duel");
 
-        using(var repository=new DeckRepository(Path.Combine(packPath,"duelverse.db"))) repository.DeleteDeck(deckId);
+        using(var repository=new DeckRepository(DuelSessionManager.UserDatabasePath)) repository.DeleteDeck(deckId);
         File.Delete(ydk);
         Debug.Log("DECK_BUILDER_PLAYMODE_PASSED filters, 3-copy limit, DB save, YDK export, lobby selection and duel start");
         DeckBuilderPlayModeCheck.Pass();

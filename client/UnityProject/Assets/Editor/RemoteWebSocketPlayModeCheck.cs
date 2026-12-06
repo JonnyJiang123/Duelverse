@@ -1,7 +1,6 @@
 using System;
 using System.IO;
 using System.Linq;
-using System.Threading.Tasks;
 using Duelverse.Core;
 using Duelverse.EngineAdapter;
 using Duelverse.Protocol;
@@ -14,7 +13,8 @@ public static class RemoteWebSocketPlayModeCheck
     static int decisions;
     static bool won;
     static bool reconnected;
-    static Task pendingA;
+    static bool reconnecting;
+    static int reconnectSeat;
     static RemoteWebSocketAdapter adapterA;
     static RemoteWebSocketAdapter adapterB;
     static HeuristicDuelBot[] bots;
@@ -25,6 +25,7 @@ public static class RemoteWebSocketPlayModeCheck
         decisions = 0;
         won = false;
         reconnected = false;
+        reconnecting = false;
         Passed = false;
         deadline = EditorApplication.timeSinceStartup + 40;
         string root = Path.GetFullPath(Path.Combine(Application.dataPath, "../../.."));
@@ -40,8 +41,8 @@ public static class RemoteWebSocketPlayModeCheck
             new RemoteDuelConnection(url, "unity-b", "Unity B", "shadow_mage"));
         adapterB.OnEventsProduced += OnEvents;
         Debug.Log("T53_REMOTE_PLAYMODE_START");
-        pendingA = Task.Run(() => adapterA.InitializeDuel(LocalConfig()));
-        adapterB.InitializeDuel(LocalConfig());
+        adapterA.InitializeDuel(LocalConfig(), false);
+        adapterB.InitializeDuel(LocalConfig(), false);
         EditorApplication.update += Tick;
     }
 
@@ -49,24 +50,37 @@ public static class RemoteWebSocketPlayModeCheck
     {
         try
         {
+            adapterA?.Pump();
+            adapterB?.Pump();
             if (EditorApplication.timeSinceStartup > deadline)
                 throw new TimeoutException("Remote WebSocket PlayMode check timed out.");
-            if (!pendingA.IsCompleted) return;
-            if (pendingA.IsFaulted) throw pendingA.Exception;
+            if (!adapterA.HasSnapshot || !adapterB.HasSnapshot)
+            {
+                if (adapterA.Failed) throw new InvalidOperationException(adapterA.LastError);
+                if (adapterB.Failed) throw new InvalidOperationException(adapterB.LastError);
+                return;
+            }
             if (adapterA.CurrentPrompt == null && adapterB.CurrentPrompt == null && !won) return;
 
-            if (!reconnected)
+            if (!reconnected && !reconnecting)
             {
                 var previous = adapterA.Connection;
-                int seat = adapterA.ViewerSeat;
+                reconnectSeat = adapterA.ViewerSeat;
                 adapterA.OnEventsProduced -= OnEvents;
                 adapterA.Dispose();
                 adapterA = new RemoteWebSocketAdapter(previous);
                 adapterA.OnEventsProduced += OnEvents;
-                adapterA.InitializeDuel(LocalConfig());
-                if (adapterA.ViewerSeat != seat)
+                adapterA.InitializeDuel(LocalConfig(), false);
+                reconnecting = true;
+                return;
+            }
+            if (reconnecting)
+            {
+                if (adapterA.Failed) throw new InvalidOperationException(adapterA.LastError);
+                if (!adapterA.HasSnapshot) return;
+                if (adapterA.ViewerSeat != reconnectSeat)
                     throw new InvalidOperationException("Reconnect changed the authoritative seat.");
-                reconnected = true;
+                reconnecting = false; reconnected = true; Debug.Log("T53_RECONNECTED seat=" + adapterA.ViewerSeat);
             }
 
             if (won)

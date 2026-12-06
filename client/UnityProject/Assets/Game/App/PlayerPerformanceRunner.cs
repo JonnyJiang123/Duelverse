@@ -33,69 +33,12 @@ namespace Duelverse.App
             new GameObject("Performance Gate").AddComponent<PlayerPerformanceRunner>();
         }
 
-        [Serializable]
-        private sealed class DuelRecord
-        {
-            public int number;
-            public int decisions;
-            public int frames;
-            public double seconds;
-            public double averageFps;
-            public double onePercentLowFps;
-            public double averageFrameMs;
-            public double averageCpuFrameMs;
-            public double averageGpuFrameMs;
-            public long memoryBefore;
-            public long memoryAfterLobby;
-            public long peakMemory;
-            public long liveObjectDelta;
-        }
-
-        [Serializable]
-        private sealed class Report
-        {
-            public int schemaVersion = 1;
-            public bool passed;
-            public bool completed;
-            public string measuredAtUtc;
-            public string error;
-            public int screenWidth;
-            public int screenHeight;
-            public int duelsCompleted;
-            public int totalDecisions;
-            public int sampledFrames;
-            public int consoleWarnings;
-            public int consoleErrors;
-            public double averageFps;
-            public double onePercentLowFps;
-            public double averageFrameMs;
-            public double averageCpuFrameMs;
-            public double averageGpuFrameMs;
-            public int maximumBatches;
-            public int maximumDrawCalls;
-            public int maximumSetPassCalls;
-            public int baselineBatches;
-            public int baselineDrawCalls;
-            public int baselineSetPassCalls;
-            public int stressEffectCount;
-            public long peakRuntimeMemoryBytes;
-            public long unityAllocatedMemoryBytes;
-            public long residentMemoryBytes;
-            public long firstDuelLobbyMemoryBytes;
-            public long tenthDuelLobbyMemoryBytes;
-            public long tenDuelGrowthBytes;
-            public long liveObjectGrowth;
-            public long maxLiveAssetProxyCount;
-            public string workingDirectory;
-            public List<DuelRecord> duels = new List<DuelRecord>();
-        }
-
         private readonly List<float> frameSeconds = new List<float>(20000);
         private readonly List<float> cpuFrameMilliseconds = new List<float>(20000);
         private readonly List<float> gpuFrameMilliseconds = new List<float>(20000);
-        private readonly List<GameObject> stressEffects = new List<GameObject>();
         private readonly FrameTiming[] timings = new FrameTiming[8];
-        private readonly Report report = new Report();
+        private readonly PerformanceMetricsCollector.Report report = new PerformanceMetricsCollector.Report();
+        private readonly PerformanceStressDriver stressDriver = new PerformanceStressDriver();
         private DuelSessionManager manager;
         private HeuristicDuelBot pilot;
         private ProfilerRecorder batches;
@@ -127,9 +70,9 @@ namespace Duelverse.App
             if (int.TryParse(configuredStress, out int parsedStress))
                 stressEffectCount = Math.Max(0, Math.Min(40, parsedStress));
             process = Process.GetCurrentProcess();
-            batches = OpenRecorder("Batches Count", "Batches");
-            drawCalls = OpenRecorder("Draw Calls Count", "Draw Calls");
-            setPassCalls = OpenRecorder("SetPass Calls Count", "SetPass Calls");
+            batches = PerformanceMetricsCollector.OpenRecorder("Batches Count", "Batches");
+            drawCalls = PerformanceMetricsCollector.OpenRecorder("Draw Calls Count", "Draw Calls");
+            setPassCalls = PerformanceMetricsCollector.OpenRecorder("SetPass Calls Count", "SetPass Calls");
             Application.logMessageReceived += CountLog;
         }
 
@@ -194,14 +137,14 @@ namespace Duelverse.App
             yield return WaitFrames(90);
             yield return Resources.UnloadUnusedAssets();
             yield return WaitFrames(10);
-            baselineLiveObjects = CountLiveObjects();
+            baselineLiveObjects = PerformanceMetricsCollector.CountLiveObjects();
             maxLiveObjects = baselineLiveObjects;
 
-            long aggregatePeak = MemoryNow();
+            long aggregatePeak = PerformanceMetricsCollector.MemoryNow(process);
             for (int index = 1; index <= DuelCount && !finished; index++)
             {
                 Progress("duel-" + index + "-start");
-                var record = new DuelRecord { number = index, memoryBefore = MemoryNow() };
+                var record = new PerformanceMetricsCollector.DuelRecord { number = index, memoryBefore = PerformanceMetricsCollector.MemoryNow(process) };
                 int frameStart = frameSeconds.Count;
                 int cpuStart = cpuFrameMilliseconds.Count;
                 int gpuStart = gpuFrameMilliseconds.Count;
@@ -213,6 +156,17 @@ namespace Duelverse.App
                     DriveHumanSeat();
                     yield return null;
                 }
+                if (index == 1)
+                {
+                    // Warm VFX Graph / decal shader variants off the measured
+                    // window; otherwise the first duel's compilation stalls pollute
+                    // the 1% low metric instead of measuring steady-state play.
+                    Progress("vfx-warmup");
+                    stressDriver.Start(stressEffectCount);
+                    for (int warmup = 0; warmup < 30; warmup++) yield return null;
+                    stressDriver.Stop();
+                    yield return null;
+                }
                 if (index == 1) LogRenderInventory();
 
                 double duelStart = Time.realtimeSinceStartupAsDouble;
@@ -220,44 +174,56 @@ namespace Duelverse.App
                 double nextBurst = duelStart;
                 if (index == 1)
                 {
-                    report.baselineBatches = RecorderValue(batches);
-                    report.baselineDrawCalls = RecorderValue(drawCalls);
-                    report.baselineSetPassCalls = RecorderValue(setPassCalls);
+                    report.baselineBatches = PerformanceMetricsCollector.RecorderValue(batches);
+                    report.baselineDrawCalls = PerformanceMetricsCollector.RecorderValue(drawCalls);
+                    report.baselineSetPassCalls = PerformanceMetricsCollector.RecorderValue(setPassCalls);
                 }
-                StartStressEffects();
+                stressDriver.Start(stressEffectCount);
+                for (int probe = 0; probe < 3; probe++) yield return null;
+                Progress("stress-peak batches=" + PerformanceMetricsCollector.RecorderValue(batches) +
+                    " draws=" + PerformanceMetricsCollector.RecorderValue(drawCalls) +
+                    " setpass=" + PerformanceMetricsCollector.RecorderValue(setPassCalls) +
+                    " renderers=" + CountActiveRenderers() + " particles=" + stressDriver.Count);
                 while (!manager.HasResult)
                 {
                     if (manager.Error != null) throw new InvalidOperationException(manager.Error);
                     if (Time.realtimeSinceStartupAsDouble - duelStart > 90)
                         throw new TimeoutException("Duel " + index + " exceeded 90 seconds.");
-                    SampleFrame();
+                    PerformanceMetricsCollector.SampleFrame(frameSeconds, cpuFrameMilliseconds, gpuFrameMilliseconds,
+                        timings, batches, drawCalls, setPassCalls,
+                        ref maximumBatches, ref maximumDrawCalls, ref maximumSetPassCalls);
+                    int nowBatches = PerformanceMetricsCollector.RecorderValue(batches);
+                    if (nowBatches >= 200)
+                        Progress("batch-spike duel=" + index + " batches=" + nowBatches +
+                            " stress=" + (Time.realtimeSinceStartupAsDouble <= stressUntil) +
+                            " renderers=" + CountActiveRenderers());
                     record.frames++;
-                    record.peakMemory = Math.Max(record.peakMemory, MemoryNow());
+                    record.peakMemory = Math.Max(record.peakMemory, PerformanceMetricsCollector.MemoryNow(process));
                     aggregatePeak = Math.Max(aggregatePeak, record.peakMemory);
-                    if (Time.realtimeSinceStartupAsDouble <= stressUntil) RestartStressEffects(ref nextBurst);
-                    else StopStressEffects();
+                    if (Time.realtimeSinceStartupAsDouble <= stressUntil) stressDriver.Restart(ref nextBurst);
+                    else stressDriver.Stop();
                     if (DriveHumanSeat()) record.decisions++;
                     yield return null;
                 }
 
                 yield return WaitFrames(30);
-                StopStressEffects();
+                stressDriver.Stop();
                 record.seconds = Time.realtimeSinceStartupAsDouble - duelStart;
                 var duelFrames = frameSeconds.Skip(frameStart).ToArray();
                 record.frames = duelFrames.Length;
-                record.averageFps = AverageFps(duelFrames);
-                record.onePercentLowFps = OnePercentLowFps(duelFrames);
-                record.averageFrameMs = Average(duelFrames) * 1000.0;
-                record.averageCpuFrameMs = Average(cpuFrameMilliseconds.Skip(cpuStart).ToArray());
-                record.averageGpuFrameMs = Average(gpuFrameMilliseconds.Skip(gpuStart).ToArray());
+                record.averageFps = PerformanceMetricsCollector.AverageFps(duelFrames);
+                record.onePercentLowFps = PerformanceMetricsCollector.OnePercentLowFps(duelFrames);
+                record.averageFrameMs = PerformanceMetricsCollector.Average(duelFrames) * 1000.0;
+                record.averageCpuFrameMs = PerformanceMetricsCollector.Average(cpuFrameMilliseconds.Skip(cpuStart).ToArray());
+                record.averageGpuFrameMs = PerformanceMetricsCollector.Average(gpuFrameMilliseconds.Skip(gpuStart).ToArray());
                 manager.ReturnToLobby();
                 yield return WaitUntil(() => SceneManager.GetActiveScene().name == "Lobby" &&
                     manager.Adapter == null, 20);
                 yield return Resources.UnloadUnusedAssets();
                 yield return WaitFrames(30);
-                record.memoryAfterLobby = MemoryNow();
-                record.liveObjectDelta = CountLiveObjects() - baselineLiveObjects;
-                maxLiveObjects = Math.Max(maxLiveObjects, CountLiveObjects());
+                record.memoryAfterLobby = PerformanceMetricsCollector.MemoryNow(process);
+                record.liveObjectDelta = PerformanceMetricsCollector.CountLiveObjects() - baselineLiveObjects;
+                maxLiveObjects = Math.Max(maxLiveObjects, PerformanceMetricsCollector.CountLiveObjects());
                 report.duels.Add(record);
                 Progress("duel-" + index + "-complete decisions=" + record.decisions +
                     " memory=" + record.memoryAfterLobby);
@@ -268,24 +234,24 @@ namespace Duelverse.App
                 if (index == DuelCount) report.tenthDuelLobbyMemoryBytes = record.memoryAfterLobby;
             }
 
-            StopStressEffects();
+            stressDriver.Stop();
             report.duelsCompleted = report.duels.Count;
             report.totalDecisions = report.duels.Sum(value => value.decisions);
             report.sampledFrames = frameSeconds.Count;
             report.screenWidth = Screen.width;
             report.screenHeight = Screen.height;
-            report.averageFps = AverageFps();
-            report.onePercentLowFps = OnePercentLowFps();
-            report.averageFrameMs = Average(frameSeconds) * 1000.0;
-            report.averageCpuFrameMs = Average(cpuFrameMilliseconds);
-            report.averageGpuFrameMs = Average(gpuFrameMilliseconds);
+            report.averageFps = PerformanceMetricsCollector.AverageFps(frameSeconds);
+            report.onePercentLowFps = PerformanceMetricsCollector.OnePercentLowFps(frameSeconds);
+            report.averageFrameMs = PerformanceMetricsCollector.Average(frameSeconds) * 1000.0;
+            report.averageCpuFrameMs = PerformanceMetricsCollector.Average(cpuFrameMilliseconds);
+            report.averageGpuFrameMs = PerformanceMetricsCollector.Average(gpuFrameMilliseconds);
             report.maximumBatches = maximumBatches;
             report.maximumDrawCalls = maximumDrawCalls;
             report.maximumSetPassCalls = maximumSetPassCalls;
             report.stressEffectCount = stressEffectCount;
             report.peakRuntimeMemoryBytes = aggregatePeak;
-            report.unityAllocatedMemoryBytes = ReportMemoryNow();
-            report.residentMemoryBytes = WorkingSetNow();
+            report.unityAllocatedMemoryBytes = PerformanceMetricsCollector.UnityAllocatedMemoryNow();
+            report.residentMemoryBytes = PerformanceMetricsCollector.WorkingSetNow(process);
             report.tenDuelGrowthBytes = report.tenthDuelLobbyMemoryBytes - report.firstDuelLobbyMemoryBytes;
             report.liveObjectGrowth = maxLiveObjects - baselineLiveObjects;
             report.maxLiveAssetProxyCount = maxLiveObjects;
@@ -314,17 +280,6 @@ namespace Duelverse.App
             return true;
         }
 
-        private void StartStressEffects()
-        {
-            for (int index = 0; index < stressEffectCount; index++)
-            {
-                var kind = (DuelVfxKind)(index % 5);
-                var element = (DuelVfxElement)((index / 5) % 2);
-                var effect = DuelVfx.Create(kind, element);
-                effect.transform.position = new Vector3((index % 8 - 3.5f) * 2.2f, (index / 8 - 1.5f) * 1.7f, 0);
-                stressEffects.Add(effect);
-            }
-        }
         private void LogRenderInventory()
         {
             var shaders = FindObjectsByType<MeshRenderer>(FindObjectsInactive.Exclude, FindObjectsSortMode.None)
@@ -343,103 +298,6 @@ namespace Duelverse.App
             Progress("renderer-inventory textMeshes=" + textMeshes +
                 " textGpuDrivenStates=[" + string.Join(",", textStates) + "] shaders=[" +
                 string.Join(",", shaders) + "]");
-        }
-
-        private void RestartStressEffects(ref double nextBurst)
-        {
-            if (Time.realtimeSinceStartupAsDouble < nextBurst) return;
-            foreach (var effect in stressEffects)
-            {
-                if (effect == null) continue;
-                var graph = effect.GetComponent<VisualEffect>();
-                if (graph != null) graph.Reinit();
-                foreach (var particles in effect.GetComponentsInChildren<ParticleSystem>())
-                {
-                    particles.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
-                    particles.Play();
-                }
-            }
-            nextBurst = Time.realtimeSinceStartupAsDouble + .45;
-        }
-
-        private void StopStressEffects()
-        {
-            foreach (var effect in stressEffects) if (effect != null) Destroy(effect);
-            stressEffects.Clear();
-        }
-
-        private void SampleFrame()
-        {
-            float delta = Time.unscaledDeltaTime;
-            if (delta <= 0 || delta > 1) return;
-            frameSeconds.Add(delta);
-            FrameTimingManager.CaptureFrameTimings();
-            uint count = FrameTimingManager.GetLatestTimings((uint)timings.Length, timings);
-            for (int index = 0; index < count; index++)
-            {
-                if (timings[index].cpuFrameTime > 0) cpuFrameMilliseconds.Add((float)timings[index].cpuFrameTime);
-                if (timings[index].gpuFrameTime > 0) gpuFrameMilliseconds.Add((float)timings[index].gpuFrameTime);
-            }
-            maximumBatches = Math.Max(maximumBatches, RecorderValue(batches));
-            maximumDrawCalls = Math.Max(maximumDrawCalls, RecorderValue(drawCalls));
-            maximumSetPassCalls = Math.Max(maximumSetPassCalls, RecorderValue(setPassCalls));
-        }
-
-        private long MemoryNow()
-        {
-            return Math.Max(UnityAllocatedMemoryNow(), WorkingSetNow());
-        }
-
-        private static long UnityAllocatedMemoryNow() => Profiler.GetTotalAllocatedMemoryLong();
-        private long WorkingSetNow()
-        {
-            process.Refresh();
-            return process.WorkingSet64;
-        }
-
-        private static long ReportMemoryNow() => Profiler.GetTotalAllocatedMemoryLong();
-        private static long CountLiveObjects() => Resources.FindObjectsOfTypeAll<Object>().LongLength;
-
-        private double AverageFps()
-        {
-            return AverageFps(frameSeconds);
-        }
-
-        private double OnePercentLowFps()
-        {
-            return OnePercentLowFps(frameSeconds);
-        }
-
-        private static double AverageFps(IReadOnlyCollection<float> frames)
-        {
-            double seconds = frames.Sum(value => (double)value);
-            return seconds <= 0 ? 0 : frames.Count / seconds;
-        }
-
-        private static double OnePercentLowFps(IReadOnlyCollection<float> frames)
-        {
-            if (frames.Count == 0) return 0;
-            var sorted = frames.OrderByDescending(value => value).ToArray();
-            int count = Math.Max(1, sorted.Length / 100);
-            double slowestSeconds = sorted.Take(count).Average(value => (double)value);
-            return 1.0 / slowestSeconds;
-        }
-
-        private static double Average(IReadOnlyCollection<float> values) =>
-            values.Count == 0 ? 0 : values.Average(value => (double)value);
-
-        private static int RecorderValue(ProfilerRecorder recorder) =>
-            recorder.Valid ? checked((int)Math.Max(0, recorder.LastValue)) : 0;
-
-        private static ProfilerRecorder OpenRecorder(params string[] names)
-        {
-            foreach (string name in names)
-            {
-                var recorder = ProfilerRecorder.StartNew(ProfilerCategory.Render, name, 1);
-                if (recorder.Valid) return recorder;
-                recorder.Dispose();
-            }
-            return default;
         }
 
         private IEnumerator WaitFrames(int count)
@@ -484,6 +342,19 @@ namespace Duelverse.App
         private void OnDestroy()
         {
             Application.logMessageReceived -= CountLog;
+        }
+
+        private void StopStressEffects()
+        {
+            stressDriver.Stop();
+        }
+
+        private static int CountActiveRenderers()
+        {
+            int count = 0;
+            foreach (var renderer in FindObjectsByType<Renderer>(FindObjectsInactive.Exclude, FindObjectsSortMode.None))
+                if (renderer != null && renderer.enabled) count++;
+            return count;
         }
 
         private void WriteAndQuit()
