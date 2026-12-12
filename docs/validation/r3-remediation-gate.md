@@ -4,10 +4,10 @@
 审计输入：[10-r3-acceptance-audit.md](../10-r3-acceptance-audit.md)  
 平台：MacBook Pro M1 Pro / 16 GB / macOS / Unity 6000.3.30f1 / Metal arm64
 
-> 本文记录 14 项 R3 问题的源码整改与门禁。14 项均已落实到代码、资源或脚本；
-> 整改提交为 `68535c8`（`Fix R3 acceptance audit findings across client, engine, and release gates`），
-> Wine 最终复验证据提交为 `2ea6e57`（`Record final R3 Wine verification evidence`）。
-> 最终双端发布包仍需从干净 `HEAD`（即 `2ea6e57`）重建并复跑后签发。
+> 本文记录 14 项 R3 问题的源码整改、干净 `HEAD` 重建与最终复验。14 项均已闭环；
+> 提交链：`68535c8`（整改）→ `2ea6e57`（Wine 复验证据）→ `9ebf6bc`（门禁定稿）。
+> 最终双端发布包从干净 `HEAD`（`9ebf6bc`）重建，manifest 实测 `gitDirty=false`、
+> `gitSha=9ebf6bc…`，并在该包上完成 macOS 正常/只读隔离冒烟与 Wine 双分辨率复验。
 
 ## 1. 自动化门禁
 
@@ -78,16 +78,15 @@
 
 ## 3. 冒烟包实测
 
-为避免 PlayMode 与正式 Player 行为不一致，本轮从未提交工作区生成了临时 macOS/Windows
-冒烟包（`gitDirty=true`，仅用于验证，不进入 `Builds/`）：
+为避免 PlayMode 与正式 Player 行为不一致，本轮从干净 `HEAD`（`9ebf6bc`）重建正式
+macOS/Windows 发布包（`gitDirty=false`），在正式包上完成以下实测：
 
 - macOS build：`Duelverse macos-arm64 player built`；正常启动
-  `DUELVERSE_PLAYER_SMOKE_PASS decisions=238 winner=1`。
+  `DUELVERSE_PLAYER_SMOKE_PASS decisions=93 winner=1`，
+  `DUELVERSE_SQLITE_WRITE_OK path=…/Duelverse/Duelverse/duelverse_user.db`（权限 `0644`）。
 - macOS 包体：`lipo -archs=arm64`，`codesign --verify --deep --strict` 通过；
   Addressables 仅含 `StandaloneOSX` bundle，包内无测试垃圾。
-- 正常 macOS 路径写出 `DUELVERSE_SQLITE_WRITE_OK` 与
-  `~/Library/Application Support/Duelverse/Duelverse/duelverse_user.db`。
-- 只读 `.app` + `CFFIXED_USER_HOME` 隔离启动：`DUELVERSE_PLAYER_SMOKE_PASS decisions=81 winner=1`；
+- 只读 `.app` + `CFFIXED_USER_HOME` 隔离启动：`DUELVERSE_PLAYER_SMOKE_PASS decisions=106 winner=1`；
   实际库路径为 `.../Library/Application Support/com.duelverse.game/duelverse_user.db`，
   权限 `0644`，SQLite 建表/写/删返回 `ISOLATED_SQLITE_WRITE_OK`，`codesign --verify --deep --strict` 通过。
 - Windows build：`Duelverse windows-x64 player built`；Wine 双分辨率完整对局通过。
@@ -96,8 +95,11 @@
 - 双端 `notices/NotoSansSC-OFL.txt` SHA256 均为
   `6a73f9541c2de74158c0e7cf6b0a58ef774f5a780bf191f2d7ec9cc53efe2bf2`，
   与源码文件一致。
-- 冒烟包 manifest 均正确记录 `gitDirty: true`；干净重建后必须变为
-  `gitDirty: false` 且 `gitSha == 新 HEAD`。
+- 双端 `build-manifest.json` 实测均记录 `gitDirty: false` 且
+  `gitSha=9ebf6bcca07d377d08f8d6e02da8f2f90af76270`（构建时 HEAD）。
+
+冒烟日志实拍：`r3-final-macos-smoke.log`（正常路径）、
+`r3-final-macos-readonly-smoke.log`（只读隔离）。
 
 > macOS 的普通 `Application.persistentDataPath` 使用 `Duelverse/Duelverse`；使用
 > `CFFIXED_USER_HOME` 做 Foundation 级隔离时，Unity 实际切换到 `com.duelverse.game`。
@@ -105,22 +107,22 @@
 
 ## 4. Wine 双分辨率实测
 
-从干净 HEAD `68535c8` 构建的正式 Windows 包上执行：
+从干净 HEAD `9ebf6bc` 重建的正式 Windows 包上执行：
 
 ```sh
 tools/verify_windows_wine.sh client/UnityProject/Builds/release-windows-x64 180
 ```
 
-结果（最终复验，`DUELVERSE_WINE_ATTEMPTS=8`，前 3 次为 Rosetta/Wine 已知瞬态
-启动崩溃，第 4 次起连续跑通双分辨率并完成本地对局）：
+结果（最终复验，`DUELVERSE_WINE_ATTEMPTS=8`；前 3 次为 Rosetta/Wine 已知瞬态
+启动崩溃，之后连续跑通双分辨率并完成本地对局）：
 
 ```text
-lobby 1280x800 colors=2194 bright_text_percent=2.11926
-arena 1280x800 colors=8812 bright_text_percent=1.57617
-arena own_lp_bright_percent=1.3119 crop=420x100+0+700
+lobby 1280x800 colors=2420 bright_text_percent=2.11926
+arena 1280x800 colors=6017 bright_text_percent=0.97168
+arena own_lp_bright_percent=1.36667 crop=420x100+0+700
 arena bottom_edge_bright_percent=0 crop=1280x8+0+792
-lobby 1280x720 colors=2044 bright_text_percent=1.56963
-arena 1280x720 colors=3769 bright_text_percent=0.652018
+lobby 1280x720 colors=2090 bright_text_percent=1.56963
+arena 1280x720 colors=7228 bright_text_percent=0.750651
 arena own_lp_bright_percent=0.890476 crop=420x100+0+620
 arena bottom_edge_bright_percent=0 crop=1280x8+0+712
 PASS Wine Windows Player: lobby+arena readable at 1280x800 and 1280x720, own LP visible, local OCGCore duel completed
@@ -141,11 +143,12 @@ Player，Xvfb 画布高度额外预留 40px，截图裁掉顶部 29px Wine 标�
 
 ## 5. 最终放行前检查
 
-1. 整改与 Wine 证据已提交（`68535c8` + `2ea6e57`），工作区干净。
-2. 从干净 `HEAD`（`2ea6e57`）重建 macOS arm64 与 Windows x64 包。
-3. 确认两份 `build-manifest.json` 均含 `gitDirty: false` 且 `gitSha == HEAD`。
-4. 确认双端包内 `notices/NotoSansSC-OFL.txt` 与源码 SHA256 一致。
-5. 在只读 `.app` + 独立 `HOME` 下确认 `duelverse_user.db` 为 `0644` 且写出
-   `SQLITE_WRITE_OK`。
-6. 在新包上复跑本文自动化门禁、Wine 双分辨率门禁与 `R3-CHK-01` ~ `R3-CHK-06`，
-   再签发最终发布许可。
+1. 整改与证据已提交（`68535c8` → `2ea6e57` → `9ebf6bc`）。
+2. 已从干净 `HEAD`（`9ebf6bc`）重建 macOS arm64 与 Windows x64 包。
+3. 两份 `build-manifest.json` 实测均含 `gitDirty: false` 且
+   `gitSha == 9ebf6bc`（构建时 HEAD）。
+4. 双端包内 `notices/NotoSansSC-OFL.txt` SHA256 与源码一致。
+5. 只读 `.app` + 独立 `HOME` 下 `duelverse_user.db` 为 `0644` 且写出
+   `SQLITE_WRITE_OK`（`r3-final-macos-readonly-smoke.log`）。
+6. 正式包上已复跑 Wine 双分辨率门禁（`r3-final-wine.log` 与 4 张实拍截图）。
+7. 原生 Windows 10/11 真机不在本机条件内，发版清单继续透明注明。

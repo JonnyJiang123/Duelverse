@@ -1,0 +1,76 @@
+Mono path[0] = '/tmp/duelverse-r3-ro.vfdE6f/Duelverse.app/Contents/Resources/Data/Managed'
+Mono config path = '/tmp/duelverse-r3-ro.vfdE6f/Duelverse.app/Contents/MonoBleedingEdge/etc'
+Input System module state changed to: Initialized.
+sandbox_extension_issue_file_to_process failed for /tmp/duelverse-r3-ro.vfdE6f/Duelverse.app: 1 (Operation not permitted)
+[Physics::Module] Initialized fallback backend.
+[Physics::Module] Id: 0xdecafbad
+Initialize engine version: 6000.3.30f1 (2fdaaa454674)
+[Subsystems] Discovering subsystems at path /tmp/duelverse-r3-ro.vfdE6f/Duelverse.app/Contents/Resources/Data/UnitySubsystems
+Forcing GfxDevice: Null
+GfxDevice: creating device client; kGfxThreadingModeNonThreaded
+NullGfxDevice:
+    Version:  NULL 1.0 [1.0]
+    Renderer: Null Device
+    Vendor:   Unity Technologies
+Begin MonoManager ReloadAssembly
+- Loaded All Assemblies, in  0.169 seconds
+- Finished resetting the current domain, in  0.001 seconds
+[Physics::Module] Selected backend.
+[Physics::Module] Name: PhysX
+[Physics::Module] Id: 0xf2b8ea05
+[Physics::Module] SDK Version: 4.1.2
+[Physics::Module] Integration Version: 1.0.0
+[Physics::Module] Threading Mode: Multi-Threaded
+UnloadTime: 0.435334 ms
+DUELVERSE_PLAYER_SMOKE_LOBBY
+DUELVERSE_SQLITE_WRITE_OK path=/tmp/duelverse-r3-home.bpqQvU/Library/Application Support/com.duelverse.game/duelverse_user.db
+DUELVERSE_PLAYER_SMOKE_ARENA
+Unloading 6 Unused Serialized files (Serialized files now loaded: 0)
+UnloadTime: 1.561417 ms
+Unloading 781 unused Assets to reduce memory usage. Loaded Objects now: 3356.
+Total: 1.284625 ms (FindLiveObjects: 0.108291 ms CreateObjectMapping: 0.044958 ms MarkObjects: 0.957417 ms  DeleteObjects: 0.173917 ms)
+
+InvalidOperationException: No supported particle shader is available for the VFX fallback.
+  at Duelverse.Presentation.DuelVfxFallback.GetSharedMaterial (System.Boolean beam) [0x00078] in <63af11ca35fb4cf686df5d12250e18df>:0 
+  at Duelverse.Presentation.DuelVfxFallback.AddSystem (System.String name, UnityEngine.Color core, UnityEngine.Color rim, System.Int32 capacity, System.Boolean loop, System.Single lifetime, System.Single rate, System.Single size, System.Single speed, UnityEngine.ParticleSystemShapeType shapeType, System.Single radius, System.Boolean stretched, System.Boolean horizontal) [0x0026c] in <63af11ca35fb4cf686df5d12250e18df>:0 
+  at Duelverse.Presentation.DuelVfxFallback.Build (Duelverse.Presentation.DuelVfxKind kind, Duelverse.Presentation.DuelVfxElement element) [0x00109] in <63af11ca35fb4cf686df5d12250e18df>:0 
+  at Duelverse.Presentation.DuelVfxFallback.Create (Duelverse.Presentation.DuelVfxKind kind, Duelverse.Presentation.DuelVfxElement element, UnityEngine.Transform parent) [0x0008f] in <63af11ca35fb4cf686df5d12250e18df>:0 
+  at Duelverse.Presentation.DuelVfx.Create (Duelverse.Presentation.DuelVfxKind kind, Duelverse.Presentation.DuelVfxElement element, UnityEngine.Transform parent, System.Boolean forceFallback) [0x000a5] in <63af11ca35fb4cf686df5d12250e18df>:0 
+  at Duelverse.Presentation.VfxTrackExecutor.Begin (Duelverse.Presentation.PresentationTrack track, Duelverse.Presentation.PresentationContext context) [0x0003c] in <26168ec0a708423f9ae7e1599c6e55b1>:0 
+  at Duelverse.Presentation.PresentationDirector+<Run>d__26.MoveNext () [0x00097] in <26168ec0a708423f9ae7e1599c6e55b1>:0 
+  at UnityEngine.SetupCoroutine.InvokeMoveNext (System.Collections.IEnumerator enumerator, System.IntPtr returnValueAddress) [0x00026] in <5f7d8c67b7954b169cf1b12e48a64b28>:0 
+UnityEngine.MonoBehaviour:StartCoroutineManaged2_Injected(IntPtr, IEnumerator)
+UnityEngine.MonoBehaviour:StartCoroutineManaged2(IEnumerator)
+UnityEngine.MonoBehaviour:StartCoroutine(IEnumerator)
+Duelverse.Presentation.PresentationDirector:Play(PresentationTemplate, PresentationContext)
+Duelverse.Presentation.AttackPresentationController:Begin(PresentationDirector, PresentationContext, PresentationTemplate, PresentationTemplate, PresentationTemplate)
+Duelverse.Presentation.DuelPresentationBridge:LateUpdate()
+
+InvalidOperationException: No supported particle shader is available for the VFX fallback.
+  at Duelverse.Presentation.DuelVfxFallback.GetSharedMaterial (System.Boolean beam) [0x00078] in <63af11ca35fb4cf686df5d12250e18df>:0 
+  at Duelverse.Presentation.DuelVfxFallback.AddSystem (System.String name, UnityEngine.Color core, UnityEngine.Color rim, System.Int32 capacity, System.Boolean loop, System.Single lifetime, System.Single rate, System.Single size, System.Single speed, UnityEngine.ParticleSystemShapeType shapeType, System.Single radius, System.Boolean stretched, System.Boolean horizontal) [0x0026c] in <63af11ca35fb4cf686df5d12250e18df>:0 
+  at Duelverse.Presentation.DuelVfxFallback.Build (Duelverse.Presentation.DuelVfxKind kind, Duelverse.Presentation.DuelVfxElement element) [0x00109] in <63af11ca35fb4cf686df5d12250e18df>:0 
+  at Duelverse.Presentation.DuelVfxFallback.Create (Duelverse.Presentation.DuelVfxKind kind, Duelverse.Presentation.DuelVfxElement element, UnityEngine.Transform parent) [0x0008f] in <63af11ca35fb4cf686df5d12250e18df>:0 
+  at Duelverse.Presentation.DuelVfx.Create (Duelverse.Presentation.DuelVfxKind kind, Duelverse.Presentation.DuelVfxElement element, UnityEngine.Transform parent, System.Boolean forceFallback) [0x000a5] in <63af11ca35fb4cf686df5d12250e18df>:0 
+  at Duelverse.Presentation.VfxTrackExecutor.Begin (Duelverse.Presentation.PresentationTrack track, Duelverse.Presentation.PresentationContext context) [0x0003c] in <26168ec0a708423f9ae7e1599c6e55b1>:0 
+  at Duelverse.Presentation.PresentationDirector+<Run>d__26.MoveNext () [0x00097] in <26168ec0a708423f9ae7e1599c6e55b1>:0 
+  at UnityEngine.SetupCoroutine.InvokeMoveNext (System.Collections.IEnumerator enumerator, System.IntPtr returnValueAddress) [0x00026] in <5f7d8c67b7954b169cf1b12e48a64b28>:0 
+UnityEngine.MonoBehaviour:StartCoroutineManaged2_Injected(IntPtr, IEnumerator)
+UnityEngine.MonoBehaviour:StartCoroutineManaged2(IEnumerator)
+UnityEngine.MonoBehaviour:StartCoroutine(IEnumerator)
+Duelverse.Presentation.PresentationDirector:Play(PresentationTemplate, PresentationContext)
+Duelverse.Presentation.AttackPresentationController:Begin(PresentationDirector, PresentationContext, PresentationTemplate, PresentationTemplate, PresentationTemplate)
+Duelverse.Presentation.DuelPresentationBridge:LateUpdate()
+
+DUEL_REPLAY_SAVED /tmp/duelverse-r3-home.bpqQvU/Library/Application Support/com.duelverse.game/Replays/duel-20261212-121423-01cd94.dvr responses=253
+DUELVERSE_PLAYER_SMOKE_PASS decisions=106 winner=1
+Thread 0x1707e7000 may have been prematurely finalized
+[Physics::Module] Cleanup current backend.
+[Physics::Module] Id: 0xf2b8ea05
+Input System module state changed to: ShutdownInProgress.
+Input System polling thread exited.
+Input System module state changed to: Shutdown.
+Thread 0x16f733000 may have been prematurely finalized
+Thread 0x16f7bf000 may have been prematurely finalized
+Thread 0x16f84b000 may have been prematurely finalized
+Thread 0x16f8d7000 may have been prematurely finalized
