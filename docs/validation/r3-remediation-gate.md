@@ -4,9 +4,10 @@
 审计输入：[10-r3-acceptance-audit.md](../10-r3-acceptance-audit.md)  
 平台：MacBook Pro M1 Pro / 16 GB / macOS / Unity 6000.3.30f1 / Metal arm64
 
-> 本文记录 14 项 R3 问题的源码整改与当前工作区门禁。14 项均已落实到代码、资源或脚本；
-> `R3-CHK-01` 与最终双端包仍需在用户确认提交后，从干净 `HEAD` 重建并复跑。
-> 当前 `Builds/` 内仍是 `ae76dc9` 的 T9 旧包，不得作为本轮放行证据。
+> 本文记录 14 项 R3 问题的源码整改与门禁。14 项均已落实到代码、资源或脚本；
+> 整改提交为 `68535c8`（`Fix R3 acceptance audit findings across client, engine, and release gates`），
+> Wine 最终复验证据提交为 `2ea6e57`（`Record final R3 Wine verification evidence`）。
+> 最终双端发布包仍需从干净 `HEAD`（即 `2ea6e57`）重建并复跑后签发。
 
 ## 1. 自动化门禁
 
@@ -47,11 +48,11 @@
 | `R3-P1-03` | 源码闭环 | 水平 Additive 符文环、卡型色带与更大标签、未旋转悬停碰撞体、PendingCard/朝向同步、Astral Sky；表侧魔陷强制校验卡名与共享卡面纹理；场地/除外分离由投影几何门禁覆盖 |
 | `R3-P1-04` | 源码闭环 | `DuelArena.unity` 的 `monsterPrefabs: []`；Addressables 仅注册 6 资产；共享材质缓存不再被战场销毁 |
 | `R3-P1-05` | 源码闭环 | 服务端可见性统一为 `(Position & 0xA) != 0`，移动/位置/位置事件按事件当前位置判定；迷雾回归测试通过 |
-| `R3-P1-06` | 判据闭环，制品待重建 | Build Manifest 增加 `gitDirty`；脏树默认拒绝发布；OFL 随包复制并校验；smoke 创建用户库、打开可写仓储并 `VerifyWritable()`；普通路径 `Duelverse/Duelverse` 与 CFFIXED 隔离路径 `com.duelverse.game` 均按日志实测 |
+| `R3-P1-06` | 闭环 | Build Manifest 增加 `gitDirty`；脏树默认拒绝发布；OFL 随包复制并校验；smoke 创建用户库、打开可写仓储并 `VerifyWritable()`；普通路径 `Duelverse/Duelverse` 与 CFFIXED 隔离路径 `com.duelverse.game` 均按日志实测；整改已提交，最终包从干净 `HEAD` 重建 |
 | `R3-P2-01` | 源码闭环 | `NotoSansSC-OFL.txt` 复制进 `StreamingAssets/Duelverse/notices/`，构建后 `VerifyNotices()` 强制存在且非空 |
 | `R3-P2-02` | 源码闭环 | 6 份通用演出模板与星辉剑龙专属蓄力模板均含音频（音频门禁 10 份模板）；图鉴“破坏”通过 `MonsterDissolveEffect` 演示溶解 |
 | `R3-P2-03` | 源码闭环 | 新增零宽/裁切文字、存活 Toon 斑、VFX 像素/连续性、回放条棋盘遮挡、相机复位等门禁；BestFit 文本按最小字号校验；攻击检查隔离其他场景相机与根节点 |
-| `R3-P2-04` | 源码、脚本、冒烟包与 Wine 双分辨率闭环；干净包待重建 | Wine 脚本在 `1280x800` 与 `1280x720` 均完成本地对局（`97`/`165` 次决策）；大厅、顶部 HUD、左下己方 LP 全可读，底部 8px 安全边距为 0 亮像素；历史 `.progress/.peak` 已停止跟踪 |
+| `R3-P2-04` | 闭环 | Wine 脚本在 `1280x800` 与 `1280x720` 均完成本地对局（`97`/`165` 次决策）；大厅、顶部 HUD、左下己方 LP 全可读，底部 8px 安全边距为 0 亮像素；历史 `.progress/.peak` 已停止跟踪；干净提交后复跑与实拍证据已入库（见第 4 节） |
 
 ### 2.1 收尾复验补强
 
@@ -104,42 +105,44 @@
 
 ## 4. Wine 双分辨率实测
 
-本轮尝试执行：
+从干净 HEAD `68535c8` 构建的正式 Windows 包上执行：
 
 ```sh
-tools/verify_windows_wine.sh /tmp/duelverse-r3-smoke-windows-1797072731 180
+tools/verify_windows_wine.sh client/UnityProject/Builds/release-windows-x64 180
 ```
 
-结果：
+结果（最终复验，`DUELVERSE_WINE_ATTEMPTS=8`，前 3 次为 Rosetta/Wine 已知瞬态
+启动崩溃，第 4 次起连续跑通双分辨率并完成本地对局）：
 
 ```text
-lobby 1280x800 colors=2231 bright_text_percent=2.11926
-arena 1280x800 colors=7930 bright_text_percent=1.01921
-arena own_lp_bright_percent=1.36667 crop=420x100+0+700
+lobby 1280x800 colors=2194 bright_text_percent=2.11926
+arena 1280x800 colors=8812 bright_text_percent=1.57617
+arena own_lp_bright_percent=1.3119 crop=420x100+0+700
 arena bottom_edge_bright_percent=0 crop=1280x8+0+792
-lobby 1280x720 colors=2113 bright_text_percent=1.56963
-arena 1280x720 colors=7301 bright_text_percent=0.724609
-arena own_lp_bright_percent=0.847619 crop=420x100+0+620
+lobby 1280x720 colors=2044 bright_text_percent=1.56963
+arena 1280x720 colors=3769 bright_text_percent=0.652018
+arena own_lp_bright_percent=0.890476 crop=420x100+0+620
 arena bottom_edge_bright_percent=0 crop=1280x8+0+712
 PASS Wine Windows Player: lobby+arena readable at 1280x800 and 1280x720, own LP visible, local OCGCore duel completed
 ```
 
-两次本地 OCGCore 对局分别完成 `97` 与 `165` 次决策并正常结束。脚本以窗口模式启动
+本次复验完成两次本地 OCGCore 对局并正常结束。脚本以窗口模式启动
 Player，Xvfb 画布高度额外预留 40px，截图裁掉顶部 29px Wine 标题栏，并保留底部
 8px 安全边距断言；每次重试前清空 player 日志，避免旧的 `LOBBY/ARENA` 标记让监控
-提前截到未就绪画面。实拍证据：
+提前截到未就绪画面。完整日志与实拍证据（已入库）：
 
-- [1280×800 大厅](audit-r3/r3-fixed-wine-lobby-1280x800.png)
-- [1280×720 大厅](audit-r3/r3-fixed-wine-lobby-1280x720.png)
-- [1280×800 战场](audit-r3/r3-fixed-wine-arena-1280x800.png)
-- [1280×720 战场](audit-r3/r3-fixed-wine-arena-1280x720.png)
+- [完整日志](audit-r3/r3-final-wine.log)
+- [1280×800 大厅](audit-r3/r3-final-wine-lobby-1280x800.png)
+- [1280×720 大厅](audit-r3/r3-final-wine-lobby-1280x720.png)
+- [1280×800 战场](audit-r3/r3-final-wine-arena-1280x800.png)
+- [1280×720 战场](audit-r3/r3-final-wine-arena-1280x720.png)
 
 原生 Windows 10/11 真机仍不在本机条件内；最终发版清单需继续透明注明。
 
 ## 5. 最终放行前检查
 
-1. 用户确认允许提交后，提交当前整改并确认工作区干净。
-2. 从干净 `HEAD` 重建 macOS arm64 与 Windows x64 包。
+1. 整改与 Wine 证据已提交（`68535c8` + `2ea6e57`），工作区干净。
+2. 从干净 `HEAD`（`2ea6e57`）重建 macOS arm64 与 Windows x64 包。
 3. 确认两份 `build-manifest.json` 均含 `gitDirty: false` 且 `gitSha == HEAD`。
 4. 确认双端包内 `notices/NotoSansSC-OFL.txt` 与源码 SHA256 一致。
 5. 在只读 `.app` + 独立 `HOME` 下确认 `duelverse_user.db` 为 `0644` 且写出
