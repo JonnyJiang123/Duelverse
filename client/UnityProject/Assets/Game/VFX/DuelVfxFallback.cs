@@ -1,6 +1,4 @@
 using System;
-using System.Collections.Generic;
-using System.Reflection;
 using UnityEngine;
 using UnityEngine.Rendering;
 
@@ -9,31 +7,19 @@ namespace Duelverse.Presentation
     public enum DuelVfxKind { SummonCircle, ChargeOrb, EnergyBeam, ImpactBurst, NegationSparks }
     public enum DuelVfxElement { Light, Dark }
 
-    /// <summary>Shuriken fallback for platforms where VFX Graph is unavailable.</summary>
+    /// <summary>
+    /// Unified lightweight glow/beam layer. The same Shuriken particles and
+    /// additive textured materials are authored for Editor and Player builds;
+    /// there is no Application.isEditor code split. Coordinates are local
+    /// (0,0,0) -> (0,0,+4) so the presentation track can scale the beam to the
+    /// exact socket-to-target distance.
+    /// </summary>
     public sealed class DuelVfxFallback : MonoBehaviour
     {
         public const int MaxParticlesPerEffect = 2500;
-        private static readonly PropertyInfo GpuDrivenRenderingProperty = typeof(Renderer).GetProperty(
-            "allowGPUDrivenRendering", BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic);
-        private static Material sharedMaterial;
-        private static Mesh sharedQuad;
-        private static Mesh sharedBeam;
-        private static readonly List<DuelVfxFallback> activeInstances = new List<DuelVfxFallback>();
-        // 10 visible stress effects need at most ~1,800 quad matrices; 4,096
-        // keeps headroom for the 40-effect diagnostic while cutting the static
-        // matrix arena from 2 MiB to 1 MiB.
-        private static readonly Matrix4x4[] quadLightMatrices = new Matrix4x4[4096];
-        private static readonly Matrix4x4[] quadDarkMatrices = new Matrix4x4[4096];
-        private static readonly Matrix4x4[] beamLightMatrices = new Matrix4x4[4096];
-        private static readonly Matrix4x4[] beamDarkMatrices = new Matrix4x4[4096];
-        private static readonly Matrix4x4[] drawScratch = new Matrix4x4[1023];
-        private static MaterialPropertyBlock instanceProperties;
-        private DuelVfxKind instancedKind;
-        private DuelVfxElement instancedElement;
-        private float instancedStartedAt;
-        private int instancedParticleCount;
-        private bool instancedMode;
-        private bool active = true;
+        public const float AuthoredBeamLength = 4f;
+        private static Material glowMaterial;
+        private static Material beamMaterial;
 
         public static DuelVfxFallback Create(DuelVfxKind kind, DuelVfxElement element, Transform parent = null)
         {
@@ -48,49 +34,38 @@ namespace Duelverse.Presentation
 
         public void StopEffect(bool clear = false)
         {
-            active = false;
             foreach (var system in GetComponentsInChildren<ParticleSystem>())
                 system.Stop(true, clear ? ParticleSystemStopBehavior.StopEmittingAndClear : ParticleSystemStopBehavior.StopEmitting);
+            foreach (var line in GetComponentsInChildren<LineRenderer>()) line.enabled = false;
         }
 
         private void Build(DuelVfxKind kind, DuelVfxElement element)
         {
-            instancedKind = kind;
-            instancedElement = element;
-            instancedStartedAt = Time.time;
             if (kind == DuelVfxKind.SummonCircle || kind == DuelVfxKind.ImpactBurst)
-                DuelVfxDecal.Create(kind,element,transform);
-            if (!Application.isEditor)
-            {
-                instancedMode = true;
-                instancedParticleCount = InstancedCount(kind);
-                activeInstances.Add(this);
-                if (instancedParticleCount > MaxParticlesPerEffect)
-                    throw new InvalidOperationException("Instanced effect exceeds particle budget.");
-                return;
-            }
-            var color = element == DuelVfxElement.Light ? new Color(1f, .82f, .25f, 1f) : new Color(.55f, .16f, 1f, 1f);
+                DuelVfxDecal.Create(kind, element, transform);
+            Color core = element == DuelVfxElement.Light ? new Color(4.5f, 3.4f, 1.2f, 1f) : new Color(2.2f, .7f, 4.8f, 1f);
+            Color rim = element == DuelVfxElement.Light ? new Color(1f, 1.75f, .45f, 1f) : new Color(.65f, .2f, 2.1f, 1f);
             switch (kind)
             {
                 case DuelVfxKind.SummonCircle:
-                    AddSystem("Circle", color, 480, true, 2f, 150f, .035f, .08f, ParticleSystemShapeType.Circle, 1.3f, false, true);
-                    AddSystem("Rising glyphs", color, 220, true, 1.5f, 65f, .10f, .65f, ParticleSystemShapeType.Circle, 1.15f, false, true);
+                    AddSystem("Rune circle", core, rim, 640, true, 2f, 320f, .035f, .08f, ParticleSystemShapeType.Circle, 1.3f, false, true);
+                    AddSystem("Rising glyphs", core, rim, 260, true, 1.5f, 130f, .10f, 1.4f, ParticleSystemShapeType.Circle, 1.15f, false, true);
                     break;
                 case DuelVfxKind.ChargeOrb:
-                    AddSystem("Gathering energy", color, 420, true, 1.2f, 250f, .075f, -.9f, ParticleSystemShapeType.Sphere, .8f, false, false);
-                    AddSystem("Orb core", color, 80, true, .35f, 70f, .45f, 0f, ParticleSystemShapeType.Sphere, .08f, false, false);
+                    AddSystem("Gathering energy", core, rim, 420, true, 1.2f, 350f, .075f, -.9f, ParticleSystemShapeType.Sphere, .8f, false, false);
+                    AddSystem("Orb core", core, rim, 160, true, .35f, 70f, .40f, 0f, ParticleSystemShapeType.Sphere, .08f, false, false);
                     break;
                 case DuelVfxKind.EnergyBeam:
-                    AddSystem("Beam", color, 550, true, .55f, 650f, .15f, 11f, ParticleSystemShapeType.Cone, .06f, true, false);
-                    AddSystem("Beam core", color, 180, true, .5f, 240f, .25f, 11f, ParticleSystemShapeType.Cone, .025f, true, false);
+                    CreateBeamCore(core, rim);
+                    AddSystem("Beam streaks", core, rim, 700, true, .55f, 1600f, .14f, 7.3f, ParticleSystemShapeType.Cone, .07f, true, false);
                     break;
                 case DuelVfxKind.ImpactBurst:
-                    AddSystem("Impact flash", color, 280, false, .75f, 220f, .16f, 3.7f, ParticleSystemShapeType.Sphere, .05f, false, false);
-                    AddSystem("Impact fragments", color, 160, false, 1.15f, 120f, .08f, 6f, ParticleSystemShapeType.Sphere, .05f, true, false);
+                    AddSystem("Impact flash", core, rim, 300, false, .75f, 240f, .16f, 3.7f, ParticleSystemShapeType.Sphere, .05f, false, false);
+                    AddSystem("Impact fragments", core, rim, 180, false, 1.15f, 120f, .08f, 6f, ParticleSystemShapeType.Sphere, .05f, true, false);
                     break;
                 case DuelVfxKind.NegationSparks:
-                    AddSystem("Dissipating sparks", color, 340, false, 1.15f, 250f, .09f, 2.1f, ParticleSystemShapeType.Sphere, .35f, true, false);
-                    AddSystem("Fade motes", color, 120, false, 1.4f, 90f, .12f, .8f, ParticleSystemShapeType.Sphere, .4f, false, false);
+                    AddSystem("Dissipating sparks", core, rim, 360, false, 1.15f, 250f, .09f, 2.1f, ParticleSystemShapeType.Sphere, .35f, true, false);
+                    AddSystem("Fade motes", core, rim, 140, false, 1.4f, 90f, .12f, .8f, ParticleSystemShapeType.Sphere, .4f, false, false);
                     break;
             }
             int capacity = 0;
@@ -98,159 +73,43 @@ namespace Duelverse.Presentation
             if (capacity > MaxParticlesPerEffect) throw new InvalidOperationException("Effect exceeds particle budget.");
         }
 
-        private void Update()
+        private void CreateBeamCore(Color core, Color rim)
         {
-            if (!instancedMode || !active) return;
-            activeInstances.RemoveAll(value => value == null || !value.active);
-            if (activeInstances.Count == 0 || activeInstances[0] != this) return;
-            RenderAllInstanced();
+            var beam = new GameObject("Beam Core");
+            beam.transform.SetParent(transform, false);
+            var line = beam.AddComponent<LineRenderer>();
+            line.useWorldSpace = false;
+            line.positionCount = 2;
+            line.SetPosition(0, Vector3.zero);
+            line.SetPosition(1, new Vector3(0f, 0f, AuthoredBeamLength));
+            line.startWidth = .34f; line.endWidth = .10f;
+            line.startColor = core; line.endColor = rim;
+            line.textureMode = LineTextureMode.Stretch;
+            line.numCapVertices = 4; line.numCornerVertices = 2;
+            line.shadowCastingMode = ShadowCastingMode.Off;
+            line.receiveShadows = false;
+            line.sharedMaterial = GetSharedMaterial(true);
+            beam.AddComponent<DuelVfxBeamPulse>();
+            var glow = new GameObject("Beam Glow");
+            glow.transform.SetParent(transform, false);
+            var halo = glow.AddComponent<LineRenderer>();
+            halo.useWorldSpace = false;
+            halo.positionCount = 2;
+            halo.SetPosition(0, Vector3.zero);
+            halo.SetPosition(1, new Vector3(0f, 0f, AuthoredBeamLength));
+            halo.startWidth = .72f; halo.endWidth = .28f;
+            halo.startColor = rim; halo.endColor = new Color(rim.r, rim.g, rim.b, .15f);
+            halo.textureMode = LineTextureMode.Stretch;
+            halo.numCapVertices = 4;
+            halo.shadowCastingMode = ShadowCastingMode.Off;
+            halo.receiveShadows = false;
+            halo.sharedMaterial = GetSharedMaterial(true);
+            glow.AddComponent<DuelVfxBeamPulse>();
         }
 
-        private void RenderAllInstanced()
-        {
-            int quadLightCount = 0, quadDarkCount = 0;
-            int beamLightCount = 0, beamDarkCount = 0;
-            Camera camera = Camera.main;
-            Quaternion billboardRotation = camera == null ? Quaternion.identity : camera.transform.rotation;
-            foreach (var effect in activeInstances)
-            {
-                effect.AppendInstances(billboardRotation, ref quadLightCount, ref quadDarkCount,
-                    ref beamLightCount, ref beamDarkCount);
-            }
-            DrawInstances(GetQuadMesh(), new Color(1f, .82f, .25f, 1f),
-                quadLightMatrices, quadLightCount);
-            DrawInstances(GetQuadMesh(), new Color(.55f, .16f, 1f, 1f),
-                quadDarkMatrices, quadDarkCount);
-            DrawInstances(GetBeamMesh(), new Color(1f, .82f, .25f, 1f),
-                beamLightMatrices, beamLightCount);
-            DrawInstances(GetBeamMesh(), new Color(.55f, .16f, 1f, 1f),
-                beamDarkMatrices, beamDarkCount);
-        }
-
-        private void AppendInstances(Quaternion billboardRotation, ref int quadLightCount, ref int quadDarkCount,
-            ref int beamLightCount, ref int beamDarkCount)
-        {
-            float elapsed = Mathf.Max(0, Time.time - instancedStartedAt);
-            float duration = Duration(instancedKind);
-            float cycle = (elapsed % duration) / duration;
-            float fade = Mathf.Sin(cycle * Mathf.PI);
-            bool beam = instancedKind == DuelVfxKind.EnergyBeam;
-            Matrix4x4[] target = beam
-                ? (instancedElement == DuelVfxElement.Light ? beamLightMatrices : beamDarkMatrices)
-                : (instancedElement == DuelVfxElement.Light ? quadLightMatrices : quadDarkMatrices);
-            ref int count = ref beam
-                ? ref (instancedElement == DuelVfxElement.Light ? ref beamLightCount : ref beamDarkCount)
-                : ref (instancedElement == DuelVfxElement.Light ? ref quadLightCount : ref quadDarkCount);
-            for (int index = 0; index < instancedParticleCount; index++)
-            {
-                Vector3 position;
-                Vector3 scale;
-                Quaternion rotation;
-                ParticleTransform(instancedKind, index, cycle, elapsed, out position, out scale, out rotation);
-                Vector3 worldPosition = transform.TransformPoint(position);
-                // One camera-facing rotation per effect replaces 150-180 per-particle
-                // LookRotation calls. A billboard quad's orientation is identical for
-                // every particle at the arena's camera distance; only its local spin
-                // differs, which remains applied below.
-                Quaternion worldRotation = beam ? transform.rotation : billboardRotation;
-                if (count < target.Length)
-                    target[count++] = Matrix4x4.TRS(worldPosition, worldRotation * rotation,
-                        Vector3.Scale(scale, transform.lossyScale) * Mathf.Max(.001f, fade));
-            }
-        }
-
-        private static void DrawInstances(Mesh mesh, Color color, Matrix4x4[] matrices, int count)
-        {
-            for (int offset = 0; offset < count; offset += 1023)
-            {
-                int batch = Mathf.Min(1023, count - offset);
-                Array.Copy(matrices, offset, drawScratch, 0, batch);
-                if (instanceProperties == null) instanceProperties = new MaterialPropertyBlock();
-                instanceProperties.SetColor("_BaseColor", color);
-                instanceProperties.SetColor("_Color", color);
-                Graphics.DrawMeshInstanced(mesh, 0, GetSharedMaterial(), drawScratch, batch,
-                    instanceProperties, ShadowCastingMode.Off, false, 0,
-                    null, LightProbeUsage.Off);
-            }
-        }
-
-        private static int InstancedCount(DuelVfxKind kind) => kind switch
-        {
-            // The lightweight instanced layer now supplies only the authored
-            // soft-glow / beam texture. The GPU graph carries the full particle
-            // density, so duplicating 150-180 billboards per effect was pure
-            // overdraw and CPU matrix work.
-            DuelVfxKind.SummonCircle => 90,
-            DuelVfxKind.ChargeOrb => 80,
-            DuelVfxKind.EnergyBeam => 100,
-            DuelVfxKind.ImpactBurst => 90,
-            DuelVfxKind.NegationSparks => 80,
-            _ => 80
-        };
-
-        private static float Duration(DuelVfxKind kind) => kind switch
-        {
-            DuelVfxKind.ChargeOrb => 1.2f,
-            DuelVfxKind.EnergyBeam => .8f,
-            DuelVfxKind.ImpactBurst => 1.1f,
-            DuelVfxKind.NegationSparks => 1.4f,
-            _ => 2f
-        };
-
-        private static void ParticleTransform(DuelVfxKind kind, int index, float cycle,
-            float elapsed, out Vector3 position, out Vector3 scale, out Quaternion rotation)
-        {
-            float seed = index * 2.39996323f;
-            float jitter = Mathf.Repeat(index * .61803399f, 1f);
-            rotation = Quaternion.Euler(0, 0, seed * Mathf.Rad2Deg);
-            switch (kind)
-            {
-                case DuelVfxKind.EnergyBeam:
-                    float lane = Mathf.Repeat(jitter + elapsed * .7f, 1f);
-                    float angle = seed + elapsed * 9f;
-                    float radius = .02f + jitter * .13f;
-                    position = new Vector3(Mathf.Cos(angle) * radius, Mathf.Sin(angle) * radius,
-                        Mathf.Lerp(-1.4f, 1.4f, lane));
-                    scale = new Vector3(.18f + .12f * jitter, 1f, 1.1f + .8f * jitter);
-                    return;
-                case DuelVfxKind.SummonCircle:
-                    float summonAngle = seed + elapsed * (1.2f + jitter);
-                    float summonRadius = .65f + .75f * cycle + jitter * .3f;
-                    position = new Vector3(Mathf.Cos(summonAngle) * summonRadius,
-                        .08f + Mathf.Repeat(jitter + elapsed * .45f, 1f) * .9f,
-                        Mathf.Sin(summonAngle) * summonRadius);
-                    scale = Vector3.one * (.035f + .05f * (1f - cycle) + .025f * jitter);
-                    return;
-                case DuelVfxKind.ChargeOrb:
-                    float chargeAngle = seed + elapsed * 5f;
-                    float elevation = (jitter - .5f) * Mathf.PI;
-                    float chargeRadius = Mathf.Lerp(1.15f, .08f, cycle) * (.7f + .3f * jitter);
-                    position = new Vector3(Mathf.Cos(chargeAngle) * Mathf.Cos(elevation),
-                        Mathf.Sin(elevation), Mathf.Sin(chargeAngle) * Mathf.Cos(elevation)) * chargeRadius;
-                    scale = Vector3.one * (.025f + .065f * jitter);
-                    return;
-                case DuelVfxKind.ImpactBurst:
-                    float burstAngle = seed;
-                    float uplift = jitter * 2f - 1f;
-                    float flat = Mathf.Sqrt(Mathf.Max(0, 1f - uplift * uplift));
-                    Vector3 direction = new Vector3(Mathf.Cos(burstAngle) * flat, uplift,
-                        Mathf.Sin(burstAngle) * flat);
-                    position = direction * (cycle * (1.3f + jitter * 1.8f));
-                    scale = Vector3.one * (.055f + .12f * (1f - cycle) * jitter);
-                    return;
-                default:
-                    float sparkAngle = seed - elapsed * 3f;
-                    float sparkRadius = Mathf.Lerp(1.45f, .1f, cycle) * (.4f + .6f * jitter);
-                    position = new Vector3(Mathf.Cos(sparkAngle) * sparkRadius,
-                        Mathf.Sin(seed + elapsed * 2f) * .7f * (1f - cycle),
-                        Mathf.Sin(sparkAngle) * sparkRadius);
-                    scale = Vector3.one * (.025f + .045f * (1f - cycle));
-                    return;
-            }
-        }
-
-        private void AddSystem(string name, Color color, int capacity, bool loop, float lifetime, float count,
-            float size, float speed, ParticleSystemShapeType shapeType, float radius, bool stretched, bool horizontal)
+        private void AddSystem(string name, Color core, Color rim, int capacity, bool loop, float lifetime,
+            float rate, float size, float speed, ParticleSystemShapeType shapeType, float radius,
+            bool stretched, bool horizontal)
         {
             var child = new GameObject(name);
             child.transform.SetParent(transform, false);
@@ -261,101 +120,80 @@ namespace Duelverse.Presentation
             main.playOnAwake = false; main.loop = loop; main.duration = loop ? 2f : .1f;
             main.startLifetime = lifetime; main.startSpeed = speed; main.startSize = size;
             main.maxParticles = capacity; main.simulationSpace = ParticleSystemSimulationSpace.Local;
-            main.startColor = color;
+            main.startColor = new ParticleSystem.MinMaxGradient(core, rim);
             var emission = particles.emission;
-            if (loop) emission.rateOverTime = count;
-            else { emission.rateOverTime = 0; emission.SetBursts(new[] { new ParticleSystem.Burst(0, (short)count) }); }
+            if (loop) emission.rateOverTime = rate;
+            else { emission.rateOverTime = 0; emission.SetBursts(new[] { new ParticleSystem.Burst(0, (short)capacity) }); }
             var shape = particles.shape; shape.shapeType = shapeType; shape.radius = radius;
             if (shapeType == ParticleSystemShapeType.Cone) shape.angle = 2f;
-            var overLife = particles.colorOverLifetime; overLife.enabled = true;
+            var colorOverLife = particles.colorOverLifetime; colorOverLife.enabled = true;
             var gradient = new Gradient();
-            gradient.SetKeys(new[] { new GradientColorKey(Color.white, 0), new GradientColorKey(Color.white, 1) },
+            gradient.SetKeys(
+                new[] { new GradientColorKey(core, 0f), new GradientColorKey(rim, .35f), new GradientColorKey(core, 1f) },
                 new[] { new GradientAlphaKey(0f, 0f), new GradientAlphaKey(1f, .12f), new GradientAlphaKey(0f, 1f) });
-            overLife.color = gradient;
+            colorOverLife.color = gradient;
+            var sizeOverLife = particles.sizeOverLifetime; sizeOverLife.enabled = true;
+            sizeOverLife.size = new ParticleSystem.MinMaxCurve(1f, SizeCurve(stretched));
+            var noise = particles.noise;
+            noise.enabled = true; noise.strength = stretched ? .22f : .08f;
+            noise.frequency = .85f; noise.scrollSpeed = .4f; noise.damping = true;
             var renderer = child.GetComponent<ParticleSystemRenderer>();
-            renderer.sharedMaterial = GetSharedMaterial(); renderer.enableGPUInstancing = true;
-            // This transparent custom shader has no DOTS-instancing variant. Keep it on
-            // Unity's regular instancing path instead of registering it with the renderer group.
-            GpuDrivenRenderingProperty?.SetValue(renderer, false);
+            renderer.sharedMaterial = GetSharedMaterial(stretched);
+            renderer.enableGPUInstancing = true;
             renderer.sortMode = ParticleSystemSortMode.None;
             renderer.shadowCastingMode = ShadowCastingMode.Off; renderer.receiveShadows = false;
-            renderer.renderMode = ParticleSystemRenderMode.Mesh;
-            renderer.mesh = stretched ? GetBeamMesh() : GetQuadMesh();
-            renderer.alignment = stretched ? ParticleSystemRenderSpace.Velocity : ParticleSystemRenderSpace.View;
+            if (stretched)
+            {
+                renderer.renderMode = ParticleSystemRenderMode.Stretch;
+                renderer.lengthScale = 2.2f; renderer.velocityScale = .08f;
+            }
+            else renderer.renderMode = ParticleSystemRenderMode.Billboard;
             particles.Play();
         }
-        private static Material GetSharedMaterial()
+
+        private static AnimationCurve SizeCurve(bool stretched) => new AnimationCurve(
+            new Keyframe(0f, stretched ? .35f : .8f),
+            new Keyframe(.35f, 1f),
+            new Keyframe(1f, .15f));
+
+        private static Material GetSharedMaterial(bool beam)
         {
-            if (sharedMaterial != null) return sharedMaterial;
-            var template = Resources.Load<Material>("DuelVfx/FallbackMaterial");
-            var shader = Resources.Load<Shader>("DuelVfx/InstancedParticle");
-            if (shader == null) shader = Shader.Find("Duelverse/InstancedParticle");
-            if (shader != null && !shader.isSupported)
-            {
-                Debug.LogWarning("Duelverse instanced particle shader is unsupported; using the URP particle shader.");
-                shader = null;
-            }
-            if (shader == null) shader = Shader.Find("Universal Render Pipeline/Particles/Unlit");
-            if (shader == null && template != null) shader = template.shader;
+            if (beam ? beamMaterial != null : glowMaterial != null) return beam ? beamMaterial : glowMaterial;
+            var shader = Shader.Find("Duelverse/InstancedParticle");
+            if (shader == null || !shader.isSupported) shader = Shader.Find("Universal Render Pipeline/Particles/Unlit");
             if (shader == null) shader = Shader.Find("Particles/Standard Unlit");
             if (shader == null || !shader.isSupported)
                 throw new InvalidOperationException("No supported particle shader is available for the VFX fallback.");
-            sharedMaterial = new Material(shader);
-            sharedMaterial.name = "Duelverse fallback particles";
-            sharedMaterial.enableInstancing = true;
-            sharedMaterial.hideFlags = HideFlags.DontSave;
-            sharedMaterial.SetColor("_BaseColor", Color.white);
-            sharedMaterial.SetFloat("_Surface", 1);
-            sharedMaterial.SetFloat("_Blend", 0);
-            sharedMaterial.SetFloat("_SrcBlend", (float)BlendMode.SrcAlpha);
-            sharedMaterial.SetFloat("_DstBlend", (float)BlendMode.OneMinusSrcAlpha);
-            sharedMaterial.SetFloat("_ZWrite", 0);
-            sharedMaterial.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
-            sharedMaterial.renderQueue = (int)RenderQueue.Transparent;
-            var loaded = Resources.Load<Texture2D>("DuelVfx/SoftGlow");
-            var glowTexture = loaded != null ? loaded : DuelVfxTextures.SoftGlow;
-            sharedMaterial.SetTexture("_MainTex",glowTexture);
-            return sharedMaterial;
+            var material = new Material(shader) { name = beam ? "Duelverse beam material" : "Duelverse glow material", hideFlags = HideFlags.DontSave };
+            material.enableInstancing = true;
+            material.SetColor("_BaseColor", Color.white);
+            material.SetFloat("_RadialFade", beam ? .12f : 1f);
+            material.SetTexture("_MainTex", beam ? DuelVfxTextures.BeamStreak : DuelVfxTextures.SoftGlow);
+            material.SetTexture("_BaseMap", beam ? DuelVfxTextures.BeamStreak : DuelVfxTextures.SoftGlow);
+            material.SetFloat("_Surface", 1);
+            material.SetFloat("_Blend", 2);
+            material.SetFloat("_SrcBlend", (float)BlendMode.SrcAlpha);
+            material.SetFloat("_DstBlend", (float)BlendMode.One);
+            material.SetFloat("_ZWrite", 0);
+            material.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
+            material.renderQueue = (int)RenderQueue.Transparent;
+            if (beam) beamMaterial = material; else glowMaterial = material;
+            return material;
         }
-        private static Mesh GetQuadMesh()
+
+    }
+
+    /// <summary>Pulses the beam core so a held charge still reads as live energy.</summary>
+    public sealed class DuelVfxBeamPulse : MonoBehaviour
+    {
+        private LineRenderer line;
+        private float born;
+        private void Awake() { line = GetComponent<LineRenderer>(); born = Time.time; }
+        private void Update()
         {
-            if (sharedQuad != null) return sharedQuad;
-            sharedQuad = new Mesh { name = "Duelverse Particle Quad", hideFlags = HideFlags.DontSave };
-            sharedQuad.vertices = new[]
-            {
-                new Vector3(-.5f, -.5f, 0), new Vector3(.5f, -.5f, 0),
-                new Vector3(.5f, .5f, 0), new Vector3(-.5f, .5f, 0)
-            };
-            sharedQuad.uv = new[]
-            {
-                new Vector2(0, 0), new Vector2(1, 0), new Vector2(1, 1), new Vector2(0, 1)
-            };
-            sharedQuad.triangles = new[] { 0, 2, 1, 0, 3, 2 };
-            sharedQuad.RecalculateNormals();
-            sharedQuad.RecalculateBounds();
-            return sharedQuad;
-        }
-        private static Mesh GetBeamMesh()
-        {
-            if (sharedBeam != null) return sharedBeam;
-            sharedBeam = new Mesh { name = "Duelverse Particle Beam", hideFlags = HideFlags.DontSave };
-            sharedBeam.vertices = new[]
-            {
-                new Vector3(-.5f, 0, -.5f), new Vector3(.5f, 0, -.5f),
-                new Vector3(.5f, 0, .5f), new Vector3(-.5f, 0, .5f)
-            };
-            sharedBeam.uv = new[]
-            {
-                new Vector2(0, 0), new Vector2(1, 0), new Vector2(1, 1), new Vector2(0, 1)
-            };
-            sharedBeam.triangles = new[] { 0, 2, 1, 0, 3, 2 };
-            sharedBeam.RecalculateNormals();
-            sharedBeam.RecalculateBounds();
-            return sharedBeam;
-        }
-        private void OnDestroy()
-        {
-            activeInstances.Remove(this);
+            if (line == null) return;
+            float pulse = .82f + .18f * Mathf.Sin((Time.time - born) * 18f);
+            line.widthMultiplier = pulse;
         }
     }
 }

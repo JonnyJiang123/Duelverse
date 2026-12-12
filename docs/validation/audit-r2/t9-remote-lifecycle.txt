@@ -1,0 +1,20 @@
+Remote lifecycle gate evidence
+Date: 2026-12-12T09:14:11Z
+Unity: 6000.3.30f1, macOS arm64, batchmode
+Command: Unity -batchmode -projectPath client/UnityProject -duelArenaCheck -remoteLifecycleCheck
+
+REMOTE_LIFECYCLE_START
+REMOTE_CANCEL_TRIGGERED
+REMOTE_CANCEL_CHECK_PASSED
+REMOTE_DISCONNECT_READY
+REMOTE_GATEWAY_KILLED pid=21673
+REMOTE_DISCONNECT_CHECK_PASSED message=连接失败：The remote party closed the WebSocket connection without completing the close handshake.
+REMOTE_LIFECYCLE_CHECK_PASSED
+
+Notes:
+- The match was cancelled 3 seconds after entering Matching.
+- The cancel path waited at least 21 seconds, past the retired 20-second timeout window,
+  while asserting that DuelSessionManager.Error remained null.
+- The second matching attempt failed after the Gateway process was killed, and the UI
+  received the Chinese connection-failure message shown above.
+- This excerpt omits reconnect credentials and unrelated editor diagnostics.

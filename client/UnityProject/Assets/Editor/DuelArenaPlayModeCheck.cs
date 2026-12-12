@@ -85,7 +85,8 @@ public static class DuelArenaPlayModeCheck
                 Environment.GetCommandLineArgs().Contains("-replayTheatreCheck") ||
                 Environment.GetCommandLineArgs().Contains("-byocCheck") ||
                 Environment.GetCommandLineArgs().Contains("-windBotCheck") ||
-                Environment.GetCommandLineArgs().Contains("-remoteWebSocketCheck");
+                Environment.GetCommandLineArgs().Contains("-remoteWebSocketCheck") ||
+                Environment.GetCommandLineArgs().Contains("-remoteBannerCheck");
             EditorSceneManager.OpenScene(openLobby ? "Assets/Scenes/Lobby.unity" : ScenePath);
             EditorApplication.isPlaying = true;
             EditorApplication.update += WaitForPlayMode;
@@ -122,9 +123,11 @@ public static class DuelArenaPlayModeCheck
         bool byocCheck = Environment.GetCommandLineArgs().Contains("-byocCheck");
         bool windBotCheck = Environment.GetCommandLineArgs().Contains("-windBotCheck");
         bool remoteWebSocketCheck = Environment.GetCommandLineArgs().Contains("-remoteWebSocketCheck");
+        bool remoteBannerCheck = Environment.GetCommandLineArgs().Contains("-remoteBannerCheck");
+        bool remoteLifecycleCheck = Environment.GetCommandLineArgs().Contains("-remoteLifecycleCheck");
         bool visualBoardAllocationCheck = Environment.GetCommandLineArgs().Contains("-visualBoardAllocationCheck");
         Debug.Log("DUEL_ARENA_ENTERED_PLAYMODE lobby=" + lobbyCheck);
-        try { if (lobbyCheck) LobbyLoopPlayModeCheck.Start(); else if (!deckBuilderCheck && !monsterGalleryCheck && !replayTheatreCheck && !byocCheck && !windBotCheck && !remoteWebSocketCheck && !visualBoardAllocationCheck) Validate(); }
+        try { if (lobbyCheck) LobbyLoopPlayModeCheck.Start(); else if (!deckBuilderCheck && !monsterGalleryCheck && !replayTheatreCheck && !byocCheck && !windBotCheck && !remoteWebSocketCheck && !remoteBannerCheck && !remoteLifecycleCheck && !visualBoardAllocationCheck) Validate(); }
         catch (Exception ex) { Debug.LogException(ex); }
         if (deckBuilderCheck)
         {
@@ -161,6 +164,16 @@ public static class DuelArenaPlayModeCheck
             try { RemoteWebSocketPlayModeCheck.Start(); }
             catch (Exception ex) { Debug.LogException(ex); }
         }
+        if (remoteBannerCheck)
+        {
+            try { RemoteBannerPlayModeCheck.Start(); }
+            catch (Exception ex) { Debug.LogException(ex); }
+        }
+        if (remoteLifecycleCheck)
+        {
+            try { RemoteLifecyclePlayModeCheck.Start(); }
+            catch (Exception ex) { Debug.LogException(ex); }
+        }
         if (Environment.GetCommandLineArgs().Contains("-attackPointerCheck"))
         {
             try { AttackArrowPointerCheck.Start(); }
@@ -177,7 +190,7 @@ public static class DuelArenaPlayModeCheck
             catch (Exception ex) { Debug.LogException(ex); }
         }
         bool pointerCheck=Environment.GetCommandLineArgs().Contains("-handFanCheck") || Environment.GetCommandLineArgs().Contains("-attackPointerCheck") || Environment.GetCommandLineArgs().Contains("-chainPointerCheck") || Environment.GetCommandLineArgs().Contains("-hudPointerCheck");
-        finishAt = EditorApplication.timeSinceStartup + (lobbyCheck ? 55 : deckBuilderCheck ? 30 : monsterGalleryCheck ? 18 : replayTheatreCheck ? 55 : byocCheck ? 35 : windBotCheck ? 125 : remoteWebSocketCheck ? 45 : pointerCheck ? 8 : 2);
+        finishAt = EditorApplication.timeSinceStartup + (lobbyCheck ? 55 : deckBuilderCheck ? 30 : monsterGalleryCheck ? 18 : replayTheatreCheck ? 55 : byocCheck ? 35 : windBotCheck ? 125 : remoteWebSocketCheck ? 45 : remoteBannerCheck ? 8 : remoteLifecycleCheck ? 120 : pointerCheck ? 8 : 2);
         EditorApplication.update += Finish;
     }
     static void Finish()
@@ -189,6 +202,8 @@ public static class DuelArenaPlayModeCheck
         if (Environment.GetCommandLineArgs().Contains("-byocCheck") && ByocPlayModeCheck.Passed) finishAt = 0;
         if (Environment.GetCommandLineArgs().Contains("-windBotCheck") && WindBotPlayModeCheck.Passed) finishAt = 0;
         if (Environment.GetCommandLineArgs().Contains("-remoteWebSocketCheck") && RemoteWebSocketPlayModeCheck.Passed) finishAt = 0;
+        if (Environment.GetCommandLineArgs().Contains("-remoteBannerCheck") && RemoteBannerPlayModeCheck.Passed) finishAt = 0;
+        if (Environment.GetCommandLineArgs().Contains("-remoteLifecycleCheck") && RemoteLifecyclePlayModeCheck.Passed) finishAt = 0;
         if (EditorApplication.timeSinceStartup < finishAt) return;
         Debug.Log("DUEL_ARENA_PLAYMODE_CHECK " + (errors == 0 ? "PASS" : "FAIL") + " warnings/errors=" + errors);
         EditorApplication.Exit(errors == 0 ? 0 : 1);
@@ -210,7 +225,7 @@ public static class DuelArenaPlayModeCheck
             Check(config.GetSlot(BoardZone.Deck, p), new Vector3(6.8f * s, 0, -4.9f * s), p * 180);
             Check(config.GetSlot(BoardZone.ExtraDeck, p), new Vector3(-6.8f * s, 0, -4.9f * s), p * 180);
             Check(config.GetSlot(BoardZone.Graveyard, p), new Vector3(6.8f * s, 0, -2 * s), p * 180);
-            Check(config.GetSlot(BoardZone.Banished, p), new Vector3(6.8f * s, .05f, .2f * s), p * 180);
+            Check(config.GetSlot(BoardZone.Banished, p), new Vector3(6.8f * s, .05f, 1f * s), p * 180);
             Check(config.GetSlot(BoardZone.ExtraMonster, p, 5), new Vector3(-2.15f * s, 0, 0), p * 180);
             Check(config.GetSlot(BoardZone.ExtraMonster, p, 6), new Vector3(2.15f * s, 0, 0), p * 180);
         }

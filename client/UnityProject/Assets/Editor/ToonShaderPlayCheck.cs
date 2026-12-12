@@ -26,13 +26,16 @@ public static class ToonShaderPlayCheck
     }
     static void Check()
     {
-        var shader = AssetDatabase.LoadAssetAtPath<Shader>("Assets/Game/Presentation/Duelverse_ToonLit.shadergraph");
+        var shader = AssetDatabase.LoadAssetAtPath<Shader>("Assets/Game/Presentation/Duelverse_ToonLit.shader");
         var prefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Game/Monsters/AstralGenesis/90000001.prefab");
         if (shader == null || prefab == null || ShaderUtil.ShaderHasError(shader)) throw new Exception("Shader or monster unavailable");
         var model = UnityEngine.Object.Instantiate(prefab);
         var renderers = model.GetComponentsInChildren<Renderer>().Where(r => r is SkinnedMeshRenderer || r is MeshRenderer).ToArray();
         if (renderers.Length == 0) throw new Exception("Monster has no renderer");
         var material = new Material(shader); material.SetColor("_BaseColor", Color.white); material.SetColor("_EdgeColor", new Color(1f, .12f, .01f));
+        // Isolate the burn band from the always-on rim: any warm pixel in the
+        // mid-dissolve frame then comes from the dissolve edge itself.
+        material.SetFloat("_RimStrength", 0f);
         foreach (var renderer in renderers) renderer.materials = Enumerable.Repeat(material, renderer.sharedMaterials.Length).ToArray();
         var bounds = renderers[0].bounds; foreach (var renderer in renderers) bounds.Encapsulate(renderer.bounds);
         var cameraObject = new GameObject("Toon test camera"); var camera = cameraObject.AddComponent<Camera>();
@@ -43,14 +46,23 @@ public static class ToonShaderPlayCheck
         var lightObject = new GameObject("Toon test light"); var light = lightObject.AddComponent<Light>(); light.type = LightType.Directional; lightObject.transform.rotation = Quaternion.Euler(30, -30, 0);
         var rt = new RenderTexture(256, 256, 24, RenderTextureFormat.ARGB32); camera.targetTexture = rt;
         var texture = new Texture2D(256, 256, TextureFormat.RGB24, false);
-        int[] counts = new int[3]; int burns = 0; float[] amounts = { 0f, .5f, 1f };
+        int[] counts = new int[3]; int intactBurns = 0, burns = 0, warm = 0; int maxR = 0, maxG = 0, maxB = 0; float[] amounts = { 0f, .5f, 1f };
         for (int i = 0; i < amounts.Length; i++)
         {
             material.SetFloat("_Dissolve", amounts[i]); camera.Render(); camera.Render(); RenderTexture.active = rt; texture.ReadPixels(new Rect(0, 0, 256, 256), 0, 0); texture.Apply();
-            foreach (var c in texture.GetPixels32()) { if (c.r > 8 || c.g > 8 || c.b > 8) counts[i]++; if (i == 1 && c.r > 100 && c.r > c.g * 1.5f && c.g > c.b * 1.5f) burns++; }
+            foreach (var c in texture.GetPixels32())
+            {
+                if (c.r > 8 || c.g > 8 || c.b > 8) counts[i]++;
+                if (i == 0 && c.r > c.g + 20 && c.r > c.b + 20) intactBurns++;
+                // The burn edge is warm; reject neutral/grey pixels so a plain
+                // white base material cannot satisfy the assertion.
+                if (i == 1 && c.r > c.g + 20 && c.r > c.b + 20) burns++;
+                if (i == 1) { maxR = Mathf.Max(maxR, c.r); maxG = Mathf.Max(maxG, c.g); maxB = Mathf.Max(maxB, c.b); if (c.r > c.g + 20 && c.r > c.b + 20) warm++; }
+            }
         }
-        Debug.Log($"TOON_RENDER_COUNTS intact={counts[0]} mid={counts[1]} gone={counts[2]} burn={burns}");
-        if (counts[0] < 200 || counts[1] < 10 || counts[1] >= counts[0] || counts[2] != 0 || burns < 5) throw new Exception("Dissolve render did not meet coverage and edge criteria");
+        Debug.Log($"TOON_RENDER_COUNTS intact={counts[0]} mid={counts[1]} gone={counts[2]} intactBurn={intactBurns} burn={burns} warm={warm} max={maxR}/{maxG}/{maxB}");
+        if (intactBurns != 0) throw new Exception("Living monster (_Dissolve=0) emitted burn pixels: " + intactBurns);
+        if (counts[0] < 200 || counts[1] < 10 || counts[1] >= counts[0] || counts[2] != 0 || burns < 300) throw new Exception("Dissolve render did not meet coverage and edge criteria");
         RenderTexture.active = null; camera.targetTexture = null; UnityEngine.Object.DestroyImmediate(texture); UnityEngine.Object.DestroyImmediate(rt); UnityEngine.Object.DestroyImmediate(material); UnityEngine.Object.DestroyImmediate(model); UnityEngine.Object.DestroyImmediate(cameraObject); UnityEngine.Object.DestroyImmediate(lightObject);
     }
 }

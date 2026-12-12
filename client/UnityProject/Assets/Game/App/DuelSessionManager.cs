@@ -43,6 +43,8 @@ namespace Duelverse.App
         private string pendingReplayPath;
         private bool replaySessionActive;
         public ReplayPlaybackAdapter ReplayPlayback { get; private set; }
+        private Coroutine remoteMatchRoutine;
+        private float remoteFailureSince = -1f;
         private int humanSeat;
         private const string BeginnerAi = "beginner";
         private const string WindBotAi = "windbot";
@@ -82,9 +84,9 @@ namespace Duelverse.App
             if (Instance != null && Instance != this) { Destroy(gameObject); return; }
             Instance = this; DontDestroyOnLoad(gameObject); SceneManager.sceneLoaded += SceneLoaded;
             flow = gameObject.AddComponent<SessionFlowUi>();
-#if DEVELOPMENT_BUILD
+            // Shipped as well as development builds: tools/verify_windows_wine.sh
+            // must be able to run a complete OCGCore duel against the release player.
             if (Environment.GetCommandLineArgs().Contains("-duelverseSmoke")) gameObject.AddComponent<PlayerSmokeRunner>();
-#endif
             // Kept in release builds: the packaged remote smoke runner is the
             // only path that can verify two independent .app processes, kill -9
             // recovery and the persisted reconnect credential end to end.
@@ -117,6 +119,11 @@ namespace Duelverse.App
         }
         public void OpenReplayArena(string replayPath)
         {
+            if (string.IsNullOrWhiteSpace(replayPath) || !File.Exists(replayPath))
+            {
+                flow.ShowError("暂无可用回放。", ReturnToLobby);
+                return;
+            }
             if(replayTheatre!=null){Destroy(replayTheatre.gameObject);replayTheatre=null;}
             StartReplay(replayPath);
         }
@@ -147,7 +154,7 @@ namespace Duelverse.App
         private void Initialize()
         {
             EnsureLobbyData();
-            if(pendingRemoteConnection!=null){StartCoroutine(InitializeRemoteAsync(pendingRemoteConnection));return;}
+            if(pendingRemoteConnection!=null){remoteMatchRoutine=StartCoroutine(InitializeRemoteAsync(pendingRemoteConnection));return;}
             if(!string.IsNullOrWhiteSpace(pendingReplayPath)){InitializeReplay(pendingReplayPath);return;}
             var repository = CreateCardRepository();
             bot = CreateBot(repository);
@@ -192,7 +199,8 @@ namespace Duelverse.App
         {
             var board=Require<VisualBoardState>();var hand=Require<HandFanController>();var hud=Require<DuelHud>();
             hud.SetCardCatalog(cardCatalog);board.SetCardCatalog(cardCatalog);hand.ConfigureDetails(hud,cardCatalog);
-            if(board.GetComponent<ArenaVisuals>()==null)board.gameObject.AddComponent<ArenaVisuals>();
+            var arenaVisuals=board.GetComponent<ArenaVisuals>() ?? board.gameObject.AddComponent<ArenaVisuals>();
+            arenaVisuals.SetViewerSeat(seat);
             board.AreaClicked -= hud.ShowArea; board.AreaClicked += hud.ShowArea;
             board.Bind(adapter,seat);
             presentation=gameObject.AddComponent<DuelPresentationBridge>();
@@ -205,13 +213,15 @@ namespace Duelverse.App
             adapter=remote; adapter.OnPromptRequested+=OnPrompt;adapter.OnEventsProduced+=OnEvents;
             remote.InitializeDuel(new DuelStartConfig(new ulong[]{1,1,1,1},Array.Empty<uint>(),Array.Empty<uint>()),waitForFirstSnapshot:false);
             double deadline=Time.realtimeSinceStartupAsDouble+20;
-            while(!remote.HasSnapshot && !remote.Failed)
+            while(!remote.HasSnapshot && !remote.Failed && remoteSessionActive)
             {
                 remote.Pump();
                 if(Time.realtimeSinceStartupAsDouble>deadline){Fail(new TimeoutException("联机匹配超时。"));yield break;}
                 yield return null;
             }
-            if(remote.Failed){Fail(new InvalidOperationException(remote.LastError ?? "联机对局失败。"));yield break;}
+            remoteMatchRoutine=null;
+            if(!remoteSessionActive){yield break;}
+            if(remote.Failed){Fail(new InvalidOperationException("连接失败：" + (remote.LastError ?? "无法连接服务器。")));yield break;}
             humanSeat=remote.ViewerSeat;
             flow.Hide();
             BindScene(humanSeat);
@@ -223,7 +233,8 @@ namespace Duelverse.App
             hud.SetCardCatalog(cardCatalog); board.SetCardCatalog(cardCatalog);
             hand.ConfigureDetails(hud, cardCatalog); Require<DuelActionPanel>().SetCardCatalog(cardCatalog);
             chain.SetCardCatalog(cardCatalog); selections.SetCardCatalog(cardCatalog);
-            if (board.GetComponent<ArenaVisuals>() == null) board.gameObject.AddComponent<ArenaVisuals>();
+            var arenaVisuals = board.GetComponent<ArenaVisuals>() ?? board.gameObject.AddComponent<ArenaVisuals>();
+            arenaVisuals.SetViewerSeat(seat);
             board.AreaClicked -= hud.ShowArea; board.AreaClicked += hud.ShowArea;
             board.Bind(adapter, seat);
             presentation = gameObject.AddComponent<DuelPresentationBridge>();
@@ -241,6 +252,38 @@ namespace Duelverse.App
             {
                 remote.Pump();
                 SaveOnlineSession(remote);
+                if (remoteSessionActive && !replaySessionActive)
+                {
+                    if (remote.Failed)
+                    {
+                        if (remoteFailureSince < 0f) remoteFailureSince = Time.realtimeSinceStartup;
+                        flow.ShowBanner((remote.TerminalFailure ? "网络连接失败： " : "网络重连中… ") + (remote.LastError ?? "连接中断"));
+                        if (remote.TerminalFailure)
+                        {
+                            Fail(new InvalidOperationException("与服务器的连接已断开：" + (remote.LastError ?? "连接中断")));
+                            return;
+                        }
+                        if (Time.realtimeSinceStartup - remoteFailureSince > 15f)
+                        {
+                            Fail(new InvalidOperationException("与服务器的连接已断开：" + (remote.LastError ?? "连接中断")));
+                            return;
+                        }
+                    }
+                    else if (remote.Reconnecting || !remote.Connected)
+                    {
+                        if (remoteFailureSince < 0f) remoteFailureSince = Time.realtimeSinceStartup;
+                        flow.ShowBanner("网络重连中…");
+                        if (Time.realtimeSinceStartup - remoteFailureSince > 15f)
+                        {
+                            Fail(new InvalidOperationException("与服务器的连接已断开：重连超时"));
+                            return;
+                        }
+                    }
+                    else
+                    {
+                        if (remoteFailureSince >= 0f) { remoteFailureSince = -1f; flow.HideBanner(); }
+                    }
+                }
             }
             if (adapter == null || resultShown) return;
             if (replaySessionActive) return;
@@ -276,119 +319,5 @@ namespace Duelverse.App
             if (p is SelectUnselectPrompt k) return k.Player; if (p is SumSelectionPrompt l) return l.Player;
             throw new InvalidOperationException("Unsupported engine prompt " + p.MessageType);
         }
-        public bool SelectDeck(string deckId)
-        {
-            EnsureLobbyData();
-            if(!deckChoices.Any(deck=>deck.DeckId==deckId)) return false;
-            selectedDeckId=deckId; PlayerPrefs.SetString("Duelverse.SelectedDeck",selectedDeckId); PlayerPrefs.Save();
-            if(flow.View=="Lobby") ShowLobbyHome();
-            return true;
-        }
-        public void RefreshDeckChoices(string preferred=null) => LoadDeckChoices(preferred);
-        public void ReloadContentPacks()
-        {
-            lobbyDataLoaded=false;pack=null;packs.Clear();cardCatalog=null;deckChoices.Clear();builtInDeckIds.Clear();visualTiers.Clear();
-            EnsureLobbyData();ShowLobbyHome();
-        }
-        private void ShowLobbyHome()
-        {
-            EnsureLobbyData();
-            var selected=SelectedDeck() ?? throw new InvalidOperationException("No deck is available.");
-            string deckLabel=string.Equals(selected.Name,selected.DeckId,StringComparison.Ordinal)
-                ? selected.Name : selected.Name+" ("+selected.DeckId+")";
-            flow.ShowLobby(QuickDuel,()=>CycleDeck(-1),()=>CycleDeck(1),OpenDeckBuilder,OpenMonsterGallery,
-                OpenReplayTheatre,OpenRemoteDuel,CycleAiDifficulty,deckLabel,AiDisplayName,
-                HasSavedOnlineSession()?new Action(ResumeRemoteDuel):null);
-        }
-        private void OpenRemoteDuel()
-        {
-            string url=CommandLineValue("--remote-url")??
-                Environment.GetEnvironmentVariable("DUELVERSE_REMOTE_URL")??
-                PlayerPrefs.GetString("Duelverse.RemoteUrl","ws://127.0.0.1:8080/ws");
-            string playerId=CommandLineValue("--remote-player")??
-                Environment.GetEnvironmentVariable("DUELVERSE_REMOTE_PLAYER");
-            if(string.IsNullOrWhiteSpace(playerId))
-            {
-                playerId=PlayerPrefs.GetString("Duelverse.RemotePlayerId","");
-                if(string.IsNullOrWhiteSpace(playerId))
-                {
-                    playerId="player-"+Guid.NewGuid().ToString("N").Substring(0,12);
-                    PlayerPrefs.SetString("Duelverse.RemotePlayerId",playerId);PlayerPrefs.Save();
-                }
-            }
-            string displayName=CommandLineValue("--remote-name")??playerId;
-            var selected=SelectedDeck();
-            StartRemoteDuel(url,playerId,displayName,selectedDeckId,
-                selected?.Expanded(DeckSection.Main).ToArray(),selected?.Expanded(DeckSection.Extra).ToArray());
-        }
-        private void EnsureLobbyData()
-        {
-            if(lobbyDataLoaded) return;
-            aiDifficulty=PlayerPrefs.GetString("Duelverse.AiDifficulty",BeginnerAi);
-            if(aiDifficulty!=BeginnerAi && aiDifficulty!=WindBotAi) aiDifficulty=BeginnerAi;
-            contentRoot=ContentCatalogService.FindContentRoot();
-            Directory.CreateDirectory(UserPacksRoot);
-            var packRoots = new List<string>{Path.Combine(contentRoot,"packs"),UserPacksRoot};
-#if UNITY_EDITOR
-            var devUserPacks = Path.GetFullPath(Path.Combine(Application.dataPath,"../../../content/user_packs"));
-            if (devUserPacks != UserPacksRoot) packRoots.Add(devUserPacks);
-#endif
-            packs.AddRange(new CardPackLoader().ScanRoots(packRoots.ToArray()));
-            pack=packs.Single(candidate=>candidate.Manifest.PackId=="astral_genesis");
-            cardCatalog=ContentCatalogService.MergeCardCatalog(packs);
-            LoadDeckChoices(null);
-            lobbyDataLoaded=true;
-        }
-        private void LoadDeckChoices(string preferred)
-        {
-            string previous=preferred;
-            if(string.IsNullOrWhiteSpace(previous)) previous=selectedDeckId;
-            if(string.IsNullOrWhiteSpace(previous)) previous=PlayerPrefs.GetString("Duelverse.SelectedDeck","");
-            deckChoices.Clear(); builtInDeckIds.Clear(); visualTiers.Clear();
-            var discoveredDecks=new Dictionary<string,DuelDeckDefinition>(StringComparer.Ordinal);
-            foreach(var candidate in packs.OrderBy(value=>value.Manifest.Priority).ThenBy(value=>value.Manifest.PackId,StringComparer.Ordinal))
-                foreach(var deck in candidate.Decks)discoveredDecks[deck.Name]=ContentCatalogService.ToDefinition(deck);
-            foreach(var deck in discoveredDecks.Values.OrderBy(deck=>deck.Name,StringComparer.Ordinal))
-            {
-                deckChoices.Add(deck); builtInDeckIds.Add(deck.DeckId);
-            }
-            using(var builtIn=new DeckRepository(Path.Combine(pack.DirectoryPath,"duelverse.db"),true))
-            {
-                foreach(var tier in builtIn.LoadCardTiers()) visualTiers[tier.Key]=tier.Value;
-            }
-            string userDatabase = EnsureUserDatabase();
-            using(var repository=new DeckRepository(userDatabase,true))
-            {
-                var catalog=cardCatalog.ToDictionary(card=>(uint)card.Id);
-                foreach(var deck in repository.LoadDecks())
-                    if(!deckChoices.Any(existing=>existing.DeckId==deck.DeckId) && DeckRules.Validate(deck,catalog).IsValid)
-                        deckChoices.Add(deck);
-            }
-            selectedDeckId=deckChoices.Select(deck=>deck.DeckId).FirstOrDefault(id=>id==previous)
-                ?? deckChoices.Select(deck=>deck.DeckId).FirstOrDefault(id=>id=="astral_dragon")
-                ?? deckChoices.FirstOrDefault()?.DeckId;
-            if(!string.IsNullOrWhiteSpace(selectedDeckId))
-            {
-                PlayerPrefs.SetString("Duelverse.SelectedDeck",selectedDeckId); PlayerPrefs.Save();
-            }
-        }
-        private DuelDeckDefinition SelectedDeck()
-            => deckChoices.FirstOrDefault(deck=>deck.DeckId==selectedDeckId) ?? deckChoices.FirstOrDefault();
-        private void CycleDeck(int direction)
-        {
-            if(deckChoices.Count==0) return;
-            int current=Mathf.Max(0,deckChoices.FindIndex(deck=>deck.DeckId==selectedDeckId));
-            SelectDeck(deckChoices[(current+direction+deckChoices.Count)%deckChoices.Count].DeckId);
-        }
-        public bool SelectAiDifficulty(string difficulty)
-        {
-            if(difficulty!=BeginnerAi && difficulty!=WindBotAi) return false;
-            aiDifficulty=difficulty;PlayerPrefs.SetString("Duelverse.AiDifficulty",aiDifficulty);PlayerPrefs.Save();
-            if(flow.View=="Lobby")ShowLobbyHome();
-            return true;
-        }
-        private void CycleAiDifficulty()
-            => SelectAiDifficulty(aiDifficulty==BeginnerAi?WindBotAi:BeginnerAi);
-
     }
 }

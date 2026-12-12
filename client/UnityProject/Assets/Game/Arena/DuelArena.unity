@@ -1154,7 +1154,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 38cae9ca3b9834838baad4e2f66cdad4, type: 3}
-  m_Name:
+  m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Duelverse.UI.HandFanController
 --- !u!4 &562319896
 Transform:
@@ -1198,7 +1198,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 7e2fedd5e6cba432b9a1a5c8a7814aaf, type: 3}
-  m_Name:
+  m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Duelverse.UI.DuelHud
 --- !u!4 &566834987
 Transform:
@@ -2011,22 +2011,10 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 29f0fbb7b39ed4e339500ec415f91f4c, type: 3}
-  m_Name:
+  m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Duelverse.Presentation.MonsterVisualFactory
   hologramPrefab: {fileID: 5523180474009020004, guid: 1be9bef7ba79d4ebe89cc0b4ef298892, type: 3}
-  monsterPrefabs:
-  - cardCode: 90000001
-    prefab: {fileID: 5152308380350882928, guid: 326dbc60adcdc4c50ba8182b9f853f11, type: 3}
-  - cardCode: 90000002
-    prefab: {fileID: 2463470635340858144, guid: f194cb2580925480e991a3eba9a1b668, type: 3}
-  - cardCode: 90000003
-    prefab: {fileID: 911532285079274913, guid: 4ec975310502f446081d4b6f4c70c52a, type: 3}
-  - cardCode: 90000004
-    prefab: {fileID: 4406445979002315392, guid: 046dd4298dd4f4fc2bda9d14f8cafefd, type: 3}
-  - cardCode: 90000005
-    prefab: {fileID: 7760948108140152747, guid: d829db13c023848e9a61aa76167dbc81, type: 3}
-  - cardCode: 90000009
-    prefab: {fileID: 8146785021087330351, guid: 8c617d6ca39fa40f2bd8733d5362aaf2, type: 3}
+  monsterPrefabs: []
 --- !u!4 &1165728299
 Transform:
   m_ObjectHideFlags: 0
@@ -2609,7 +2597,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 3dabac48126304373a6a57e231350a0b, type: 3}
-  m_Name:
+  m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Duelverse.UI.DuelSelectionController
   layout: {fileID: 11400000, guid: 720e157e00b0e4f0a9c1e9cae8d7c739, type: 2}
 --- !u!4 &1339835511
@@ -2990,7 +2978,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 012ef77d52661469d86c488d5c654991, type: 3}
-  m_Name:
+  m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Duelverse.Presentation.AttackArrowController
   layout: {fileID: 11400000, guid: 720e157e00b0e4f0a9c1e9cae8d7c739, type: 2}
   arrowMaterial: {fileID: 2100000, guid: 337e4ca1e6437489ea1a61b5dd9a942a, type: 2}
@@ -3820,7 +3808,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 353fe67411ce84563b1639727012e3de, type: 3}
-  m_Name:
+  m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Duelverse.Presentation.VisualBoardState
   layout: {fileID: 11400000, guid: 720e157e00b0e4f0a9c1e9cae8d7c739, type: 2}
   factory: {fileID: 1165728298}
@@ -4092,7 +4080,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 0ec310191226f4c6c8e44c9395bb2674, type: 3}
-  m_Name:
+  m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Duelverse.UI.DuelActionPanel
 --- !u!4 &1995204029
 Transform:
@@ -4584,7 +4572,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 2e7afd347fd764973898903a6b526328, type: 3}
-  m_Name:
+  m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Duelverse.UI.ChainResponseOverlay
   timeoutSeconds: 28
 --- !u!4 &2078544254

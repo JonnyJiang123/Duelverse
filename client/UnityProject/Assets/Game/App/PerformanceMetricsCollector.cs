@@ -69,6 +69,14 @@ namespace Duelverse.App
             public long tenDuelGrowthBytes;
             public long liveObjectGrowth;
             public long maxLiveAssetProxyCount;
+            public int peakAddressableHandles;
+            public int activeAddressableHandles;
+            public int baselineMeshCount;
+            public int finalMeshCount;
+            public int baselineMaterialCount;
+            public int finalMaterialCount;
+            public int baselineFontCount;
+            public int finalFontCount;
             public string workingDirectory;
             public List<DuelRecord> duels = new List<DuelRecord>();
         }

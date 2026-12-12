@@ -14,7 +14,7 @@ namespace Duelverse.UI
     public enum MonsterGalleryAction { Idle, Summon, Ultimate, Hit, Destroy }
 
     /// <summary>Lobby-only model and presentation laboratory; it never creates or mutates duel state.</summary>
-    public sealed class MonsterGalleryUi : MonoBehaviour
+    public sealed partial class MonsterGalleryUi : MonoBehaviour
     {
         private readonly Dictionary<uint,GameObject> prefabs = new Dictionary<uint,GameObject>();
         private readonly Dictionary<uint,SqliteCard> cards = new Dictionary<uint,SqliteCard>();
@@ -24,6 +24,7 @@ namespace Duelverse.UI
         private Font font;
         private RectTransform canvas;
         private Transform modelRoot;
+        private Button socketButton;
         private GameObject currentModel;
         private GameObject target;
         private Animator currentAnimator;
@@ -38,6 +39,8 @@ namespace Duelverse.UI
         private ScrollRect monsterListScroll;
         private uint currentCardId;
         private float yaw, pitch = 16, distance = 6.2f;
+        private Vector3 cameraPivot = new Vector3(0,1.25f,0);
+        private float minimumDistance = 3.4f, maximumDistance = 10f;
         private bool socketsVisible;
         private bool allCompleted;
         private int playedUltimateCount;
@@ -85,9 +88,13 @@ namespace Duelverse.UI
             currentModel.name="Gallery Monster "+cardId;
             MonsterVisualFactory.PreparePreviewModel(currentModel);
             currentModel.transform.localPosition=Vector3.zero;
+            currentModel.transform.localRotation=Quaternion.Euler(0,180f,0);
+            SetLayerRecursively(currentModel,31);
             currentAnimator=currentModel.GetComponentInChildren<Animator>();
             if(currentAnimator==null) throw new InvalidOperationException("Gallery monster has no Animator: "+cardId);
             currentAnimator.CrossFade("Idle",0f);
+            FrameCurrentModel();
+            UpdatePresentationTarget();
             cards.TryGetValue(cardId,out var card);
             string name=card==null?cardId.ToString():card.Name;
             title.text=name+" · "+cardId;
@@ -106,7 +113,7 @@ namespace Duelverse.UI
 
         public void Zoom(float scrollDelta)
         {
-            distance=Mathf.Clamp(distance-scrollDelta*.35f,3.4f,10f);
+            distance=Mathf.Clamp(distance-scrollDelta*.35f,minimumDistance,maximumDistance);
             UpdateCamera();
         }
 
@@ -115,6 +122,11 @@ namespace Duelverse.UI
             socketsVisible=!socketsVisible;
             if(socketsVisible) RebuildSocketGuides(); else ClearSocketGuides();
             status.text=socketsVisible?"Socket 辅助线：开":"Socket 辅助线：关";
+            if(socketButton!=null)
+            {
+                var label=socketButton.GetComponentInChildren<Text>();
+                if(label!=null)label.text=socketsVisible?"关闭 Socket":"显示 Socket";
+            }
             return socketsVisible;
         }
 
@@ -130,16 +142,19 @@ namespace Duelverse.UI
             LastAction=action;
             if(action==MonsterGalleryAction.Idle)
             {
+                ResetDissolve();
                 currentAnimator.CrossFade("Idle",.1f);
                 status.text="待机";
                 return true;
             }
             if(action==MonsterGalleryAction.Hit || action==MonsterGalleryAction.Destroy)
             {
+                if(action==MonsterGalleryAction.Destroy) MonsterDissolveEffect.Begin(currentModel,.8f);
                 currentAnimator.SetTrigger(action==MonsterGalleryAction.Hit?"Hit":"Destroy");
                 status.text=action==MonsterGalleryAction.Hit?"受击":"破坏";
                 return true;
             }
+            ResetDissolve();
             var kind=action==MonsterGalleryAction.Summon?PresentationEventKind.Summon:PresentationEventKind.AttackCommitImpact;
             uint attribute=cards.TryGetValue(currentCardId,out var card)?(uint)card.Attribute:0;
             lastTemplate=resolver.Resolve(new PresentationEvent(kind,currentCardId,default),attribute);
@@ -173,7 +188,7 @@ namespace Duelverse.UI
             if (galleryCamera != null) galleryCamera.targetTexture = null;
             if (viewport != null) viewport.texture = null;
             if (previewTexture != null) { previewTexture.Release(); Destroy(previewTexture); previewTexture = null; }
-            if (font != null) { Destroy(font); font = null; }
+            font = null;
         }
 
         private IEnumerator PlayAllSequence()
@@ -191,93 +206,65 @@ namespace Duelverse.UI
             allCompleted=true; playingAll=false;
         }
 
-        private void BuildUi()
-        {
-            if(EventSystem.current==null)new GameObject("EventSystem",typeof(EventSystem),typeof(InputSystemUIInputModule));
-            font=Font.CreateDynamicFontFromOSFont(new[]{"PingFang SC","Arial"},24);
-            var root=new GameObject("Monster Gallery Canvas",typeof(RectTransform),typeof(Canvas),typeof(CanvasScaler),typeof(GraphicRaycaster));
-            root.transform.SetParent(transform,false);
-            canvas=root.GetComponent<RectTransform>();var canvasComponent=root.GetComponent<Canvas>();
-            canvasComponent.renderMode=RenderMode.ScreenSpaceOverlay;canvasComponent.sortingOrder=60;
-            var scaler=root.GetComponent<CanvasScaler>();scaler.uiScaleMode=CanvasScaler.ScaleMode.ScaleWithScreenSize;
-            scaler.referenceResolution=new Vector2(1920,1080);
-            var background=Panel("Background",canvas,new Vector2(1860,1030),Vector2.zero,new Color(.018f,.035f,.065f,.98f));
-            Label(background,"3D 怪兽图鉴与演出实验室",new Vector2(-570,465),38,new Vector2(700,70),TextAnchor.MiddleLeft);
-            Button(background,"返回大厅",new Vector2(765,465),new Vector2(220,54),Close);
-            var list=Panel("Monster List",background,new Vector2(390,820),new Vector2(-710,0),new Color(.04f,.09f,.13f,.99f));
-            Label(list,"怪兽目录 · "+prefabs.Count,new Vector2(0,365),25,new Vector2(340,54),TextAnchor.MiddleLeft);
-            // ScrollRect keeps the catalogue usable as the monster roster grows past six.
-            var viewportRectObj=new GameObject("Monster List Viewport",typeof(RectTransform),typeof(Image),typeof(RectMask2D));
-            viewportRectObj.transform.SetParent(list,false);
-            var listViewport=viewportRectObj.GetComponent<RectTransform>();
-            listViewport.sizeDelta=new Vector2(340,720);listViewport.anchoredPosition=new Vector2(0,0);
-            viewportRectObj.GetComponent<Image>().color=new Color(0,0,0,0.01f);
-            var content=new GameObject("Monster List Content",typeof(RectTransform));content.transform.SetParent(viewportRectObj.transform,false);
-            var listContent=content.GetComponent<RectTransform>();
-            listContent.anchorMin=new Vector2(0,1);listContent.anchorMax=new Vector2(1,1);listContent.pivot=new Vector2(.5f,1);
-            listContent.sizeDelta=new Vector2(0,Mathf.Max(720,prefabs.Count*96+20));listContent.anchoredPosition=Vector2.zero;
-            monsterListScroll=viewportRectObj.AddComponent<ScrollRect>();
-            monsterListScroll.viewport=listViewport;monsterListScroll.content=listContent;
-            monsterListScroll.horizontal=false;monsterListScroll.vertical=true;monsterListScroll.movementType=ScrollRect.MovementType.Clamped;
-            monsterListScroll.scrollSensitivity=30;
-            int index=0;
-            foreach(var pair in prefabs.OrderBy(pair=>pair.Key))
-            {
-                uint id=pair.Key;string name=cards.TryGetValue(id,out var card)?card.Name:id.ToString();
-                Button(listContent,name+"\n"+id,new Vector2(0,-52-index*92),new Vector2(320,80),()=>SelectMonster(id));
-                index++;
-            }
-            var viewportObject=new GameObject("Preview",typeof(RectTransform),typeof(RawImage));
-            viewportObject.transform.SetParent(background,false);
-            var viewportRect=viewportObject.GetComponent<RectTransform>();
-            viewportRect.sizeDelta=new Vector2(1060,770);viewportRect.anchoredPosition=new Vector2(80,0);
-            viewport=viewportObject.GetComponent<RawImage>();viewport.color=Color.white;viewport.raycastTarget=true;
-            viewport.gameObject.AddComponent<MonsterGalleryInput>().Configure(this);
-            var actions=Panel("Actions",background,new Vector2(310,820),new Vector2(765,0),new Color(.04f,.09f,.13f,.99f));
-            title=Label(actions,"",new Vector2(0,385),21,new Vector2(285,56),TextAnchor.MiddleLeft);
-            details=Label(actions,"",new Vector2(0,295),15,new Vector2(285,120),TextAnchor.UpperLeft);
-            Button(actions,"待机",new Vector2(0,175),new Vector2(270,54),()=>PlayAction(MonsterGalleryAction.Idle));
-            Button(actions,"召唤演出",new Vector2(0,105),new Vector2(270,54),()=>PlayAction(MonsterGalleryAction.Summon));
-            Button(actions,"必杀演出",new Vector2(0,35),new Vector2(270,54),()=>PlayAction(MonsterGalleryAction.Ultimate));
-            Button(actions,"受击",new Vector2(0,-35),new Vector2(270,54),()=>PlayAction(MonsterGalleryAction.Hit));
-            Button(actions,"破坏",new Vector2(0,-105),new Vector2(270,54),()=>PlayAction(MonsterGalleryAction.Destroy));
-            Button(actions,socketsVisible?"关闭 Socket":"显示 Socket",new Vector2(0,-175),new Vector2(270,54),()=>ToggleSockets());
-            Button(actions,"连播全部必杀",new Vector2(0,-245),new Vector2(270,54),PlayAllUltimates);
-            status=Label(actions,"拖拽旋转 · 滚轮缩放",new Vector2(0,-345),17,new Vector2(280,80),TextAnchor.MiddleCenter);
-        }
-
-        private void BuildStage()
-        {
-            var stage=new GameObject("Monster Gallery Stage");stage.transform.SetParent(transform,false);
-            modelRoot=new GameObject("Model Root").transform;modelRoot.SetParent(stage.transform,false);
-            target=new GameObject("Presentation Target");target.transform.SetParent(stage.transform,false);
-            target.transform.position=new Vector3(0,1.2f,3.4f);
-            galleryCamera=new GameObject("Gallery Camera",typeof(Camera)).GetComponent<Camera>();
-            galleryCamera.transform.SetParent(stage.transform,false);galleryCamera.clearFlags=CameraClearFlags.SolidColor;
-            galleryCamera.backgroundColor=new Color(.008f,.016f,.035f);galleryCamera.fieldOfView=34;
-            if(FindFirstObjectByType<AudioListener>()==null)galleryCamera.gameObject.AddComponent<AudioListener>();
-            if (previewTexture == null)
-            {
-                previewTexture=new RenderTexture(1280,800,24,RenderTextureFormat.ARGB32){name="Monster Gallery RenderTexture"};
-                previewTexture.Create();
-            }
-            galleryCamera.targetTexture=previewTexture;viewport.texture=previewTexture;
-            var lightObject=new GameObject("Gallery Key Light",typeof(Light));lightObject.transform.SetParent(stage.transform,false);
-            var light=lightObject.GetComponent<Light>();light.type=LightType.Directional;light.intensity=1.35f;
-            lightObject.transform.rotation=Quaternion.Euler(42,-32,0);
-            director=stage.AddComponent<PresentationDirector>();
-            UpdateCamera();
-        }
-
         private void UpdateCamera()
         {
             if(galleryCamera==null)return;
-            Vector3 pivot=new Vector3(0,1.25f,0);
             float yawRadians=yaw*Mathf.Deg2Rad,pitchRadians=pitch*Mathf.Deg2Rad;
             Vector3 offset=new Vector3(Mathf.Sin(yawRadians)*Mathf.Cos(pitchRadians),Mathf.Sin(pitchRadians),
                 -Mathf.Cos(yawRadians)*Mathf.Cos(pitchRadians))*distance;
-            galleryCamera.transform.position=pivot+offset;
-            galleryCamera.transform.LookAt(pivot);
+            galleryCamera.transform.position=cameraPivot+offset;
+            galleryCamera.transform.LookAt(cameraPivot);
+        }
+
+        private void FrameCurrentModel()
+        {
+            if(currentModel==null){cameraPivot=new Vector3(0,1.25f,0);distance=6.2f;return;}
+            var renderers=currentModel.GetComponentsInChildren<Renderer>(true)
+                .Where(renderer=>renderer!=null && renderer.enabled).ToArray();
+            if(renderers.Length==0){cameraPivot=new Vector3(0,1.25f,0);return;}
+            Bounds bounds=renderers[0].bounds;
+            foreach(var renderer in renderers.Skip(1))bounds.Encapsulate(renderer.bounds);
+            cameraPivot=bounds.center;
+            float radius=Mathf.Max(bounds.extents.x,bounds.extents.y,bounds.extents.z);
+            // Use the sphere's near side, not its center: the camera sits at
+            // `fit` from the pivot, so the closest surface is `fit - radius`.
+            // The extra factor keeps every projected corner inside the 8% safe
+            // area even for long models such as the dragon's snout and tail.
+            float fit=radius/Mathf.Tan(galleryCamera.fieldOfView*.5f*Mathf.Deg2Rad)*2.35f;
+            minimumDistance=Mathf.Max(3.4f,fit*.75f);
+            maximumDistance=Mathf.Max(12f,fit*2.2f);
+            distance=Mathf.Clamp(fit,minimumDistance,maximumDistance);
+        }
+
+        private void UpdatePresentationTarget()
+        {
+            if(target==null)return;
+            Transform anchor=currentModel==null?modelRoot:currentModel.transform;
+            Vector3 forward=anchor.forward.sqrMagnitude>.001f?anchor.forward:Vector3.forward;
+            // The target lives in the monster's actual forward hemisphere. A
+            // fixed +Z target made hound/guard models fire through their spines.
+            Vector3 side=Quaternion.Euler(0,24f,0)*forward;
+            target.transform.position=anchor.position+side.normalized*4.2f+Vector3.up*1.2f;
+        }
+
+        private void ResetDissolve()
+        {
+            if(currentModel==null)return;
+            var effect=currentModel.GetComponent<MonsterDissolveEffect>();
+            if(effect!=null)Destroy(effect);
+            foreach(var renderer in currentModel.GetComponentsInChildren<Renderer>(true))
+            {
+                if(!(renderer is MeshRenderer) && !(renderer is SkinnedMeshRenderer))continue;
+                foreach(var material in renderer.materials)
+                    if(material!=null && material.HasProperty("_Dissolve"))material.SetFloat("_Dissolve",0f);
+            }
+        }
+
+        private static void SetLayerRecursively(GameObject root,int layer)
+        {
+            if(root==null)return;
+            root.layer=layer;
+            foreach(Transform child in root.transform)SetLayerRecursively(child.gameObject,layer);
         }
 
         private void RebuildSocketGuides()
@@ -333,28 +320,6 @@ namespace Duelverse.UI
                 Destroy(guide);
             }
             socketGuides.Clear();
-        }
-
-        private RectTransform Panel(string name,Transform parent,Vector2 size,Vector2 position,Color color)
-        {
-            var obj=new GameObject(name,typeof(RectTransform),typeof(Image));obj.transform.SetParent(parent,false);
-            var rect=obj.GetComponent<RectTransform>();rect.sizeDelta=size;rect.anchoredPosition=position;
-            obj.GetComponent<Image>().color=color;return rect;
-        }
-
-        private Text Label(Transform parent,string value,Vector2 position,int size,Vector2 dimensions,TextAnchor alignment)
-        {
-            var obj=new GameObject("Label",typeof(RectTransform),typeof(Text));obj.transform.SetParent(parent,false);
-            var text=obj.GetComponent<Text>();text.font=font;text.text=value;text.fontSize=size;text.alignment=alignment;
-            text.color=new Color(.92f,.97f,1f);text.raycastTarget=false;text.horizontalOverflow=HorizontalWrapMode.Wrap;
-            text.rectTransform.anchoredPosition=position;text.rectTransform.sizeDelta=dimensions;return text;
-        }
-
-        private void Button(Transform parent,string value,Vector2 position,Vector2 size,Action action)
-        {
-            var rect=Panel(value,parent,size,position,new Color(.08f,.31f,.43f,.98f));
-            rect.gameObject.AddComponent<Button>().onClick.AddListener(()=>action());
-            Label(rect,value,Vector2.zero,17,size-new Vector2(12,6),TextAnchor.MiddleCenter);
         }
 
         private static bool Contains(string value,string pattern)=>value?.IndexOf(pattern,StringComparison.OrdinalIgnoreCase)>=0;

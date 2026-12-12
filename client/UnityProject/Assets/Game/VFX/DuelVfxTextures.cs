@@ -6,12 +6,13 @@ namespace Duelverse.Presentation
     /// <summary>Procedural, original VFX textures; no third-party imagery is shipped.</summary>
     public static class DuelVfxTextures
     {
-        private static Texture2D softGlow, runeCircle, shockwave;
+        private static Texture2D softGlow, runeCircle, shockwave, beamStreak;
         private static Material decalLight, decalDark;
 
         public static Texture2D SoftGlow => softGlow != null ? softGlow : softGlow = Generate(128, SoftGlowPixel);
         public static Texture2D RuneCircle => runeCircle != null ? runeCircle : runeCircle = Generate(256, RunePixel);
         public static Texture2D Shockwave => shockwave != null ? shockwave : shockwave = Generate(256, ShockwavePixel);
+        public static Texture2D BeamStreak => beamStreak != null ? beamStreak : beamStreak = Generate(256, BeamPixel);
 
         public static Material Decal(DuelVfxElement element)
         {
@@ -38,7 +39,9 @@ namespace Duelverse.Presentation
             var pixels=new Color32[size*size];
             for(int y=0;y<size;y++) for(int x=0;x<size;x++)
                 pixels[y*size+x]=pixel(x/(float)(size-1),y/(float)(size-1));
-            texture.SetPixels32(pixels); texture.Apply(false,true); return texture;
+            // Keep the CPU copy readable so the Editor VFX builder can serialize
+            // the same authored textures into importable PNG assets.
+            texture.SetPixels32(pixels); texture.Apply(false); return texture;
         }
         private static Color32 SoftGlowPixel(float x,float y)
         {
@@ -67,6 +70,21 @@ namespace Duelverse.Presentation
             float ring=Mathf.Clamp01(1f-Mathf.Abs(d-.78f)/.16f);
             float alpha=ring*ring*(3f-2f*ring);
             return new Color32(255,240,190,(byte)Mathf.RoundToInt(alpha*255f));
+        }
+        private static Color32 BeamPixel(float x,float y)
+        {
+            // U follows the beam length and V is the radial width for
+            // LineRenderer.Stretch. Keep RGB white everywhere so additive
+            // blending can never paint a black rectangle behind the beam.
+            float along=Mathf.Abs(x-.5f)*2f;
+            float across=Mathf.Abs(y-.5f)*2f;
+            float radial=Mathf.Clamp01(1f-across);
+            radial*=radial;
+            float ends=Mathf.SmoothStep(0f,1f,Mathf.Clamp01(x/.09f))
+                *Mathf.SmoothStep(0f,1f,Mathf.Clamp01((1f-x)/.09f));
+            float core=Mathf.Clamp01(1f-across*4f);
+            float alpha=Mathf.Clamp01(radial*.82f+core*.18f)*ends;
+            return new Color32(255,255,255,(byte)Mathf.RoundToInt(alpha*255f));
         }
     }
 }

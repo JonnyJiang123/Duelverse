@@ -1,5 +1,6 @@
 #nullable enable
 using System;
+using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
@@ -40,10 +41,14 @@ namespace Duelverse.EngineAdapter
         private bool resultRaised;
         private bool forcedReconnect;
         private bool failed;
+        private bool reconnecting;
+        private bool terminalFailure;
         private ulong lastAppliedSequence;
         private ulong lastPromptSequence;
         private readonly Queue<IReadOnlyList<DuelEvent>> pendingEventBatches = new Queue<IReadOnlyList<DuelEvent>>();
         private readonly Queue<DuelPrompt> pendingPrompts = new Queue<DuelPrompt>();
+        private readonly ConcurrentQueue<ClientCommandWire> outbound = new ConcurrentQueue<ClientCommandWire>();
+        private readonly SemaphoreSlim outboundSignal = new SemaphoreSlim(0, int.MaxValue);
 
         public event Action<IReadOnlyList<DuelEvent>>? OnEventsProduced;
         public event Action<DuelPrompt>? OnPromptRequested;
@@ -59,6 +64,8 @@ namespace Duelverse.EngineAdapter
         }
         public bool HasSnapshot { get { lock (gate) return state != null; } }
         public bool Failed { get { lock (gate) return failed; } }
+        public bool Reconnecting { get { lock (gate) return reconnecting; } }
+        public bool TerminalFailure { get { lock (gate) return terminalFailure; } }
         public string? LastError { get { lock (gate) return lastError; } }
 
         public RemoteWebSocketAdapter(RemoteDuelConnection connection, Action<string>? warning = null)
@@ -96,10 +103,27 @@ namespace Duelverse.EngineAdapter
                 initialized = true;
             }
             _ = Task.Run(RunConnectionLoopAsync);
-            if (waitForFirstSnapshot && !firstSnapshot.Wait(TimeSpan.FromSeconds(20)))
+            _ = Task.Run(SendLoopAsync);
+            if (waitForFirstSnapshot) WaitForFirstSnapshot();
+        }
+
+        /// <summary>
+        /// Blocking convenience for headless integration tests only. Unity uses
+        /// <c>waitForFirstSnapshot: false</c> and pumps <see cref="Pump"/> from
+        /// the main thread, so no UI callback ever blocks the render loop.
+        /// </summary>
+        private void WaitForFirstSnapshot()
+        {
+            DateTime deadline = DateTime.UtcNow.AddSeconds(20);
+            bool terminal;
+            lock (gate) terminal = failed && terminalFailure;
+            while (!firstSnapshot.IsSet && !terminal && DateTime.UtcNow < deadline)
+            {
+                System.Threading.Thread.Sleep(10);
+                lock (gate) terminal = failed && terminalFailure;
+            }
+            if (!firstSnapshot.IsSet)
                 throw new InvalidOperationException(lastError ?? "Timed out waiting for the remote duel snapshot.");
-            if (waitForFirstSnapshot && lastError != null && state == null)
-                throw new InvalidOperationException(lastError);
         }
 
         public void StepUntilAwaitingOrEnd()
@@ -158,12 +182,11 @@ namespace Duelverse.EngineAdapter
                 };
                 prompt = null;
             }
-            try { SendAsync(command).GetAwaiter().GetResult(); }
-            catch (Exception exception)
-            {
-                lock (gate) lastError = exception.Message;
-                throw;
-            }
+            // Never block the Unity main thread on the network. The background
+            // send loop reports transport failures through lastError/Failed,
+            // which Pump()/Update surfaces on the next main-thread tick.
+            outbound.Enqueue(command);
+            outboundSignal.Release();
             return true;
         }
 
@@ -235,6 +258,8 @@ namespace Duelverse.EngineAdapter
                 }
                 else raiseResult = false;
                 lastError = null; failed = false;
+                reconnecting = false;
+                terminalFailure = false;
                 if (deliverEvents && visualEvents.Length > 0) pendingEventBatches.Enqueue(visualEvents);
                 if (raiseResult) pendingEventBatches.Enqueue(new DuelEvent[] { win! });
                 if (promptChanged) pendingPrompts.Enqueue(decodedPrompt!);
@@ -307,6 +332,7 @@ namespace Duelverse.EngineAdapter
             firstSnapshot.Dispose();
             stateChanged.Dispose();
             sendGate.Dispose();
+            outboundSignal.Dispose();
             lifetime.Dispose();
         }
     }

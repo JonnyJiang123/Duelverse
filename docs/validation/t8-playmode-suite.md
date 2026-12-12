@@ -1,9 +1,11 @@
 # T8 整改后 — Unity PlayMode 自动化套件（最终 13/13 PASS）
 
+> **历史文档说明**：本文记录 T8 时点的 13 项 PlayMode 结果，保留 `13/13` 用于对照，不再作为当前发版依据。当时 `/tmp` 日志已清理；当前有效检查清单与结果见 [t9-release-gate.md](t9-release-gate.md)。
+
 验证日期：2026-12-06
 Unity：6000.3.30f1（Editor PlayMode，批处理图形模式）
 工程：`client/UnityProject`
-原始日志：`/tmp/t8-playmode-suite/`（每个检查独立 `-batchmode` 进程，退出码 0）
+原始日志：历史临时目录（已清理，每个检查使用独立 `-batchmode` 进程，退出码 0）
 
 ## 检查清单
 
@@ -38,9 +40,11 @@ Unity：6000.3.30f1（Editor PlayMode，批处理图形模式）
 for flag in visualBoardCheck visualBoardAllocationCheck lobbyLoopCheck monsterGalleryCheck \
   deckBuilderCheck replayTheatreCheck byocCheck windBotCheck duelVfxGraphCheck \
   duelVfxFallbackCheck attackPresentationCheck presentationBridgeCheck remoteWebSocketCheck; do
+  mkdir -p "$HOME/duelverse-validation/t8-playmode-suite"
   /Applications/Unity/Hub/Editor/6000.3.30f1/Unity.app/Contents/MacOS/Unity \
     -projectPath client/UnityProject -batchmode -nographics \
-    -executeMethod Duelverse.Editor.PlayModeGateRunner.Run -logFile /tmp/t8-playmode-suite/-$flag.log
+    -executeMethod Duelverse.Editor.PlayModeGateRunner.Run \
+    -logFile "$HOME/duelverse-validation/t8-playmode-suite/-$flag.log"
 done
 ```
 

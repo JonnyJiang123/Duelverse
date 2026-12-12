@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Runtime.InteropServices;
 using Duelverse.Core;
 using Duelverse.EngineAdapter;
 using Duelverse.EngineAdapter.Native;
@@ -58,8 +59,41 @@ namespace Duelverse.App
         {
             Directory.CreateDirectory(Application.persistentDataPath);
             string userDatabase = Path.Combine(Application.persistentDataPath, "duelverse_user.db");
-            if (!File.Exists(userDatabase)) File.Copy(baseDatabasePath, userDatabase);
+            if (!File.Exists(userDatabase))
+            {
+                // Copy through a fresh writable stream: File.Copy preserves the source
+                // POSIX mode (0444 inside a read-only .app), which would make the first
+                // save fail with "attempt to write a readonly database".
+                using (var source = File.OpenRead(baseDatabasePath))
+                using (var target = new FileStream(userDatabase, FileMode.Create, FileAccess.Write, FileShare.None))
+                    source.CopyTo(target);
+                RestoreWritable(userDatabase);
+            }
+            else
+            {
+                RestoreWritable(userDatabase);
+            }
             return userDatabase;
         }
+
+        private static void RestoreWritable(string path)
+        {
+            File.SetAttributes(path, FileAttributes.Normal);
+#if UNITY_STANDALONE_OSX || UNITY_STANDALONE_LINUX || UNITY_EDITOR_OSX
+            try
+            {
+                // 0644: owner read/write, group/other read. .NET Standard 2.1 has no
+                // File.SetUnixFileMode, so call the POSIX chmod directly.
+                chmod(path, 0x1A4);
+            }
+            catch (DllNotFoundException) { }
+            catch (EntryPointNotFoundException) { }
+#endif
+        }
+
+#if UNITY_STANDALONE_OSX || UNITY_STANDALONE_LINUX || UNITY_EDITOR_OSX
+        [DllImport("libc", EntryPoint = "chmod", SetLastError = true)]
+        private static extern int chmod(string path, uint mode);
+#endif
     }
 }

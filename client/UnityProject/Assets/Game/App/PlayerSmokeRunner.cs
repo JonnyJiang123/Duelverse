@@ -1,11 +1,12 @@
-#if DEVELOPMENT_BUILD
 using System;
 using System.IO;
 using System.Linq;
 using Duelverse.Core;
 using Duelverse.EngineAdapter;
+using Duelverse.Presentation;
 using Duelverse.Protocol;
 using UnityEngine;
+using System.Collections;
 
 namespace Duelverse.App
 {
@@ -16,14 +17,25 @@ namespace Duelverse.App
         private HeuristicDuelBot player;
         private float deadline;
         private int decisions;
-        private void Start()
+        private bool addressablesStarted, addressablesDone;
+        private float addressablesDeadline;
+        private IEnumerator Start()
         {
+            // Keep the lobby up long enough for the Wine gate to capture a
+            // readable screenshot, then run a full local OCGCore duel.
+            Debug.Log("DUELVERSE_PLAYER_SMOKE_LOBBY");
+            yield return new WaitForSecondsRealtime(6f);
             try
             {
                 string root = Path.Combine(Application.streamingAssetsPath, "Duelverse");
                 var pack = new CardPackLoader().Scan(Path.Combine(root, "packs")).Single();
+                string userDatabase = ContentCatalogService.EnsureUserDatabase(
+                    Path.Combine(pack.DirectoryPath, "duelverse.db"));
+                using (var writable = new DeckRepository(userDatabase)) writable.VerifyWritable();
+                Debug.Log("DUELVERSE_SQLITE_WRITE_OK path=" + userDatabase);
                 player = new HeuristicDuelBot(new PackCardRepository(pack, Path.Combine(root, "shared/ignis")));
                 session = DuelSessionManager.Instance; deadline = Time.realtimeSinceStartup + 30; session.QuickDuel();
+                Debug.Log("DUELVERSE_PLAYER_SMOKE_ARENA");
             }
             catch (Exception e) { Fail(e); }
         }
@@ -32,6 +44,25 @@ namespace Duelverse.App
             if (session == null) return;
             try
             {
+                    if (!addressablesStarted && session.Adapter != null)
+                    {
+                        addressablesStarted = true;
+                        addressablesDeadline = Time.realtimeSinceStartup + 20;
+                        var factory = FindFirstObjectByType<MonsterVisualFactory>();
+                        if (factory == null) throw new InvalidOperationException("Monster factory missing.");
+                        factory.CreateMonsterAsync(90000001, factory.transform, loaded =>
+                        {
+                            if (loaded == null) { Fail(new InvalidOperationException("Addressables monster probe failed.")); return; }
+                            if (MonsterVisualFactory.PeakActiveAddressableHandles <= 0)
+                            { Fail(new InvalidOperationException("Addressables handle peak stayed zero.")); return; }
+                            factory.ReleaseMonster(loaded);
+                            if (MonsterVisualFactory.ActiveAddressableMonsterHandles != 0)
+                            { Fail(new InvalidOperationException("Addressables handles leaked after release.")); return; }
+                            addressablesDone = true;
+                        });
+                    }
+                    if (addressablesStarted && !addressablesDone && Time.realtimeSinceStartup > addressablesDeadline)
+                        throw new TimeoutException("Addressables monster probe timed out.");
                 if (Time.realtimeSinceStartup > deadline) throw new TimeoutException("Packaged duel timed out");
                 if (session.Error != null) throw new InvalidOperationException(session.Error);
                 if (session.HasResult && session.GetComponent<SessionFlowUi>().View == "Result")
@@ -55,4 +86,3 @@ namespace Duelverse.App
         private static void Fail(Exception e) { Debug.LogException(e); Application.Quit(1); }
     }
 }
-#endif

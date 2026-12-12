@@ -1,4 +1,5 @@
 using System.Linq;
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.Rendering;
 using UnityEngine.Rendering.Universal;
@@ -10,6 +11,13 @@ namespace Duelverse.Presentation
     {
         private GameObject postObject;
         private bool applied;
+        private readonly List<Mesh> ownedMeshes = new List<Mesh>();
+        private readonly List<Material> ownedMaterials = new List<Material>();
+        private VolumeProfile ownedProfile;
+        private Material skyboxMaterial;
+        private Vector3 cameraHomePosition;
+        private Quaternion cameraHomeRotation;
+        private bool cameraHomeCaptured;
 
         private void Awake() => Apply();
 
@@ -28,13 +36,36 @@ namespace Duelverse.Presentation
         {
             var camera = Camera.main;
             if (camera == null) return;
-            camera.clearFlags = CameraClearFlags.SolidColor;
-            camera.backgroundColor = new Color(.006f,.012f,.032f);
+            camera.clearFlags = CameraClearFlags.Skybox;
             camera.fieldOfView = 42f;
             if (camera.GetComponent<UniversalAdditionalCameraData>() is { } data)
             {
                 data.renderPostProcessing = true;
                 data.antialiasing = AntialiasingMode.FastApproximateAntialiasing;
+            }
+        }
+
+        /// <summary>Mirrors the main camera for seat 1 so each player always
+        /// sees their own half at the bottom of the screen.</summary>
+        public void SetViewerSeat(int seat)
+        {
+            var camera = Camera.main;
+            if (camera == null) return;
+            if (!cameraHomeCaptured)
+            {
+                cameraHomePosition = camera.transform.position;
+                cameraHomeRotation = camera.transform.rotation;
+                cameraHomeCaptured = true;
+            }
+            if (seat == 1)
+            {
+                camera.transform.position = new Vector3(cameraHomePosition.x, cameraHomePosition.y, -cameraHomePosition.z);
+                Vector3 euler = cameraHomeRotation.eulerAngles;
+                camera.transform.rotation = Quaternion.Euler(euler.x, euler.y + 180f, euler.z);
+            }
+            else
+            {
+                camera.transform.SetPositionAndRotation(cameraHomePosition, cameraHomeRotation);
             }
         }
 
@@ -48,6 +79,7 @@ namespace Duelverse.Presentation
             volume.priority = 10;
             var profile = ScriptableObject.CreateInstance<VolumeProfile>();
             profile.name = "Duelverse Arena Profile";
+            ownedProfile = profile;
             var bloom = profile.Add<Bloom>(true);
             bloom.threshold.Override(1f);
             bloom.intensity.Override(.85f);
@@ -110,6 +142,7 @@ namespace Duelverse.Presentation
             var merged = new Mesh { name = "Arena Slots (merged)" };
             merged.indexFormat = IndexFormat.UInt32;
             merged.CombineMeshes(combines, true, true);
+            ownedMeshes.Add(merged);
             var mergedObject = new GameObject("Arena Slots (merged)");
             mergedObject.transform.SetParent(transform);
             mergedObject.transform.SetPositionAndRotation(Vector3.zero, Quaternion.identity);
@@ -127,7 +160,7 @@ namespace Duelverse.Presentation
             name.StartsWith("Monster_P") || name.StartsWith("SpellTrap_P") ||
             name.StartsWith("ExtraMonster_P") || name.StartsWith("Field_P");
 
-        private static Material CreateArenaMaterial(string materialName, bool slot)
+        private Material CreateArenaMaterial(string materialName, bool slot)
         {
             var shader = Shader.Find("Universal Render Pipeline/Lit") ?? Shader.Find("Universal Render Pipeline/Unlit");
             if (shader == null) return null;
@@ -136,6 +169,7 @@ namespace Duelverse.Presentation
                 name = materialName + " (Arena HDR)",
                 enableInstancing = true
             };
+            ownedMaterials.Add(material);
             material.SetColor("_BaseColor",slot ? new Color(.045f,.16f,.22f) : new Color(.014f,.03f,.07f));
             material.EnableKeyword("_EMISSION");
             material.SetColor("_EmissionColor",slot ? new Color(.04f,.38f,.55f) : new Color(.01f,.05f,.14f));
@@ -147,21 +181,33 @@ namespace Duelverse.Presentation
             if (transform.Find("Astral Backdrop") != null) return;
             var root = new GameObject("Astral Backdrop");
             root.transform.SetParent(transform,false);
+            // A procedural nebula/star dome replaces the near-black procedural
+            // ground hemisphere that dominated the top-down camera view.
+            var skyShader = Shader.Find("Duelverse/AstralSky") ?? Shader.Find("Skybox/Procedural");
+            if (skyShader != null)
+            {
+                skyboxMaterial = new Material(skyShader) { name = "Astral Skybox" };
+                ownedMaterials.Add(skyboxMaterial);
+                if (skyboxMaterial.HasProperty("_ZenithColor"))
+                {
+                    skyboxMaterial.SetColor("_ZenithColor", new Color(.025f,.045f,.14f));
+                    skyboxMaterial.SetColor("_HorizonColor", new Color(.08f,.11f,.28f));
+                    skyboxMaterial.SetColor("_GroundColor", new Color(.015f,.025f,.07f));
+                    skyboxMaterial.SetFloat("_StarIntensity", 1.35f);
+                }
+                else
+                {
+                    skyboxMaterial.SetColor("_SkyTint", new Color(.04f,.06f,.16f));
+                    skyboxMaterial.SetColor("_GroundColor", new Color(.025f,.04f,.11f));
+                    skyboxMaterial.SetFloat("_AtmosphereThickness", .8f);
+                    skyboxMaterial.SetFloat("_Exposure", 1.2f);
+                }
+                RenderSettings.skybox = skyboxMaterial;
+            }
             var shader = Shader.Find("Universal Render Pipeline/Lit") ?? Shader.Find("Universal Render Pipeline/Unlit");
             if (shader == null) return;
-            var wallMaterial = new Material(shader) { name = "Astral Backdrop Wall" };
-            wallMaterial.SetColor("_BaseColor",new Color(.008f,.02f,.07f));
-            wallMaterial.EnableKeyword("_EMISSION");
-            wallMaterial.SetColor("_EmissionColor",new Color(.03f,.09f,.32f));
-            var wall = GameObject.CreatePrimitive(PrimitiveType.Quad);
-            wall.name = "Astral Horizon";
-            wall.transform.SetParent(root.transform,false);
-            wall.transform.position = new Vector3(0,3.2f,9.8f);
-            wall.transform.rotation = Quaternion.Euler(0,180,0);
-            wall.transform.localScale = new Vector3(26,9,1);
-            Destroy(wall.GetComponent<Collider>());
-            wall.GetComponent<MeshRenderer>().sharedMaterial = wallMaterial;
             var trimMaterial = new Material(shader) { name = "Astral Board Trim" };
+            ownedMaterials.Add(trimMaterial);
             trimMaterial.SetColor("_BaseColor",new Color(.02f,.35f,.5f));
             trimMaterial.EnableKeyword("_EMISSION");
             trimMaterial.SetColor("_EmissionColor",new Color(.2f,2.2f,3.4f));
@@ -172,7 +218,7 @@ namespace Duelverse.Presentation
             MergeTrim(root.transform, trimMaterial);
         }
 
-        private static void MergeTrim(Transform root, Material trimMaterial)
+        private void MergeTrim(Transform root, Material trimMaterial)
         {
             var filters = root.GetComponentsInChildren<MeshFilter>(true)
                 .Where(filter => filter.gameObject.name.EndsWith("Trim", System.StringComparison.Ordinal))
@@ -187,6 +233,7 @@ namespace Duelverse.Presentation
                 };
             var merged = new Mesh { name = "Astral Board Trim (merged)" };
             merged.CombineMeshes(combines, true, true);
+            ownedMeshes.Add(merged);
             var mergedObject = new GameObject("Astral Board Trim (merged)");
             mergedObject.transform.SetParent(root);
             mergedObject.transform.SetPositionAndRotation(Vector3.zero, Quaternion.identity);
@@ -207,6 +254,20 @@ namespace Duelverse.Presentation
             Destroy(strip.GetComponent<Collider>());
             strip.GetComponent<MeshRenderer>().sharedMaterial = material;
             strip.GetComponent<MeshRenderer>().shadowCastingMode = ShadowCastingMode.Off;
+        }
+
+        private void OnDestroy()
+        {
+            if (skyboxMaterial != null && RenderSettings.skybox == skyboxMaterial) RenderSettings.skybox = null;
+            skyboxMaterial = null;
+            foreach (var mesh in ownedMeshes) if (mesh != null) Destroy(mesh);
+            ownedMeshes.Clear();
+            foreach (var material in ownedMaterials) if (material != null) Destroy(material);
+            ownedMaterials.Clear();
+            if (postObject != null) Destroy(postObject);
+            postObject = null;
+            if (ownedProfile != null) Destroy(ownedProfile);
+            ownedProfile = null;
         }
     }
 }

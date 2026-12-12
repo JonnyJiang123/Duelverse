@@ -8,3 +8,4 @@
 *.prefab -whitespace
 *.unity -whitespace
 *.mat -whitespace
+*.vfx -whitespace

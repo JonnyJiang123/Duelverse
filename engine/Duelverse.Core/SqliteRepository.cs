@@ -23,6 +23,15 @@ namespace Duelverse.Core
         public string Name { get; internal set; } = "";
         public string Description { get; internal set; } = "";
         public IReadOnlyList<string> EffectStrings { get; internal set; } = Array.Empty<string>();
+
+        public SqliteCard() { }
+
+        public SqliteCard(long id, string name, long type, long attack, long defense, long level,
+            ulong race = 0, long attribute = 0, long category = 0)
+        {
+            Id = id; Name = name; Type = type; Attack = attack; Defense = defense;
+            Level = level; Race = race; Attribute = attribute; Category = category;
+        }
     }
 
     // Reads the standard cards.cdb schema without UnityEngine or managed provider dependencies.

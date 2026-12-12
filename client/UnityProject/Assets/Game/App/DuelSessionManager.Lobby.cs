@@ -58,7 +58,8 @@ namespace Duelverse.App
                 CreateCardRepository(),
                 message=>Debug.LogWarning(message),
                 (kind,text)=>{if(kind==OcgLogType.Error||kind==OcgLogType.FromScript)Debug.LogError(text);}),
-                CloseReplayTheatre,OpenReplayArena);
+                CloseReplayTheatre,OpenReplayArena,
+                code=>cardCatalog.FirstOrDefault(card=>checked((uint)card.Id)==code)?.Name);
         }
         private void CloseReplayTheatre()
         {
@@ -86,6 +87,9 @@ namespace Duelverse.App
         }
         private void StopDuel()
         {
+            if (remoteMatchRoutine != null) { StopCoroutine(remoteMatchRoutine); remoteMatchRoutine = null; }
+            remoteFailureSince = -1f;
+            flow.HideBanner();
             var replayController=GetComponent<ReplaySessionController>();
             if(replayController!=null)Destroy(replayController);
             if (presentation != null) { presentation.Unbind(); Destroy(presentation); presentation = null; }

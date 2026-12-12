@@ -28,7 +28,13 @@ public static class DuelVfxFallbackPlayCheck
             var effect = DuelVfxFallback.Create(kind, element);
             var systems = effect.GetComponentsInChildren<ParticleSystem>();
             int capacity = systems.Sum(s => s.main.maxParticles);
-            if (systems.Length < 2 || capacity > DuelVfxFallback.MaxParticlesPerEffect) throw new Exception("Invalid capacity for " + kind);
+            // EnergyBeam layers a continuous LineRenderer core with one streak
+            // particle system; every other effect uses two or more systems.
+            bool hasLayeredCore = kind == DuelVfxKind.EnergyBeam
+                ? effect.GetComponentsInChildren<LineRenderer>().Length > 0
+                : systems.Length >= 2;
+            if (!hasLayeredCore || systems.Length == 0 || capacity > DuelVfxFallback.MaxParticlesPerEffect)
+                throw new Exception("Invalid capacity for " + kind);
             foreach (var system in systems) system.Simulate(.3f, false, true, true);
             int live = systems.Sum(s => s.particleCount);
             if (live == 0 || live > capacity) throw new Exception("No visible particles for " + kind);

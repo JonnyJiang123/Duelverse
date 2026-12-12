@@ -9,7 +9,7 @@ using Duelverse.Protocol;
 
 namespace Duelverse.DuelWorker;
 
-public sealed class DuelWorkerSession : IDisposable
+public sealed partial class DuelWorkerSession : IDisposable
 {
     private static readonly JsonSerializerOptions JsonOptions = new()
     {
@@ -71,6 +71,15 @@ public sealed class DuelWorkerSession : IDisposable
         if (start.TestSetCard != null) InjectTestCard(start.TestSetCard);
         lastEvents.Clear();
         adapter.StepUntilAwaitingOrEnd();
+        if (start.TestSetCard != null)
+        {
+            // OCG_DuelNewCard injects the card but does not emit MSG_SET. Add the
+            // matching authoritative set event so the opponent-view sanitizer is
+            // exercised by a real fixture rather than a vacuously empty sequence.
+            var card = start.TestSetCard;
+            lastEvents.Add(new CardLocationEvent(
+                54, card.Code, new LocInfoDto(card.Team, (byte)card.Location, card.Sequence, card.Position)));
+        }
         return EmitSnapshots(command.RoomId, start.Players);
     }
 
@@ -171,78 +180,39 @@ public sealed class DuelWorkerSession : IDisposable
 
     private (uint[] Main,uint[] Extra) ValidateDeck(WorkerDeck deck)
     {
-        if (deck == null || deck.Main.Length < 5 || deck.Main.Length > 60)
-            throw new InvalidDataException("A custom main deck must contain between 5 and 60 cards.");
-        if (deck.Extra.Length > 15) throw new InvalidDataException("A custom extra deck cannot exceed 15 cards.");
+        if (deck == null) throw new InvalidDataException("A custom deck payload is required.");
+        var catalog = new Dictionary<uint, SqliteCard>();
         foreach (uint code in deck.Main.Concat(deck.Extra))
-            if (!repository.TryGetCardData(code, out _)) throw new InvalidDataException($"Custom deck references unknown card {code}.");
+        {
+            if (!repository.TryGetCardData(code, out var record))
+                throw new InvalidDataException($"Custom deck references unknown card {code}.");
+            catalog[code] = new SqliteCard(code, $"card-{code}", (long)record.Type, record.Attack,
+                record.Defense, record.Level, record.Race, record.Attribute);
+        }
+        var definition = new DuelDeckDefinition(
+            $"custom-{Guid.NewGuid():N}",
+            "Custom Deck",
+            "MR5",
+            DateTimeOffset.UtcNow.ToString("O"),
+            deck.Main
+                .GroupBy(code => code)
+                .Select(group => new DeckCardEntry(DeckSection.Main, group.Key, group.Count()))
+                .Concat(deck.Extra
+                    .GroupBy(code => code)
+                    .Select(group => new DeckCardEntry(DeckSection.Extra, group.Key, group.Count()))));
+        var validation = DeckRules.Validate(definition, catalog);
+        if (!validation.IsValid)
+            throw new InvalidDataException(string.Join(" ", validation.Errors));
         return (deck.Main.ToArray(), deck.Extra.ToArray());
     }
 
     private List<VisualEvent> BuildVisualEvents(int viewer)
     {
-        var visible = new HashSet<(byte,uint,uint)>();
-        if (adapter != null)
-            foreach (var card in adapter.QueryAuthoritativeSnapshot(viewer).Cards)
-                if (card.CardCode != 0) visible.Add((card.Controller, card.Location, card.Sequence));
-        var result = new List<VisualEvent>();
-        foreach (var item in lastEvents)
-        {
-            switch (item)
-            {
-                case DrawEvent draw:
-                    foreach (var card in draw.Cards)
-                        result.Add(new VisualEvent { Type = "draw", Player = draw.Player,
-                            Code = draw.Player == viewer ? card.Code : 0 });
-                    break;
-                case MoveEvent move:
-                    bool currentVisible = move.Current.Controller == viewer || IsPublicLocation(move.Current.Location);
-                    result.Add(new VisualEvent { Type = "move", Code = currentVisible ? move.Code : 0,
-                        Previous = VisualLocation.From(move.Previous), Current = VisualLocation.From(move.Current),
-                        Reason = move.Reason });
-                    break;
-                case PositionChangeEvent position:
-                    result.Add(new VisualEvent { Type = "position",
-                        Code = visible.Contains((position.Controller, position.Location, position.Sequence)) ? position.Code : 0,
-                        Location = new VisualLocation { Controller = position.Controller, Location = position.Location, Sequence = position.Sequence },
-                        PreviousPosition = position.Previous, CurrentPosition = position.Current });
-                    break;
-                case CardLocationEvent location:
-                    result.Add(new VisualEvent { Type = "card_location", MessageType = location.MessageType,
-                        Code = location.Location.Controller == viewer || IsPublicLocation(location.Location.Location) ? location.Code : 0,
-                        Location = VisualLocation.From(location.Location) });
-                    break;
-                case ShuffleDeckEvent shuffle:
-                    result.Add(new VisualEvent { Type = "shuffle_deck", Player = shuffle.Player });
-                    break;
-                case ShuffleCardsEvent shuffleCards:
-                    result.Add(new VisualEvent { Type = "shuffle_cards", MessageType = shuffleCards.MessageType, Player = shuffleCards.Player });
-                    break;
-                case AttackEvent attack:
-                    result.Add(new VisualEvent { Type = "attack", Location = VisualLocation.From(attack.Attacker),
-                        Current = VisualLocation.From(attack.Target) });
-                    break;
-                case ChainingEvent chain:
-                    result.Add(new VisualEvent { Type = "chain", Code = chain.Code, Location = VisualLocation.From(chain.Location),
-                        TriggerController = chain.TriggerController, TriggerLocation = chain.TriggerLocation,
-                        TriggerSequence = chain.TriggerSequence, Description = chain.Description, ChainCount = chain.ChainCount });
-                    break;
-                case EmptyEvent empty:
-                    result.Add(new VisualEvent { Type = "empty", MessageType = empty.MessageType });
-                    break;
-                case DamageEvent damage:
-                    result.Add(new VisualEvent { Type = "damage", Player = damage.Player, Amount = damage.Amount });
-                    break;
-                case WinEvent win:
-                    result.Add(new VisualEvent { Type = "win", Player = win.Player, Amount = win.Reason });
-                    break;
-            }
-        }
-        return result;
+        var visible = adapter == null
+            ? new HashSet<(byte,uint,uint)>()
+            : BuildVisibleSet(adapter.QueryAuthoritativeSnapshot(viewer));
+        return SanitizeVisualEvents(lastEvents, viewer, visible);
     }
-
-    private static bool IsPublicLocation(uint location)
-        => location == 4 || location == 8 || location == 16 || location == 32 || location == 64;
 
     private void InjectTestCard(TestSetCard card)
     {

@@ -5,6 +5,7 @@ using System.IO;
 using System.Linq;
 using Duelverse.EngineAdapter;
 using Duelverse.Protocol;
+using Duelverse.Presentation;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.InputSystem.UI;
@@ -25,12 +26,14 @@ namespace Duelverse.UI
         private Func<IDuelEngineAdapter> createAdapter;
         private Action closed;
         private Action<string> openArena;
+        private Func<uint,string> cardName;
         private string replayDirectory;
         private ReplayPlaybackAdapter playback;
         private DuelReplay replay;
         private Coroutine playingRoutine;
         private int eventCount;
         private string loadedPath;
+        private Button enterReplayButton;
 
         public bool Ready { get; private set; }
         public bool IsPlaying => playingRoutine!=null;
@@ -45,13 +48,14 @@ namespace Duelverse.UI
         public DuelReplaySnapshot LastSnapshot => playback?.LastSnapshot;
         public int LoadedStepCount => replay?.Steps.Count??0;
 
-        public void Bind(string directory,Func<IDuelEngineAdapter> adapterFactory,Action onClosed,Action<string> onOpenArena=null)
+        public void Bind(string directory,Func<IDuelEngineAdapter> adapterFactory,Action onClosed,Action<string> onOpenArena=null,Func<uint,string> nameLookup=null)
         {
             if(string.IsNullOrWhiteSpace(directory))throw new ArgumentException("A replay directory is required.",nameof(directory));
             replayDirectory=directory;
             createAdapter=adapterFactory ?? throw new ArgumentNullException(nameof(adapterFactory));
             closed=onClosed;
             openArena=onOpenArena;
+            cardName=nameLookup;
             BuildUi();
             RefreshReplayList(replayDirectory);
             Ready=true;
@@ -69,12 +73,12 @@ namespace Duelverse.UI
                 playback.Begin();
                 title.text=replay.DuelId+"\n"+replay.CreatedAtUtc;
                 status.text="回放已载入 · 响应 "+replay.Steps.Count;
-                UpdateState();return true;
+                UpdateState();UpdateEnterButton();return true;
             }
             catch(Exception exception)
             {
                 status.text="无法读取回放："+exception.Message;
-                replay=null;playback=null;return false;
+                replay=null;playback=null;loadedPath=null;UpdateEnterButton();return false;
             }
         }
 
@@ -139,9 +143,14 @@ namespace Duelverse.UI
         {
             foreach(var button in replayButtons)if(button!=null)Destroy(button);
             replayButtons.Clear();
-            if(!Directory.Exists(directory))return;
+            if(!Directory.Exists(directory))
+            {
+                status.text="暂无回放";loadedPath=null;UpdateEnterButton();return;
+            }
+            string newest=null;
             foreach(string path in Directory.GetFiles(directory,"*.dvr").OrderByDescending(File.GetLastWriteTimeUtc).Take(6))
             {
+                if(newest==null)newest=path;
                 try
                 {
                     var summary=DuelReplayCodec.Load(path);
@@ -151,6 +160,11 @@ namespace Duelverse.UI
                     Button(listPanel,label,new Vector2(0,250-replayButtons.Count*92),new Vector2(340,74),()=>LoadReplay(captured));
                 }
                 catch(Exception exception){Debug.LogWarning("Skipping invalid replay "+path+": "+exception.Message);}
+            }
+            if(newest!=null)LoadReplay(newest);
+            else
+            {
+                status.text="暂无回放";loadedPath=null;UpdateEnterButton();
             }
         }
 
@@ -162,7 +176,7 @@ namespace Duelverse.UI
             int hand0=snapshot.Cards.Count(card=>card.Controller==0 && card.Location==2);
             int hand1=snapshot.Cards.Count(card=>card.Controller==1 && card.Location==2);
             string field=string.Join("\n",snapshot.Cards.Where(IsPublicField).Take(12)
-                .Select(card=>$"P{card.Controller} · {card.CardCode} · ATK {card.Attack}/{card.Defense}"));
+                .Select(card=>$"P{card.Controller} · {NameOf(card.CardCode)} · ATK {card.Attack}/{card.Defense}"));
             stateText.text=$"回合 {snapshot.TurnNumber} · 玩家 {snapshot.TurnPlayer}\n"
                 +$"LP  红 {snapshot.LifePoints[0]}   蓝 {snapshot.LifePoints[1]}\n"
                 +$"DECK  红 {snapshot.DeckCounts[0]}   蓝 {snapshot.DeckCounts[1]}\n"
@@ -177,13 +191,14 @@ namespace Duelverse.UI
         private void BuildUi()
         {
             if(EventSystem.current==null)new GameObject("EventSystem",typeof(EventSystem),typeof(InputSystemUIInputModule));
-            font=Font.CreateDynamicFontFromOSFont(new[]{"PingFang SC","Arial"},24);
+            font=UiFontProvider.Create(24);
             var root=new GameObject("Replay Theatre Canvas",typeof(RectTransform),typeof(Canvas),typeof(CanvasScaler),typeof(GraphicRaycaster));
             root.transform.SetParent(transform,false);
             canvas=root.GetComponent<RectTransform>();var component=root.GetComponent<Canvas>();
             component.renderMode=RenderMode.ScreenSpaceOverlay;component.sortingOrder=65;
             var scaler=root.GetComponent<CanvasScaler>();scaler.uiScaleMode=CanvasScaler.ScaleMode.ScaleWithScreenSize;
             scaler.referenceResolution=new Vector2(1920,1080);
+            scaler.matchWidthOrHeight = 0.5f;
             var background=Panel("Background",canvas,new Vector2(1780,980),Vector2.zero,new Color(.018f,.035f,.065f,.985f));
             Label(background,"决斗回放剧场",new Vector2(-620,430),38,new Vector2(520,70),TextAnchor.MiddleLeft);
             Button(background,"返回大厅",new Vector2(730,430),new Vector2(220,54),Close);
@@ -198,9 +213,35 @@ namespace Duelverse.UI
             Button(controls,"切换速度",new Vector2(0,150),new Vector2(280,58),CycleSpeed);
             Button(controls,"自由摄影机",new Vector2(0,75),new Vector2(280,58),()=>ToggleFreeCamera());
             Button(controls,"回到初始状态",new Vector2(0,0),new Vector2(280,58),ReloadCurrent);
-            Button(controls,"进入 3D 回放",new Vector2(0,-75),new Vector2(280,58),
-                ()=>openArena?.Invoke(loadedPath));
+            enterReplayButton=Button(controls,"进入 3D 回放",new Vector2(0,-75),new Vector2(280,58),OpenArena);
+            enterReplayButton.interactable=false;
             status=Label(controls,"0.5x / 1x / 2x / 4x",new Vector2(0,-180),17,new Vector2(290,110),TextAnchor.MiddleCenter);
+        }
+
+        private string NameOf(uint code)
+        {
+            if(code==0)return "隐藏";
+            if(cardName!=null)
+            {
+                string name=cardName(code);
+                if(!string.IsNullOrWhiteSpace(name))return name;
+            }
+            return "未知卡";
+        }
+
+        private void OpenArena()
+        {
+            if(string.IsNullOrWhiteSpace(loadedPath) || !File.Exists(loadedPath))
+            {
+                status.text="暂无回放";
+                return;
+            }
+            openArena?.Invoke(loadedPath);
+        }
+
+        private void UpdateEnterButton()
+        {
+            if(enterReplayButton!=null)enterReplayButton.interactable=!string.IsNullOrWhiteSpace(loadedPath);
         }
 
         private void ReloadCurrent()
@@ -232,12 +273,19 @@ namespace Duelverse.UI
             text.color=new Color(.92f,.97f,1f);text.raycastTarget=false;text.horizontalOverflow=HorizontalWrapMode.Wrap;
             text.rectTransform.anchoredPosition=position;text.rectTransform.sizeDelta=dimensions;return text;
         }
-        private void Button(Transform parent,string value,Vector2 position,Vector2 size,Action action)
+        private Button Button(Transform parent,string value,Vector2 position,Vector2 size,Action action)
         {
             var rect=Panel(value,parent,size,position,new Color(.08f,.31f,.43f,.98f));
-            rect.gameObject.AddComponent<Button>().onClick.AddListener(()=>action());
+            var button=rect.gameObject.AddComponent<Button>();
+            button.onClick.AddListener(()=>action());
             Label(rect,value,Vector2.zero,17,size-new Vector2(12,6),TextAnchor.MiddleCenter);
             if(parent==listPanel)replayButtons.Add(rect.gameObject);
+            return button;
+        }
+
+        private void OnDestroy()
+        {
+            StopPlayback();
         }
     }
 }

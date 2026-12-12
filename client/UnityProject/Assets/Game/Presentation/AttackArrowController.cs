@@ -193,7 +193,7 @@ namespace Duelverse.Presentation
             tipRenderer.sharedMaterial = material;
             caption = new GameObject("Attack Preview").AddComponent<TextMesh>(); caption.transform.SetParent(transform);
             caption.anchor = TextAnchor.MiddleCenter; caption.alignment = TextAlignment.Center; caption.characterSize = .055f; caption.fontSize = 48; caption.color = Color.white;
-            caption.font = Font.CreateDynamicFontFromOSFont(new[] { "PingFang SC", "Arial" }, 48); caption.GetComponent<MeshRenderer>().sharedMaterial = caption.font.material;
+            caption.font = UiFontProvider.Create(48); caption.GetComponent<MeshRenderer>().sharedMaterial = caption.font.material;
             StopDrag();
             GpuDrivenRenderingProperty?.SetValue(caption.GetComponent<MeshRenderer>(), false);
         }

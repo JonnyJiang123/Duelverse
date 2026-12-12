@@ -20,6 +20,10 @@ The source test suite uses Microsoft.NET.Test.Sdk 17.11.1, NUnit 3.14.0, and NUn
 
 The Windows builds use SQLite 3.54.1, which is dedicated to the public domain by its authors. Source provenance is recorded in [third_party/sqlite/README.md](third_party/sqlite/README.md). macOS uses the SQLite library supplied by the operating system.
 
+## Noto Sans SC (bundled UI font)
+
+The UI ships `client/UnityProject/Assets/Game/UI/Resources/Fonts/NotoSansSC-Regular.otf` from [Noto Sans CJK](https://github.com/notofonts/noto-cjk), copyright © 2014–2021 Adobe and Google, licensed under the [SIL Open Font License 1.1](client/UnityProject/Assets/Game/UI/Resources/Fonts/NotoSansSC-OFL.txt). Bundling this font guarantees Chinese glyph coverage on Windows, Wine, and Linux where `PingFang SC` and `Arial` are unavailable. The OFL permits embedding and redistribution, including in commercial software, provided the copyright notice and license are retained and the font is not sold by itself.
+
 ## gorilla/websocket
 
 The Go Gateway uses `github.com/gorilla/websocket` v1.5.3, copyright 2013 The Gorilla WebSocket Authors, under the BSD 3-Clause license. The full notice is retained in [third_party/go/Gorilla-WebSocket-1.5.3-LICENSE.txt](third_party/go/Gorilla-WebSocket-1.5.3-LICENSE.txt).

@@ -1,5 +1,7 @@
 # T8 整改后 — M1 Pro 十局性能门禁（最终）
 
+> **历史文档说明**：本文记录 T8 时点的 10 局性能结果，保留 `322.30 FPS / 1% Low 129.84` 用于对照，不再作为当前发版依据。复验命令中的临时构建目录已改为当前用户目录，原 `/tmp` 路径已清理。当前有效性能门禁见 [t9-performance.json](t9-performance.json) 与 [t9-release-gate.md](t9-release-gate.md)。
+
 验证日期：2026-12-06
 平台：macOS 27.2，Apple M1 Pro，Metal arm64
 Unity：6000.3.30f1（Development Player）
@@ -72,14 +74,14 @@ Unity：6000.3.30f1（Development Player）
 
 ```sh
 DUELVERSE_PLAYER_DEVELOPMENT=1 \
-DUELVERSE_PLAYER_OUTPUT=/tmp/t8-perf-build-r11-20261206/DuelversePerf.app \
+DUELVERSE_PLAYER_OUTPUT="$HOME/duelverse-validation/t8-perf/DuelversePerf.app" \
 ~/.unity/bin/unity build client/UnityProject --target StandaloneOSX \
   --execute-method DuelversePlayerBuilder.Build \
-  --output /tmp/t8-perf-build-r11-20261206/DuelversePerf.app --no-provenance
+  --output "$HOME/duelverse-validation/t8-perf/DuelversePerf.app" --no-provenance
 
-DUELVERSE_PERF_RESULT=/tmp/t8-performance-r11-20261206.json \
+DUELVERSE_PERF_RESULT="$HOME/duelverse-validation/t8-performance.json" \
 DUELVERSE_PERF_STRESS_EFFECTS=10 \
-/tmp/t8-perf-build-r11-20261206/DuelversePerf.app/Contents/MacOS/Duelverse \
+"$HOME/duelverse-validation/t8-perf/DuelversePerf.app/Contents/MacOS/Duelverse" \
   -duelversePerformance -screen-width 1920 -screen-height 1080 -screen-fullscreen 0
 ```
 
@@ -87,4 +89,4 @@ DUELVERSE_PERF_STRESS_EFFECTS=10 \
 
 - `docs/validation/t8-performance.json`
 - `docs/validation/t8-performance.json.progress`
-- `docs/validation/audit/t8-arena-vfx.png`（既有实拍）
+- [t9-windows-wine-arena.png](audit-r2/t9-windows-wine-arena.png)（当前 T9 实拍；原 T8 整屏截图已因隐私清理删除）

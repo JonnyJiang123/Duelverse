@@ -29,6 +29,22 @@
       "action": "ImpactBurst",
       "socket": "Target",
       "asset": "Dark"
+    },
+    {
+      "type": "audio",
+      "start": 0.1,
+      "duration": 0.9,
+      "action": "beam",
+      "socket": "",
+      "asset": ""
+    },
+    {
+      "type": "audio",
+      "start": 1,
+      "duration": 0.6,
+      "action": "impact",
+      "socket": "",
+      "asset": ""
     }
   ]
 }

@@ -4,6 +4,7 @@ using System.Linq;
 using Duelverse.Core;
 using Duelverse.EngineAdapter;
 using Duelverse.Protocol;
+using Duelverse.Presentation;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.InputSystem.UI;
@@ -130,11 +131,12 @@ namespace Duelverse.UI
         private void EnsureUi()
         {
             if (canvas != null) return;
-            font = Font.CreateDynamicFontFromOSFont(new[] { "PingFang SC", "Arial" }, 24);
+            font = UiFontProvider.Create(24);
             var root = new GameObject("Hand Canvas", typeof(RectTransform), typeof(Canvas), typeof(CanvasScaler), typeof(GraphicRaycaster));
             root.transform.SetParent(transform, false); canvas = root.GetComponent<RectTransform>();
             root.GetComponent<Canvas>().renderMode = RenderMode.ScreenSpaceOverlay;
             var scaler = root.GetComponent<CanvasScaler>(); scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize; scaler.referenceResolution = new Vector2(1920, 1080);
+            scaler.matchWidthOrHeight = 0.5f;
             fan = new GameObject("Hand Fan", typeof(RectTransform)).GetComponent<RectTransform>(); fan.SetParent(canvas, false);
             fan.anchorMin = fan.anchorMax = new Vector2(.5f, 0); fan.anchoredPosition = Vector2.zero;
             if (EventSystem.current == null) new GameObject("EventSystem", typeof(EventSystem), typeof(InputSystemUIInputModule));

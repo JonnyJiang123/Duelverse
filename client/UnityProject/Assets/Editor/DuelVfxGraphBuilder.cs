@@ -23,10 +23,39 @@ public static class DuelVfxGraphBuilder
         foreach (object slot in slots)
         {
             if ((string)slot.GetType().GetProperty("name", Flags).GetValue(slot) != name) continue;
-            slot.GetType().GetProperty("value", Flags).SetValue(slot, value);
+            // slot.value is declared as object; its real payload type lives on the slot property.
+            var slotProperty = slot.GetType().GetProperty("property", Flags)?.GetValue(slot);
+            var expected = slotProperty?.GetType().GetProperty("type", Flags)?.GetValue(slotProperty) as Type;
+            var property = slot.GetType().GetProperty("value", Flags);
+            if (value != null && expected != null && !expected.IsInstanceOfType(value))
+            {
+                var conversion = expected.GetMethods(Flags).FirstOrDefault(method =>
+                    method.Name == "op_Implicit" && method.ReturnType == expected &&
+                    method.GetParameters().Length == 1 &&
+                    method.GetParameters()[0].ParameterType.IsInstanceOfType(value));
+                value = conversion != null ? conversion.Invoke(null, new[] { value }) : ConvertSlotValue(expected, value);
+            }
+            property.SetValue(slot, value);
             return;
         }
         throw new InvalidOperationException("Missing slot " + name + " on " + block.GetType().Name);
+    }
+
+    private static object ConvertSlotValue(Type expected, object value)
+    {
+        if (value is Vector3 vector && expected.Name == "Vector")
+        {
+            var boxed = Activator.CreateInstance(expected);
+            expected.GetField("vector", Flags)?.SetValue(boxed, vector);
+            return boxed;
+        }
+        if (value is Vector3 direction && expected.Name == "DirectionType")
+        {
+            var boxed = Activator.CreateInstance(expected);
+            expected.GetField("direction", Flags)?.SetValue(boxed, direction);
+            return boxed;
+        }
+        return value;
     }
     public static void BuildProbe()
     {
@@ -72,11 +101,14 @@ public static class DuelVfxGraphBuilder
         var output = New("UnityEditor.VFX.VFXPlanarPrimitiveOutput");
         Add(graph, spawn); Add(graph, init); Add(graph, update); Add(graph, output);
         Link(spawn, init); Link(init, update); Link(update, output);
+        SetAdditiveBlending(output);
         Add(output, New("UnityEditor.VFX.Block.Orient"));
+        BindOutputTexture(output, kind);
         bool burst = kind == DuelVfxKind.ImpactBurst || kind == DuelVfxKind.NegationSparks;
         var rate = New(burst ? "UnityEditor.VFX.VFXSpawnerBurst" : "UnityEditor.VFX.VFXSpawnerConstantRate");
-        Add(spawn, rate); Slot(rate, burst ? "Count" : "Rate", burst ? 200f : 180f);
-        Invoke(init, "SetSettingValue", "capacity", (uint)512);
+        Add(spawn, rate);
+        Slot(rate, burst ? "Count" : "Rate", burst ? 220f : kind == DuelVfxKind.EnergyBeam ? 900f : 240f);
+        Invoke(init, "SetSettingValue", "capacity", kind == DuelVfxKind.EnergyBeam ? (uint)2048 : (uint)1024);
         var position = New("UnityEditor.VFX.Block.PositionShape");
         var shape = TypeOf("UnityEditor.VFX.Block.PositionShapeBase+Type");
         string shapeName = kind == DuelVfxKind.SummonCircle ? "Circle" : kind == DuelVfxKind.EnergyBeam ? "Line" : "Sphere";
@@ -88,16 +120,103 @@ public static class DuelVfxGraphBuilder
             lineType.GetField("end", Flags).SetValue(line, Vector3.forward * 4f);
             Slot(position, "line", line);
         }
-        var tint = element == DuelVfxElement.Light ? new Vector3(1f, .75f, .2f) : new Vector3(.55f, .12f, 1f);
+        // HDR values above 1.0 are what the URP Bloom (threshold 1.0) sees.
+        var tint = element == DuelVfxElement.Light ? new Vector3(4.5f, 3.4f, 1.2f) : new Vector3(2.2f, .7f, 4.8f);
         Attribute(init, "color", tint); Attribute(init, "lifetime", burst ? 1.1f : 1.5f);
-        Attribute(init, "size", kind == DuelVfxKind.EnergyBeam ? .22f : kind == DuelVfxKind.ChargeOrb ? .12f : kind == DuelVfxKind.ImpactBurst ? .15f : .06f);
-        if (kind != DuelVfxKind.EnergyBeam && kind != DuelVfxKind.SummonCircle)
+        Attribute(init, "size", kind == DuelVfxKind.EnergyBeam ? .20f :
+            kind == DuelVfxKind.ChargeOrb ? .12f :
+            kind == DuelVfxKind.ImpactBurst ? .15f :
+            kind == DuelVfxKind.SummonCircle ? 1.05f : .07f);
+        if (kind == DuelVfxKind.EnergyBeam)
+        {
+            // Authored from the socket at z=0 to the target at z=+4; the track
+            // executor scales local Z by distance / AuthoredBeamLength. The
+            // particles stay inside that segment instead of flying past it.
+            Attribute(init, "velocity", Vector3.zero);
+        }
+        else if (kind == DuelVfxKind.SummonCircle)
         {
             var velocity = New("UnityEditor.VFX.Block.VelocitySpherical"); Add(init, velocity);
-            Slot(velocity, "Speed", kind == DuelVfxKind.ChargeOrb ? -.5f : kind == DuelVfxKind.NegationSparks ? 1.1f : 3.5f);
+            Slot(velocity, "Speed", .08f);
+        }
+        else
+        {
+            var velocity = New("UnityEditor.VFX.Block.VelocitySpherical"); Add(init, velocity);
+            Slot(velocity, "Speed", kind == DuelVfxKind.ChargeOrb ? -.5f : kind == DuelVfxKind.NegationSparks ? 1.1f : kind == DuelVfxKind.SummonCircle ? .35f : 3.5f);
+        }
+        if (kind == DuelVfxKind.EnergyBeam)
+        {
+            var beamLength = ExposeFloat(graph, "BeamLength", 4f);
+            var lifetime = New("UnityEditor.VFX.Block.SetAttribute");
+            Invoke(lifetime, "SetSettingValue", "attribute", "lifetime");
+            Add(init, lifetime);
+            LinkSlot(beamLength, false, lifetime, true, "_Lifetime");
         }
         Invoke(graph, "UpdateSubAssets");
         extensions.GetMethod("WriteAssetWithSubAssets", Flags).Invoke(null, new[] { resource });
         AssetDatabase.ImportAsset(path, ImportAssetOptions.ForceUpdate);
     }
+
+    private static object ExposeFloat(object graph, string name, float value)
+    {
+        var parameter = New("UnityEditor.VFX.VFXParameter");
+        parameter.GetType().GetMethod("Init", Flags).Invoke(parameter, new object[] { typeof(float) });
+        parameter.GetType().GetField("m_ExposedName", Flags).SetValue(parameter, name);
+        parameter.GetType().GetField("m_Exposed", Flags).SetValue(parameter, true);
+        parameter.GetType().GetProperty("value", Flags).SetValue(parameter, value);
+        Add(graph, parameter);
+        return parameter;
+    }
+
+    private static void SetAdditiveBlending(object output)
+    {
+        var field = output.GetType().GetField("blendMode", Flags | BindingFlags.FlattenHierarchy);
+        if (field == null) throw new InvalidOperationException("VFX output has no blendMode setting.");
+        field.SetValue(output, System.Enum.ToObject(field.FieldType, 0));
+    }
+
+    private static void LinkSlot(object outputOwner, bool outputIsInput, object inputOwner, bool inputIsInput, string inputName)
+    {
+        var outputSlots = (IEnumerable)outputOwner.GetType().GetProperty(outputIsInput ? "inputSlots" : "outputSlots", Flags)
+            .GetValue(outputOwner);
+        object outputSlot = outputSlots.Cast<object>().First();
+        var inputSlots = (IEnumerable)inputOwner.GetType().GetProperty(inputIsInput ? "inputSlots" : "outputSlots", Flags)
+            .GetValue(inputOwner);
+        object inputSlot = inputSlots.Cast<object>().First(slot =>
+            (string)slot.GetType().GetProperty("name", Flags).GetValue(slot) == inputName);
+        var link = outputSlot.GetType().GetMethod("Link", Flags);
+        if (!(bool)link.Invoke(outputSlot, new[] { inputSlot, true }))
+            throw new InvalidOperationException("Could not link BeamLength to " + inputName + ".");
+    }
+
+    private static void BindOutputTexture(object output, DuelVfxKind kind)
+    {
+        string name = kind == DuelVfxKind.EnergyBeam ? "BeamStreak" :
+            kind == DuelVfxKind.SummonCircle ? "RuneCircle" : "SoftGlow";
+        var texture = EnsureTexture(name);
+        try { Slot(output, "mainTexture", texture); }
+        catch (InvalidOperationException) { }
+    }
+
+    private static Texture2D EnsureTexture(string name)
+    {
+        string path = "Assets/Game/VFX/Resources/DuelVfx/" + name + ".png";
+        var existing = AssetDatabase.LoadAssetAtPath<Texture2D>(path);
+        if (existing != null) return existing;
+        Texture2D source = name == "BeamStreak" ? DuelVfxTextures.BeamStreak :
+            name == "RuneCircle" ? DuelVfxTextures.RuneCircle : DuelVfxTextures.SoftGlow;
+        byte[] png = source.EncodeToPNG();
+        System.IO.File.WriteAllBytes(path, png);
+        AssetDatabase.ImportAsset(path, ImportAssetOptions.ForceUpdate);
+        var importer = AssetImporter.GetAtPath(path) as TextureImporter;
+        if (importer != null)
+        {
+            importer.textureType = TextureImporterType.Default;
+            importer.alphaIsTransparency = true;
+            importer.wrapMode = TextureWrapMode.Clamp;
+            importer.SaveAndReimport();
+        }
+        return AssetDatabase.LoadAssetAtPath<Texture2D>(path);
+    }
+
 }

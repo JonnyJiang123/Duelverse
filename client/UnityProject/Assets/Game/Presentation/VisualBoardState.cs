@@ -30,6 +30,7 @@ namespace Duelverse.Presentation
         private readonly List<PendingGpuCompatibilityRenderer> pendingGpuCompatibilityRestore =
             new List<PendingGpuCompatibilityRenderer>();
         private readonly Dictionary<uint,string> cardNames = new Dictionary<uint,string>();
+        private readonly Dictionary<uint,SqliteCard> cardData = new Dictionary<uint,SqliteCard>();
         private readonly GameObject[] decks = new GameObject[2];
         private readonly TextMesh[] graves = new TextMesh[2];
         private readonly TextMesh[] banished = new TextMesh[2];
@@ -78,6 +79,8 @@ namespace Duelverse.Presentation
             public GameObject Root, Shield, Monster, CardId;
             public GameObject GroundRing;
             public GameObject Back, Pedestal, HoverGlow;
+            public GameObject HoverObject;
+            public BoxCollider HoverCollider;
             public MeshRenderer CardIdRenderer;
             public TextMesh CardIdLabel;
             public Transform Front;
@@ -91,6 +94,7 @@ namespace Duelverse.Presentation
             public string LabelText;
             public int LabelAttack, LabelDefense;
             public bool LastDefense;
+            public bool LastThreeD;
             public DuelCardState PendingCard;
             public float PendingYaw;
         }
@@ -106,8 +110,14 @@ namespace Duelverse.Presentation
         public void SetCardCatalog(IEnumerable<SqliteCard> catalog)
         {
             cardNames.Clear();
+            cardData.Clear();
             if(catalog!=null) foreach(var card in catalog)
-                if(card!=null && card.Id>=0 && card.Id<=uint.MaxValue) cardNames[checked((uint)card.Id)]=card.Name;
+                if(card!=null && card.Id>=0 && card.Id<=uint.MaxValue)
+                {
+                    uint id=checked((uint)card.Id);
+                    cardNames[id]=card.Name;
+                    cardData[id]=card;
+                }
         }
 
         public void Bind(IDuelEngineAdapter source, int viewerTeam)
@@ -239,6 +249,7 @@ namespace Duelverse.Presentation
                 {
                     if (view != null)
                     {
+                        if (view.GroundRing != null) { Destroy(view.GroundRing); view.GroundRing = null; }
                         if (view.Monster != null) factory.ReleaseMonster(view.Monster);
                         Destroy(view.Root);
                     }
@@ -267,10 +278,16 @@ namespace Duelverse.Presentation
 
         private void ApplyMonsterPresentation(CardView view, DuelCardState card, float yaw)
         {
+                view.PendingCard = card;
+                view.PendingYaw = yaw;
                 bool defense = card.Location == 4 && (card.Position & 0xC) != 0;
                 bool faceDown = (card.Position & 0xA) != 0;
                 bool hidden = card.CardCode == 0 || ((card.Position & 0xA) != 0 && card.Location != 2);
-                bool threeDMonster = card.Location == 4 && view.Monster != null && !faceDown && card.CardCode != 0;
+                // Addressables streams the prefab in asynchronously; knowing the
+                // model exists keeps the first frame in 3D posture (and shows the
+                // defense shield) instead of flashing a flat card slab.
+                bool threeDMonster = card.Location == 4 && !faceDown && card.CardCode != 0 &&
+                    (view.Monster != null || factory.HasMonster(card.CardCode));
                 float facing = card.Controller * 180f;
                 if (card.Location == 8)
                     view.Root.transform.rotation = Quaternion.Euler(90, yaw, 0);
@@ -280,6 +297,13 @@ namespace Duelverse.Presentation
                     view.Root.transform.rotation = Quaternion.Euler(0, facing, 0);
                 else
                     view.Root.transform.rotation = Quaternion.Euler(0, yaw, 0);
+                if (view.HoverObject != null)
+                {
+                    bool flat = card.Location == 8 || (faceDown && card.Location == 4);
+                    view.HoverObject.transform.rotation = flat ? Quaternion.identity : view.Root.transform.rotation;
+                    view.HoverCollider.center = flat ? new Vector3(0,.12f,0) : new Vector3(0,1.45f,0);
+                    view.HoverCollider.size = flat ? new Vector3(1.3f,.25f,1.75f) : new Vector3(1.25f,1.8f,.2f);
+                }
                 view.Shield.SetActive(threeDMonster && defense);
                 // A live 3D monster fully replaces the flat hologram slab. Leaving
                 // Back/Pedestal/HoverGlow enabled kept three invisible-in-practice
@@ -292,17 +316,24 @@ namespace Duelverse.Presentation
                 if (view.Back != null) view.Back.SetActive(showSlab && hidden);
                 if (view.Pedestal != null) view.Pedestal.SetActive(false);
                 if (view.HoverGlow != null) view.HoverGlow.SetActive(false);
-                view.CardId.SetActive(threeDMonster && !hidden);
+                bool showId = !hidden && (threeDMonster || card.Location == 4 || card.Location == 8);
+                bool hideForPresentation = threeDMonster && PresentationDirector.AnyPlaying;
+                view.CardId.SetActive(showId && !hideForPresentation);
                 if (view.CardIdLabel != null)
                 {
                     string known = cardNames.TryGetValue(card.CardCode, out string cachedName) && !string.IsNullOrWhiteSpace(cachedName)
                         ? cachedName : "怪兽";
-                    if (view.LabelText != known || view.LabelAttack != card.Attack ||
-                        view.LabelDefense != card.Defense)
+                    string label = threeDMonster
+                        ? known + "\nATK " + card.Attack + " / DEF " + card.Defense
+                        : known;
+                    if (view.LabelText != label || view.LabelAttack != card.Attack ||
+                        view.LabelDefense != card.Defense || view.LastThreeD != threeDMonster)
                     {
-                        view.CardIdLabel.text = known + "\nATK " + card.Attack + " / DEF " + card.Defense;
-                        view.LabelText = known; view.LabelAttack = card.Attack;
-                        view.LabelDefense = card.Defense;
+                        view.CardIdLabel.text = label;
+                        view.CardId.transform.localPosition = threeDMonster ? new Vector3(0,2.35f,0) : new Vector3(0,.62f,0);
+                        view.CardId.transform.localScale = Vector3.one * (threeDMonster ? .8f : .5f);
+                        view.LabelText = label; view.LabelAttack = card.Attack;
+                        view.LabelDefense = card.Defense; view.LastThreeD = threeDMonster;
                     }
                     if (view.LastDefense != defense)
                     {

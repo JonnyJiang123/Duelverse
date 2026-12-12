@@ -36,6 +36,8 @@ namespace Duelverse.Presentation
     /// <summary>Schedules visual tracks only; authoritative state is owned by the engine adapter.</summary>
     public sealed class PresentationDirector : MonoBehaviour
     {
+        private static int playingInstances;
+        public static bool AnyPlaying => playingInstances > 0;
         private readonly Dictionary<string, ITrackExecutor> executors = new Dictionary<string, ITrackExecutor>(StringComparer.Ordinal);
         private readonly List<IDisposable> active = new List<IDisposable>();
         private Coroutine playback;
@@ -65,14 +67,15 @@ namespace Duelverse.Presentation
                 throw new ArgumentOutOfRangeException(nameof(mode));
             SpeedMode = mode;
         }
+        private void OnDestroy() => Stop();
         public void Play(PresentationTemplate template, PresentationContext context)
         {
             if (template == null || context == null) throw new ArgumentNullException(template == null ? nameof(template) : nameof(context));
-            Stop(); playback = StartCoroutine(Run(template, context));
+            Stop(); playback = StartCoroutine(Run(template, context)); playingInstances++;
         }
         public void Stop()
         {
-            if (playback != null) { StopCoroutine(playback); playback = null; }
+            if (playback != null) { StopCoroutine(playback); playback = null; playingInstances = Mathf.Max(0, playingInstances - 1); }
             foreach (var lease in active.ToArray()) lease.Dispose(); active.Clear();
         }
         private IEnumerator Run(PresentationTemplate template, PresentationContext context)
@@ -96,6 +99,7 @@ namespace Duelverse.Presentation
                 yield return null; elapsed += Time.unscaledDeltaTime * PlaybackScale;
             }
             foreach (var lease in active.ToArray()) lease.Dispose(); active.Clear(); playback = null;
+            playingInstances = Mathf.Max(0, playingInstances - 1);
             Completed?.Invoke();
         }
         private IEnumerator ReleaseAfter(IDisposable lease, float seconds)

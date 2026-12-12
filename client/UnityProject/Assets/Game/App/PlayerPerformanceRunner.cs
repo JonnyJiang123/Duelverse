@@ -20,7 +20,7 @@ using Object = UnityEngine.Object;
 namespace Duelverse.App
 {
     /// <summary>Unattended ten-duel macOS performance and resource-lifecycle gate.</summary>
-    public sealed class PlayerPerformanceRunner : MonoBehaviour
+    public sealed partial class PlayerPerformanceRunner : MonoBehaviour
     {
         private const int DuelCount = 10;
         private const int DefaultStressEffectCount = 10;
@@ -48,6 +48,10 @@ namespace Duelverse.App
         private long baselineLiveObjects;
         private long maxLiveObjects;
         private bool finished;
+        private bool addressablesProbed;
+        private bool[] spikeDumped;
+        private int baselineMeshes, baselineMaterials, baselineFonts;
+        private int warmMeshes, warmMaterials, warmFonts;
         private int maximumBatches;
         private int maximumDrawCalls;
         private int maximumSetPassCalls;
@@ -141,6 +145,11 @@ namespace Duelverse.App
             yield return WaitFrames(10);
             baselineLiveObjects = PerformanceMetricsCollector.CountLiveObjects();
             maxLiveObjects = baselineLiveObjects;
+            baselineMeshes = Resources.FindObjectsOfTypeAll<Mesh>().Length;
+            baselineMaterials = Resources.FindObjectsOfTypeAll<Material>().Length;
+            baselineFonts = Resources.FindObjectsOfTypeAll<Font>().Length;
+            Debug.Log("DUELVERSE_PERF_ASSETS phase=lobby meshes=" + baselineMeshes +
+                " materials=" + baselineMaterials + " fonts=" + baselineFonts);
 
             long aggregatePeak = PerformanceMetricsCollector.MemoryNow(process);
             for (int index = 1; index <= DuelCount && !finished; index++)
@@ -153,6 +162,13 @@ namespace Duelverse.App
                 manager.QuickDuel();
                 yield return WaitUntil(() => SceneManager.GetActiveScene().name == "DuelArena" &&
                     manager.Adapter != null, 20);
+                if (!addressablesProbed)
+                {
+                    Progress("addressables-probe");
+                    yield return ProbeAddressables();
+                    yield return WarmMonsterAssets();
+                    addressablesProbed = true;
+                }
                 for (int warmup = 0; warmup < 45; warmup++)
                 {
                     DriveHumanSeat();
@@ -236,10 +252,24 @@ namespace Duelverse.App
                 report.duels.Add(record);
                 Progress("duel-" + index + "-complete decisions=" + record.decisions +
                     " memory=" + record.memoryAfterLobby);
+                int currentMeshes = Resources.FindObjectsOfTypeAll<Mesh>().Length;
+                int currentMaterials = Resources.FindObjectsOfTypeAll<Material>().Length;
+                int currentFonts = Resources.FindObjectsOfTypeAll<Font>().Length;
+                Debug.Log("DUELVERSE_PERF_ASSETS duel=" + index + " meshes=" + currentMeshes +
+                    " materials=" + currentMaterials + " fonts=" + currentFonts);
                 Debug.Log("DUELVERSE_PERF_DUEL " + index + " decisions=" + record.decisions +
                     " memory=" + record.memoryAfterLobby + " growth=" +
                     (record.memoryAfterLobby - report.duels[0].memoryBefore));
-                if (index == 1) report.firstDuelLobbyMemoryBytes = record.memoryAfterLobby;
+                if (index == 1)
+                {
+                    report.firstDuelLobbyMemoryBytes = record.memoryAfterLobby;
+                    // Lobby->arena initializes the board meshes, static VFX
+                    // materials and one shared font. "Leak growth" is measured
+                    // from this hot state onwards, not from the cold lobby.
+                    warmMeshes = currentMeshes;
+                    warmMaterials = currentMaterials;
+                    warmFonts = currentFonts;
+                }
                 if (index == DuelCount) report.tenthDuelLobbyMemoryBytes = record.memoryAfterLobby;
             }
 
@@ -264,12 +294,24 @@ namespace Duelverse.App
             report.tenDuelGrowthBytes = report.tenthDuelLobbyMemoryBytes - report.firstDuelLobbyMemoryBytes;
             report.liveObjectGrowth = maxLiveObjects - baselineLiveObjects;
             report.maxLiveAssetProxyCount = maxLiveObjects;
+            report.peakAddressableHandles = MonsterVisualFactory.PeakActiveAddressableHandles;
+            report.activeAddressableHandles = MonsterVisualFactory.ActiveAddressableMonsterHandles;
+            report.baselineMeshCount = warmMeshes;
+            report.finalMeshCount = Resources.FindObjectsOfTypeAll<Mesh>().Length;
+            report.baselineMaterialCount = warmMaterials;
+            report.finalMaterialCount = Resources.FindObjectsOfTypeAll<Material>().Length;
+            report.baselineFontCount = warmFonts;
+            report.finalFontCount = Resources.FindObjectsOfTypeAll<Font>().Length;
             report.workingDirectory = Environment.CurrentDirectory;
             report.completed = report.duelsCompleted == DuelCount;
             report.passed = report.completed && report.consoleErrors == 0 &&
                 report.averageFps >= 60.0 && report.onePercentLowFps >= 45.0 &&
                 report.averageFrameMs <= 16.6 && report.peakRuntimeMemoryBytes <= 3L * 1024 * 1024 * 1024 &&
                 report.tenDuelGrowthBytes <= 150L * 1024 * 1024 &&
+                report.peakAddressableHandles > 0 && report.activeAddressableHandles == 0 &&
+                report.finalMeshCount - report.baselineMeshCount <= 2 &&
+                report.finalMaterialCount - report.baselineMaterialCount <= 2 &&
+                report.finalFontCount - report.baselineFontCount <= 2 &&
                 (report.maximumBatches <= 0 || report.maximumBatches <= 200);
         }
 
@@ -338,50 +380,6 @@ namespace Duelverse.App
             stressDriver.Stop();
         }
 
-        private void WriteAndQuit()
-        {
-            try
-            {
-                string path = Environment.GetEnvironmentVariable("DUELVERSE_PERF_RESULT");
-                if (string.IsNullOrWhiteSpace(path)) path = "/tmp/duelverse-t54-performance.json";
-                Directory.CreateDirectory(Path.GetDirectoryName(path));
-                File.WriteAllText(path, JsonUtility.ToJson(report, true));
-                Progress("report-written passed=" + report.passed);
-                Debug.Log("DUELVERSE_PERF_RESULT " + (report.passed ? "PASS" : "FAIL") +
-                    " duels=" + report.duelsCompleted + " fps=" + report.averageFps.ToString("F2") +
-                    " low1=" + report.onePercentLowFps.ToString("F2") +
-                    " frame_ms=" + report.averageFrameMs.ToString("F2") +
-                    " batches=" + report.maximumBatches +
-                    " peak_mb=" + (report.peakRuntimeMemoryBytes / 1048576L) +
-                    " growth_mb=" + (report.tenDuelGrowthBytes / 1048576L));
-            }
-            catch (Exception exception)
-            {
-                Debug.LogError("DUELVERSE_PERF_REPORT_FAILED " + exception);
-                report.passed = false;
-            }
-            batches.Dispose();
-            drawCalls.Dispose();
-            setPassCalls.Dispose();
-            process?.Dispose();
-            finished = true;
-            Application.Quit(report.passed ? 0 : 1);
-        }
-
-        private void Progress(string message)
-        {
-            try
-            {
-                if (string.IsNullOrWhiteSpace(progressPath)) return;
-                Directory.CreateDirectory(Path.GetDirectoryName(progressPath));
-                File.AppendAllText(progressPath,
-                    DateTime.UtcNow.ToString("O") + " " + message + Environment.NewLine);
-            }
-            catch
-            {
-                // Progress output is diagnostic and must not alter the measured run.
-            }
-        }
     }
 }
 #endif

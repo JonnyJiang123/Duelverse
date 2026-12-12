@@ -8,7 +8,7 @@ using UnityEditor.AddressableAssets;
 using UnityEditor.AddressableAssets.Settings;
 using UnityEngine;
 
-public static class DuelversePlayerBuilder
+public static partial class DuelversePlayerBuilder
 {
     private const string StagingMarker = ".duelverse-build-staging";
     private const string TargetVariable = "DUELVERSE_PLAYER_TARGET";
@@ -35,6 +35,13 @@ public static class DuelversePlayerBuilder
 
         string project = Directory.GetParent(Application.dataPath).FullName;
         string repository = Path.GetFullPath(Path.Combine(Application.dataPath, "../../.."));
+        bool dirty = GitDirty(repository);
+        if (dirty && Environment.GetEnvironmentVariable("DUELVERSE_ALLOW_DIRTY") != "1")
+        {
+            throw new InvalidOperationException(
+                "Refusing release build from a dirty worktree. Commit or stash all changes, " +
+                "or set DUELVERSE_ALLOW_DIRTY=1 for a non-release smoke build.");
+        }
         string content = Path.Combine(repository, "content");
         string stage = Path.Combine(Application.streamingAssetsPath, "Duelverse");
         PrepareStage(stage);
@@ -70,6 +77,16 @@ public static class DuelversePlayerBuilder
             CopyPlayerContent(content, repository, stage, windows);
             Directory.CreateDirectory(Path.GetDirectoryName(output));
             bool development = Environment.GetEnvironmentVariable("DUELVERSE_PLAYER_DEVELOPMENT") == "1";
+            var buildTarget = windows ? BuildTarget.StandaloneWindows64 : BuildTarget.StandaloneOSX;
+            // Addressables.BuildPlayerContent builds for the *active* editor
+            // target. Without this switch a macOS player can embed Windows
+            // bundles (or vice versa) and fail at runtime with Invalid path.
+            if (EditorUserBuildSettings.activeBuildTarget != buildTarget &&
+                !EditorUserBuildSettings.SwitchActiveBuildTarget(BuildTargetGroup.Standalone, buildTarget))
+            {
+                throw new InvalidOperationException(
+                    "Could not switch active build target to " + buildTarget + ".");
+            }
             var settings = AddressableAssetSettingsDefaultObject.Settings;
             if (settings != null) AddressableAssetSettings.BuildPlayerContent();
             var report = BuildPipeline.BuildPlayer(new BuildPlayerOptions
@@ -80,9 +97,7 @@ public static class DuelversePlayerBuilder
                     "Assets/Game/Arena/DuelArena.unity"
                 },
                 locationPathName = output,
-                target = windows
-                    ? BuildTarget.StandaloneWindows64
-                    : BuildTarget.StandaloneOSX,
+                target = buildTarget,
                 // Performance profiling gates are compiled behind DEVELOPMENT_BUILD;
                 // DUELVERSE_PLAYER_DEVELOPMENT=1 produces the benchmarking player.
                 options = development
@@ -97,6 +112,9 @@ public static class DuelversePlayerBuilder
 
             if (windows) FinalizeWindows(output, repository);
             else FinalizeMacOS(output);
+            VerifyNotices(output, windows);
+            CleanReleaseJunk(Path.GetDirectoryName(output));
+            WriteManifest(Path.GetDirectoryName(output), targetName, repository, dirty);
 
             Debug.Log($"Duelverse {targetName} player built: {output}");
         }
@@ -166,6 +184,12 @@ public static class DuelversePlayerBuilder
         File.Copy(
             Path.Combine(repository, "engine/ocgcore/LICENSE"),
             Path.Combine(notices, "ocgcore-LICENSE.txt"));
+        string fontLicense = Path.Combine(
+            Application.dataPath,
+            "Game/UI/Resources/Fonts/NotoSansSC-OFL.txt");
+        if (!File.Exists(fontLicense) || new FileInfo(fontLicense).Length == 0)
+            throw new FileNotFoundException("The bundled Noto Sans SC OFL notice is missing.", fontLicense);
+        File.Copy(fontLicense, Path.Combine(notices, "NotoSansSC-OFL.txt"));
     }
 
     private static void FinalizeMacOS(string output)
@@ -216,6 +240,16 @@ public static class DuelversePlayerBuilder
             throw new FileNotFoundException(
                 "UnityPlayer.dll was not emitted into the Windows player.");
         }
+    }
+
+    private static void CleanReleaseJunk(string directory)
+    {
+        if (string.IsNullOrEmpty(directory) || !Directory.Exists(directory)) return;
+        foreach (string path in Directory.GetDirectories(directory, "*_DoNotShip*", SearchOption.AllDirectories))
+            if (Directory.Exists(path)) Directory.Delete(path, true);
+        foreach (string pattern in new[] { "*.log", "*.png", "*.progress", "*.peak" })
+        foreach (string path in Directory.GetFiles(directory, pattern, SearchOption.TopDirectoryOnly))
+            File.Delete(path);
     }
 
     private static bool IsWindowsTarget(string targetName)

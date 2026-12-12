@@ -12,7 +12,7 @@ namespace Duelverse.Presentation
         [SerializeField] private Renderer front;
         [SerializeField] private TextMesh label;
         public void Configure(Renderer face, TextMesh cardLabel) { front = face; label = cardLabel; }
-        public void SetCard(uint cardId, Texture face)
+        public void SetCard(uint cardId, Texture face, long cardType = 0)
         {
             label.text = cardId.ToString();
             if (face == null) face = SharedFace();
@@ -21,8 +21,15 @@ namespace Duelverse.Presentation
             properties.Clear();
             properties.SetTexture("_BaseMap", face);
             properties.SetTexture("_MainTex", face);
-            uint hash = cardId * 2654435761u;
-            properties.SetColor("_BaseColor", Color.HSVToRGB((hash % 360u) / 360f, .55f, 1f));
+            bool monster = (cardType & 0x1) != 0;
+            bool spell = (cardType & 0x2) != 0;
+            bool trap = (cardType & 0x4) != 0;
+            Color band = monster ? new Color(1f,.66f,.18f,1f) :
+                spell ? new Color(.24f,.92f,.55f,1f) :
+                trap ? new Color(1f,.33f,.58f,1f) :
+                new Color(.55f,.78f,1f,1f);
+            properties.SetColor("_BaseColor", band);
+            properties.SetColor("_EmissionColor", band * .12f);
             front.SetPropertyBlock(properties);
         }
 

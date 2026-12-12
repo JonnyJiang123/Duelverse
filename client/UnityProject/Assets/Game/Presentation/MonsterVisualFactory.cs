@@ -9,11 +9,14 @@ namespace Duelverse.Presentation
     /// <summary>Creates presentation objects only; card identity and visibility are supplied by the caller.</summary>
     public sealed class MonsterVisualFactory : MonoBehaviour
     {
-        private static readonly Dictionary<int, Material> gpuCompatibleMaterials = new Dictionary<int, Material>();
+        private static readonly Dictionary<(int Source, uint CardId), Material> gpuCompatibleMaterials =
+            new Dictionary<(int Source, uint CardId), Material>();
         private static Material toonTemplate;
+        private static MonsterGalleryCatalog galleryCatalog;
         private readonly Dictionary<GameObject,AsyncOperationHandle<GameObject>> addressableInstances =
             new Dictionary<GameObject,AsyncOperationHandle<GameObject>>();
         public static int ActiveAddressableMonsterHandles { get; private set; }
+        public static int PeakActiveAddressableHandles { get; private set; }
         [Serializable] public sealed class MonsterEntry { public uint cardCode; public GameObject prefab; }
         [SerializeField] private GameObject hologramPrefab;
         [SerializeField] private MonsterEntry[] monsterPrefabs = Array.Empty<MonsterEntry>();
@@ -39,18 +42,20 @@ namespace Duelverse.Presentation
                     PrepareMonsterInstance(result, cardId);
                     return result;
                 }
+            var catalogPrefab = FindCatalogPrefab(cardId);
+            if (catalogPrefab != null)
+            {
+                var result = Instantiate(catalogPrefab, parent);
+                result.name = "Monster_" + cardId;
+                PrepareMonsterInstance(result, cardId);
+                return result;
+            }
             return null;
         }
         public void CreateMonsterAsync(uint cardId, Transform parent, Action<GameObject> onReady)
         {
             if(cardId==0){onReady?.Invoke(null);return;}
-            // Addressables content is emitted by the Player build. Editor PlayMode checks
-            // use the serialized catalogue directly so they do not raise missing-key noise.
-            if (Application.isEditor)
-            {
-                onReady?.Invoke(CreateMonster(cardId,parent));
-                return;
-            }
+            PruneDestroyedInstances();
             string key="monster/"+cardId;
             // Resolve the key first: a missing Addressables catalogue key otherwise raises an
             // InvalidKeyException that Unity records as a console error before we can fall back.
@@ -58,7 +63,7 @@ namespace Duelverse.Presentation
             try { locations=Addressables.LoadResourceLocationsAsync(key); }
             catch(Exception)
             {
-                var fallback=CreateMonster(cardId,parent);onReady?.Invoke(fallback);return;
+                Fallback(cardId,parent,onReady);return;
             }
             locations.Completed += locationOperation =>
             {
@@ -67,30 +72,78 @@ namespace Duelverse.Presentation
                 if(locations.IsValid())Addressables.Release(locations);
                 if(!present)
                 {
-                    var fallback=CreateMonster(cardId,parent);onReady?.Invoke(fallback);return;
+                    Fallback(cardId,parent,onReady);return;
                 }
                 AsyncOperationHandle<GameObject> handle;
                 try { handle=Addressables.InstantiateAsync(key,parent); }
                 catch(Exception)
                 {
-                    var fallback=CreateMonster(cardId,parent);onReady?.Invoke(fallback);return;
+                    Fallback(cardId,parent,onReady);return;
                 }
                 handle.Completed += operation =>
                 {
                     if(operation.Status==AsyncOperationStatus.Succeeded && operation.Result!=null)
                     {
+                        if(parent==null)
+                        {
+                            if(handle.IsValid())Addressables.ReleaseInstance(handle);
+                            onReady?.Invoke(null);return;
+                        }
                         operation.Result.name="Monster_"+cardId;
                         PrepareMonsterInstance(operation.Result, cardId);
                         addressableInstances[operation.Result]=handle;
                         ActiveAddressableMonsterHandles=addressableInstances.Count;
+                        PeakActiveAddressableHandles=Math.Max(PeakActiveAddressableHandles,ActiveAddressableMonsterHandles);
                         onReady?.Invoke(operation.Result);
                         return;
                     }
                     if(handle.IsValid())Addressables.ReleaseInstance(handle);
-                    var fallback=CreateMonster(cardId,parent);
-                    onReady?.Invoke(fallback);
+                    Fallback(cardId,parent,onReady);
                 };
             };
+        }
+
+        /// <summary>True when this card has a 3D source, including while its
+        /// Addressables instance is still streaming in.</summary>
+        public bool HasMonster(uint cardId)
+        {
+            if (cardId == 0) return false;
+            foreach (var entry in monsterPrefabs)
+                if (entry != null && entry.cardCode == cardId && entry.prefab != null) return true;
+            return FindCatalogPrefab(cardId) != null;
+        }
+
+        private void Fallback(uint cardId,Transform parent,Action<GameObject> onReady)
+        {
+            if(parent==null){onReady?.Invoke(null);return;}
+            onReady?.Invoke(CreateMonster(cardId,parent));
+        }
+        private static GameObject FindCatalogPrefab(uint cardId)
+        {
+            if (galleryCatalog == null) galleryCatalog = Resources.Load<MonsterGalleryCatalog>("MonsterGalleryCatalog");
+            if (galleryCatalog == null) return null;
+            foreach (var entry in galleryCatalog.Entries)
+                if (entry != null && entry.cardCode == cardId && entry.prefab != null)
+                    return entry.prefab;
+            return null;
+        }
+        private void PruneDestroyedInstances()
+        {
+            List<GameObject> destroyed = null;
+            foreach (var pair in addressableInstances)
+                if (pair.Key == null) (destroyed ??= new List<GameObject>()).Add(pair.Key);
+            if (destroyed == null) return;
+            foreach (var instance in destroyed) addressableInstances.Remove(instance);
+            ActiveAddressableMonsterHandles = addressableInstances.Count;
+        }
+        /// <summary>Releases every Addressables monster instance owned by this factory.</summary>
+        public void ReleaseAll()
+        {
+            var handles = new List<AsyncOperationHandle<GameObject>>(addressableInstances.Values);
+            addressableInstances.Clear();
+            foreach (var handle in handles)
+                if (handle.IsValid()) Addressables.ReleaseInstance(handle);
+            ActiveAddressableMonsterHandles = 0;
         }
         public void ReleaseMonster(GameObject monster)
         {
@@ -154,7 +207,7 @@ namespace Duelverse.Presentation
         }
         private static Material GetGpuCompatibleMaterial(Material source, uint cardId)
         {
-            int key = source.GetInstanceID();
+            var key = (source.GetInstanceID(), cardId);
             if (gpuCompatibleMaterials.TryGetValue(key, out Material cached) && cached != null)
                 return cached;
             if (toonTemplate == null) toonTemplate = Resources.Load<Material>("DuelverseToon");
@@ -199,6 +252,26 @@ namespace Duelverse.Presentation
                 material.SetFloat("_OcclusionStrength", source.GetFloat("occlusionTexture_strength"));
             gpuCompatibleMaterials[key] = material;
             return material;
+        }
+
+        private void OnDestroy()
+        {
+            ReleaseAll();
+            // The toon material cache is process-wide: lobby previews and the
+            // gallery reuse it across scenes. Destroying it from one arena
+            // instance left returning lobby models with pink missing materials.
+            // Unity releases these objects when the application exits; a fresh
+            // Play Mode session resets the cache below.
+        }
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        private static void ResetStaticCaches()
+        {
+            gpuCompatibleMaterials.Clear();
+            toonTemplate = null;
+            galleryCatalog = null;
+            ActiveAddressableMonsterHandles = 0;
+            PeakActiveAddressableHandles = 0;
         }
         private static void CopyTexture(Material source, Material target, string sourceName, string targetName)
         {

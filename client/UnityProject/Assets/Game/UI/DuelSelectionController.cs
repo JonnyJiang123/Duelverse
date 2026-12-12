@@ -185,11 +185,12 @@ namespace Duelverse.UI
         private void EnsureUi()
         {
             if (canvas != null) return;
-            font = Font.CreateDynamicFontFromOSFont(new[] { "PingFang SC", "Arial" }, 24);
+            font = UiFontProvider.Create(24);
             var root = new GameObject("Selection Canvas", typeof(RectTransform), typeof(Canvas), typeof(CanvasScaler), typeof(GraphicRaycaster)); root.transform.SetParent(transform, false);
             canvas = root.GetComponent<RectTransform>(); root.GetComponent<Canvas>().renderMode = RenderMode.ScreenSpaceOverlay;
             root.GetComponent<Canvas>().sortingOrder = 10;
             var scaler = root.GetComponent<CanvasScaler>(); scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize; scaler.referenceResolution = new Vector2(1920, 1080);
+            scaler.matchWidthOrHeight = 0.5f;
             if (EventSystem.current == null) new GameObject("EventSystem", typeof(EventSystem), typeof(InputSystemUIInputModule));
         }
         private RectTransform Panel(string name, Transform parent, Vector2 size)

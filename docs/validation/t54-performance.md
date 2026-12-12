@@ -1,5 +1,7 @@
 # T-5.4 — M1 Pro 十局性能门禁
 
+> **历史文档说明**：本文记录 T-5.4/T54 时点的性能结果，保留用于前后对照，不再作为当前发版依据。末尾 `t54-metal-hud.png` 因含开发者个人桌面信息已在 `R2-P2-01` 中删除；当前有效性能证据见 [t9-performance.json](t9-performance.json) 与 [t9-release-gate.md](t9-release-gate.md)。
+
 验证日期：2026-12-06
 平台：macOS 27.2，Apple M1 Pro，Metal arm64
 Unity：6000.3.30f1
@@ -55,4 +57,4 @@ rg "ERROR:|Shader error|Missing DOTS|wrong cbuffer" docs/validation/t54-player.l
 - `docs/validation/t54-performance.json`
 - `docs/validation/t54-player.log`
 - `docs/validation/t54-build.log`
-- `docs/validation/t54-metal-hud.png`
+- 原 `docs/validation/t54-metal-hud.png`（已因隐私清理删除）

@@ -110,7 +110,8 @@ namespace Duelverse.UI
                 if (!initialized) displayed[p] = life[p];
                 var panel = (RectTransform)lpText[p].transform.parent;
                 panel.anchorMin = panel.anchorMax = p == viewer ? new Vector2(0,0) : new Vector2(0,1);
-                panel.anchoredPosition = p == viewer ? new Vector2(235,90) : new Vector2(235,-60);
+                panel.pivot = p == viewer ? Vector2.zero : new Vector2(0,1);
+                panel.anchoredPosition = p == viewer ? new Vector2(20,20) : new Vector2(20,-20);
             }
             initialized = true; turn.text = "回合 " + snapshot.TurnNumber + " · " + (snapshot.TurnPlayer == viewer ? "己方" : "对手");
             lifeAnimationSettled = false;
@@ -157,17 +158,66 @@ namespace Duelverse.UI
             string title=location==0x10?"墓地":location==0x20?"除外区":"区域";
             Label(areaPanel,"玩家 "+(player==viewer?"己方":"对手")+" · "+title+"（"+cards.Count+" 张）",
                 new Vector2(0,285),new Vector2(510,50),21);
-            for(int index=0;index<Mathf.Min(12,cards.Count);index++)
+            var listPanel=Panel("Area List",areaPanel,new Vector2(280,510),new Color(.03f,.07f,.12f,.8f));
+            listPanel.anchoredPosition=new Vector2(-130,-10);
+            listPanel.gameObject.AddComponent<RectMask2D>();
+            var content=Panel("Area List Content",listPanel,new Vector2(270,0),Color.clear);
+            content.anchorMin=new Vector2(0,1);content.anchorMax=new Vector2(1,1);content.pivot=new Vector2(.5f,1);
+            content.anchoredPosition=Vector2.zero;
+            var layout=content.gameObject.AddComponent<VerticalLayoutGroup>();
+            layout.padding=new RectOffset(6,6,4,6);layout.spacing=6;
+            layout.childAlignment=TextAnchor.UpperCenter;
+            layout.childControlWidth=true;layout.childControlHeight=false;
+            layout.childForceExpandWidth=true;layout.childForceExpandHeight=false;
+            content.gameObject.AddComponent<ContentSizeFitter>().verticalFit=ContentSizeFitter.FitMode.PreferredSize;
+            var scroll=listPanel.gameObject.AddComponent<ScrollRect>();
+            scroll.viewport=listPanel;scroll.content=content;scroll.horizontal=false;scroll.vertical=true;
+            scroll.movementType=ScrollRect.MovementType.Clamped;scroll.scrollSensitivity=28;
+            var areaDetails=Panel("Area Detail",areaPanel,new Vector2(240,510),new Color(.03f,.07f,.12f,.8f));
+            areaDetails.anchoredPosition=new Vector2(145,-10);
+            var detailText=Label(areaDetails,"选择左侧卡牌查看完整效果",Vector2.zero,new Vector2(220,480),16);
+            detailText.alignment=TextAnchor.UpperLeft;detailText.horizontalOverflow=HorizontalWrapMode.Wrap;
+            detailText.verticalOverflow=VerticalWrapMode.Truncate;
+            foreach(var card in cards)
             {
-                var card=cards[index];
-                string name=card.CardCode==0?"未知里侧卡":NameOf(card.CardCode);
-                Label(areaPanel,name,new Vector2(-10,235-index*44),new Vector2(490,38),18);
+                var captured=card;
+                var row=Panel("Area Row "+card.Sequence,content,new Vector2(0,40),new Color(.06f,.14f,.2f,.95f));
+                row.anchorMin=new Vector2(0,1);row.anchorMax=new Vector2(1,1);row.pivot=new Vector2(.5f,1);
+                row.sizeDelta=new Vector2(0,40);
+                var button=row.gameObject.AddComponent<Button>();
+                button.onClick.AddListener(()=>ShowAreaDetail(detailText,captured));
+                var rowLabel=Label(row,card.CardCode==0?"未知里侧卡":NameOf(card.CardCode),Vector2.zero,new Vector2(0,38),17);
+                Stretch(rowLabel.rectTransform,12,4);
+                rowLabel.horizontalOverflow=HorizontalWrapMode.Overflow;
             }
-            if(cards.Count==0) Label(areaPanel,"该区域目前没有卡片",Vector2.zero,new Vector2(500,50),18);
+            if(cards.Count==0) Label(listPanel,"该区域目前没有卡片",Vector2.zero,new Vector2(260,50),17);
             var close=Panel("Close Area",areaPanel,new Vector2(180,46),new Color(.12f,.4f,.5f,.98f));
             close.anchoredPosition=new Vector2(0,-280);
             close.gameObject.AddComponent<Button>().onClick.AddListener(()=>{if(areaPanel!=null){Destroy(areaPanel.gameObject);areaPanel=null;}});
             Label(close,"关闭",Vector2.zero,new Vector2(170,40),18);
+        }
+        private void ShowAreaDetail(Text target, DuelCardState card)
+        {
+            if (target == null) return;
+            if (card.CardCode == 0)
+            {
+                target.text = "未知里侧卡";
+                return;
+            }
+            bool known = catalog.TryGetValue(card.CardCode, out var original);
+            string name = known ? original.Name : "卡片 " + card.CardCode;
+            string type = known ? CardTypeName(original.Type) : "未知类型";
+            string stats = known ? "ATK " + card.Attack + " / DEF " + card.Defense : "";
+            target.text = name + "\n" + type + "\n" + stats + "\n\n" + (known ? original.Description : "");
+        }
+        private static string CardTypeName(long type)
+        {
+            if ((type & 0x2) != 0) return (type & 0x10000) != 0 ? "速攻魔法" : "魔法";
+            if ((type & 0x4) != 0) return (type & 0x20000) != 0 ? "反击陷阱" : "陷阱";
+            if ((type & 0x2000) != 0) return "融合怪兽";
+            if ((type & 0x800000) != 0) return "同调怪兽";
+            if ((type & 0x4000000) != 0) return "连接怪兽";
+            return "怪兽";
         }
         private void RefreshDetails()
         {
@@ -206,30 +256,34 @@ namespace Duelverse.UI
         private void EnsureUi()
         {
             if (canvas != null) return;
-            font = Font.CreateDynamicFontFromOSFont(new[] { "PingFang SC", "Arial" }, 24);
+            font = UiFontProvider.Create(24);
             white = Sprite.Create(Texture2D.whiteTexture, new Rect(0, 0, 1, 1), new Vector2(.5f, .5f));
             var root = new GameObject("Duel HUD Canvas", typeof(RectTransform), typeof(Canvas), typeof(CanvasScaler), typeof(GraphicRaycaster)); root.transform.SetParent(transform, false);
             canvas = root.GetComponent<RectTransform>(); var c = root.GetComponent<Canvas>(); c.renderMode = RenderMode.ScreenSpaceOverlay; c.sortingOrder = 2;
             var scaler = root.GetComponent<CanvasScaler>(); scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize; scaler.referenceResolution = new Vector2(1920, 1080);
+            scaler.matchWidthOrHeight = 0.5f;
             if (EventSystem.current == null) new GameObject("EventSystem", typeof(EventSystem), typeof(InputSystemUIInputModule));
             for (int p = 0; p < 2; p++)
             {
                 var panel = Panel("Life " + p, canvas, new Vector2(400, 60), new Color(.04f, .07f, .12f, .9f));
                 panel.anchorMin = panel.anchorMax = p == viewer ? new Vector2(0,0) : new Vector2(0,1);
-                panel.anchoredPosition = p == viewer ? new Vector2(235,90) : new Vector2(235,-60);
-                var bar = Panel("Bar", panel, new Vector2(385, 42), new Color(.1f, .58f, .75f, 1));
+                panel.pivot = p == viewer ? Vector2.zero : new Vector2(0,1);
+                panel.sizeDelta = new Vector2(380, 56);
+                panel.anchoredPosition = p == viewer ? new Vector2(20,20) : new Vector2(20,-20);
+                var bar = Panel("Bar", panel, new Vector2(360, 36), new Color(.1f, .58f, .75f, 1));
                 var image = bar.GetComponent<Image>(); image.sprite = white; image.type = Image.Type.Filled; image.fillMethod = Image.FillMethod.Horizontal; image.raycastTarget = false; lpFill[p] = image;
-                lpText[p] = Label(panel, "", Vector2.zero, new Vector2(380, 46), 22);
+                lpText[p] = Label(panel, "", Vector2.zero, new Vector2(360, 40), 20);
             }
             var phase = Panel("Phase Bar", canvas, new Vector2(520, 52), new Color(.04f, .07f, .12f, .85f));
-            phase.anchorMin = phase.anchorMax = new Vector2(.5f, 1); phase.anchoredPosition = new Vector2(0, -112);
+            phase.anchorMin = phase.anchorMax = new Vector2(.5f, 1); phase.anchoredPosition = new Vector2(0, -150);
             var names = new[] { "DP", "SP", "MP1", "BP", "MP2", "EP" };
             for (int i = 0; i < 6; i++) phaseText[i] = Label(phase, names[i], new Vector2((i - 2.5f) * 80, 0), new Vector2(75, 45), 20);
-            turn = Label(canvas, "", new Vector2(0, -155), new Vector2(380, 45), 20);
+            turn = Label(canvas, "", new Vector2(0, -198), new Vector2(380, 45), 20);
             turn.rectTransform.anchorMin = turn.rectTransform.anchorMax = new Vector2(.5f, 1);
             detailPanel = Panel("Card Details", canvas, new Vector2(365, 210), new Color(.04f, .07f, .12f, .94f));
-            detailPanel.anchorMin = detailPanel.anchorMax = Vector2.zero; detailPanel.anchoredPosition = new Vector2(195, 135);
-            details = Label(detailPanel, "", Vector2.zero, new Vector2(340, 190), 18); details.alignment = TextAnchor.UpperLeft; details.supportRichText = true;
+            detailPanel.anchorMin = detailPanel.anchorMax = Vector2.zero; detailPanel.pivot = Vector2.zero;
+            detailPanel.sizeDelta = new Vector2(365, 250); detailPanel.anchoredPosition = new Vector2(20, 96);
+            details = Label(detailPanel, "", Vector2.zero, new Vector2(340, 230), 18); details.alignment = TextAnchor.UpperLeft; details.supportRichText = true;
             detailPanel.gameObject.SetActive(false);
         }
         private RectTransform Panel(string name, Transform parent, Vector2 size, Color color)
@@ -242,6 +296,15 @@ namespace Duelverse.UI
             var obj = new GameObject("Label", typeof(RectTransform), typeof(Text)); obj.transform.SetParent(parent, false);
             var text = obj.GetComponent<Text>(); text.font = font; text.text = value; text.fontSize = fontSize; text.alignment = TextAnchor.MiddleCenter; text.raycastTarget = false;
             text.rectTransform.anchoredPosition = position; text.rectTransform.sizeDelta = size; return text;
+        }
+
+        private static void Stretch(RectTransform rect,float horizontalPadding,float verticalPadding)
+        {
+            rect.anchorMin=Vector2.zero;
+            rect.anchorMax=Vector2.one;
+            rect.pivot=new Vector2(.5f,.5f);
+            rect.offsetMin=new Vector2(horizontalPadding,verticalPadding);
+            rect.offsetMax=new Vector2(-horizontalPadding,-verticalPadding);
         }
     }
 }

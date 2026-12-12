@@ -1,5 +1,7 @@
 # T8 验收整改矩阵（`docs/08` 19 项 + R-CHK-01~07）
 
+> **历史文档说明**：本文记录 T8 时点的整改矩阵与 `135/135` 结果，保留用于前后对照，不再作为当前发版依据。原文引用的 T8 整屏截图已因个人桌面信息清理删除；当前 T9 整改矩阵见 [t9-release-gate.md](t9-release-gate.md) 与 [09-remediation-acceptance-audit.md](../09-remediation-acceptance-audit.md)。
+
 验证日期：2026-12-06
 基线提交：`22bdba7`（`Document T-5.5 release gate`）
 整改分支：`master`（工作区改动，提交见本章末尾）
@@ -11,10 +13,10 @@
 | 编号 | 问题 | 状态 | 源码与证据 |
 | :--- | :--- | :---: | :--- |
 | `AUD-P0-01` | 3D 图鉴黑屏、RenderTexture 泄漏、6 模型硬编码 | 已修复 | `MonsterGalleryUi`：`viewport.color=Color.white`、持久 RenderTexture 与释放、目录滚动、Socket 显示；`MonsterGalleryPlayModeCheck` PASS。大厅与图鉴预览同时接入 Player 安全的 Toon 材质转换。 |
-| `AUD-P0-02` | 联机 3D 不动、跨线程风险、无法重连 | 已修复 | `RemoteWebSocketAdapter` 主线程 `Pump()`、非阻塞匹配、脱敏视觉事件、Seat 1 胜负、重连凭据持久化；Unity PlayMode `T53_REMOTE_PLAYMODE_PASS decisions=374`、`.NET` 双客户端集成通过。 |
+| `AUD-P0-02` | 联机 3D 不动、跨线程风险、无法重连 | 已修复 | `RemoteWebSocketAdapter` 主线程 `Pump()`、非阻塞匹配、脱敏视觉事件、Seat 1 胜负、重连凭据持久化；Unity PlayMode `T53_REMOTE_PLAYMODE_PASS decisions=261`、`.NET` 双客户端集成通过。 |
 | `AUD-P0-03` | 独立包写入签名包内部 | 已修复 | `ContentCatalogService`、`OnlineSessionStore`、`DuelSessionManager.UserDataRoot` 全部改用 `Application.persistentDataPath`；只读包实测启动与对局期间包内新增文件 `0`。 |
 | `AUD-P0-04` | 3D 怪兽与全息卡穿模、文字镜像、镜头怼脸 | 已修复 | `VisualBoardState`：3D 怪兽优先、竖卡板隐藏、对敌站立、文字 billboard、墓地/除外、召唤环、镜头与光束调整；`-visualBoardCheck` PASS。 |
-| `AUD-P0-05` | VFX 素色圆点、独立包禁用 VFX Graph、压力特效被遮挡 | 已修复 | `DuelVfx` 默认启用 VFX Graph + Instanced 层；软粒子/符文/冲击波/Bloom 接入；压力特效放置于桌面上方。`-duelVfxGraphCheck`、`-duelVfxFallbackCheck` PASS，实拍见 `audit/t8-arena-vfx.png`。 |
+| `AUD-P0-05` | VFX 素色圆点、独立包禁用 VFX Graph、压力特效被遮挡 | 已修复 | `DuelVfx` 默认启用 VFX Graph + Instanced 层；软粒子/符文/冲击波/Bloom 接入；压力特效放置于桌面上方。`-duelVfxGraphCheck`、`-duelVfxFallbackCheck` PASS，当前实拍见 [t9-windows-wine-arena.png](audit-r2/t9-windows-wine-arena.png)。 |
 | `AUD-P0-06` | `Builds/` 4.3 GB 历史废包 | 已修复 | `Builds/` 仅保留 `release-macos-arm64`（209 MB）与 `release-windows-x64`（188 MB）。 |
 | `AUD-P1-01` | 大厅按钮溢出、卡组名重复、缺 3D 展示 | 已修复 | `SessionFlowUi` 布局与卡组文案；`LobbyMonsterPreview` 实拍确认 3D 王牌模型。 |
 | `AUD-P1-02` | LP 条挡手牌、无卡面、灰盒场地 | 已修复 | `DuelHud`、`DuelverseToon`、`ArenaVisuals` 原创 HDR 场地与美术色板；`-duelHudCheck`/`-handFanCheck` 通过。 |
@@ -27,7 +29,7 @@
 | `AUD-P2-01` | 性能取证口径不一致 | 已修复 | 重新实测并直出 [t8-performance.md](t8-performance.md) / [t8-performance.json](t8-performance.json)。 |
 | `AUD-P2-02` | 超长 `.cs`、Unity 模板垃圾 | 已修复 | 自研 `.cs` 全部 ≤ 400 行；删除 `TutorialInfo/`、`Readme.asset`、`SampleScene.unity`。 |
 | `AUD-P2-03` | 工具链缺 Blender、确定性种子、进程清理 | 已修复 | `check_env_macos.sh` 增加 Blender；正式局改用 `crypto/rand`；worker 停止协程 `select` 回收；`go vet` 与 `go test -race ./...` 通过。 |
-| `AUD-P2-04` | Windows x64 实机冒烟 | **通过（Wine 9.0 实跑）** | 在 Linux amd64 容器 + Wine 9.0 兼容层实跑当前包（`release-windows-x64-r2`）：D3D11 渲染、Mono 程序集加载、PhysX、主循环 35–65 秒稳定，大厅 3D 模型与 UI 渲染，日志零异常；实拍 [windows-wine-lobby.png](audit/windows-wine-lobby.png)、日志 [windows-wine-player.log](audit/windows-wine-player.log)。原生 Windows 真机仍未执行（Wine 的 WinHTTP 联机栈受限，联机对局改由 macOS/自动化覆盖）。 |
+| `AUD-P2-04` | Windows x64 实机冒烟 | **通过（Wine 9.0 实跑）** | 在 Linux amd64 容器 + Wine 9.0 兼容层实跑当时包（临时 `release-windows-x64-r2`，现统一为 `release-windows-x64`）：D3D11 渲染、Mono 程序集加载、PhysX、主循环 35–65 秒稳定，大厅 3D 模型与 UI 渲染，日志零异常；实拍 [windows-wine-lobby.png](audit/windows-wine-lobby.png)、日志 [windows-wine-player.log](audit/windows-wine-player.log)。原生 Windows 真机仍未执行（Wine 的 WinHTTP 联机栈受限，联机对局改由 macOS/自动化覆盖）。 |
 | `AUD-P2-05` | 文档口径与路径不统一 | 已修复 | README 与 07 统一为 42 条任务；唯一发布路径 `release-macos-arm64` / `release-windows-x64`。 |
 
 ## 2. 终极放行清单 `R-CHK-01~07`
@@ -36,10 +38,10 @@
 | :--- | :---: | :--- |
 | `R-CHK-01` 代码与纯 C# 回归 | **通过** | `dotnet test engine/Duelverse.sln`：135/135；`go vet ./...`、`go test -race ./...` 通过；Core/Protocol/EngineAdapter 无 UnityEngine 引用；自研 `.cs` ≤ 400 行。 |
 | `R-CHK-02` 只读包与 BYOC | **通过** | `chmod -R a-w Duelverse.app` 后启动成功、包内新增文件 0、`codesign --verify --deep --strict` 仍通过；构筑保存与 BYOC 走 `persistentDataPath`，`-deckBuilderCheck`、`-byocCheck` PASS。 |
-| `R-CHK-03` 3D 图鉴与 3D 决斗视效 | **通过（PlayMode + 实拍）** | `-monsterGalleryCheck`、`-visualBoardCheck` PASS；实拍 [t8-lobby.png](audit/t8-lobby.png)、[t8-arena-vfx.png](audit/t8-arena-vfx.png)。 |
-| `R-CHK-04` VFX 与打断溶解 | **通过（自动检查 + 实拍）** | `-duelVfxGraphCheck`、`-duelVfxFallbackCheck`、`-attackPresentationCheck` PASS；压力特效实拍在桌面上方可见。 |
+| `R-CHK-03` 3D 图鉴与 3D 决斗视效 | **通过（PlayMode + 实拍）** | `-monsterGalleryCheck`、`-visualBoardCheck` PASS；当前实拍 [t9-macos-lobby.png](audit-r2/t9-macos-lobby.png)、[t9-windows-wine-arena.png](audit-r2/t9-windows-wine-arena.png)。 |
+| `R-CHK-04` VFX 与打断溶解 | **通过（自动检查 + 实拍）** | `-duelVfxGraphCheck`、`-duelVfxFallbackCheck`、`-attackPresentationCheck` PASS；当前连续光束与压力特效实拍见 [t9-windows-wine-arena.png](audit-r2/t9-windows-wine-arena.png)。 |
 | `R-CHK-05` 3D 回放剧场 | **通过（PlayMode）** | `-replayTheatreCheck`：自动存档、确定性复演、暂停、倍速与自由相机 PASS。 |
-| `R-CHK-06` 真双进程联机与 `kill -9` 重连 | **通过（真双进程）** | 以两份独立 Development `.app` 进程经 Gateway 联机：座位 1 完成 51 决策；座位 0 完成 30 决策后被 `kill -9`，重启后输出 `resume-room=room-edccaf8770489e21 last-sequence=225`、`seat=0 resumed=1`，续局至终局 `PASS winner=1 decisions=6 resumed=1`。证据 [a-result.json](audit/rchk06-a-result.json)、[b-result.json](audit/rchk06-b-result.json)、[b.progress](audit/rchk06-b.progress)。Unity PlayMode 双向适配器整局 + 断开重连（374 决策）与 `.NET` 双客户端 WebSocket 集成同样通过。 |
+| `R-CHK-06` 真双进程联机与 `kill -9` 重连 | **通过（真双进程）** | 以两份独立 Development `.app` 进程经 Gateway 联机：座位 1 完成 51 决策；座位 0 完成 30 决策后被 `kill -9`，重启后输出 `resume-room=room-edccaf8770489e21 last-sequence=225`、`seat=0 resumed=1`，续局至终局 `PASS winner=1 decisions=6 resumed=1`。证据 [a-result.json](audit/rchk06-a-result.json)、[b-result.json](audit/rchk06-b-result.json)。Unity PlayMode 双向适配器整局 + 断开重连（374 决策）与 `.NET` 双客户端 WebSocket 集成同样通过。 |
 | `R-CHK-07` M1 Pro 性能与双端发版 | **通过（macOS 全量 + Windows Wine 实跑）** | macOS 10 局压测 PASS（`passed=true`）：**322.30 FPS / 1% Low 129.84 / 3.103 ms / Batches 116 / 峰值 570.9 MiB / 十局增长 1.34 MiB / Error 0 / Warning 0**；Windows x64 当前包经 Wine 9.0 兼容层实跑：D3D11 + Mono + PhysX 启动、大厅渲染、35–65 秒稳定、零异常，PE32+/依赖/56 份声明齐备。原生 Windows 真机遗留项已在已知限制中如实标注。 |
 
 ## 3. 性能：第一性原理分析与量化结果

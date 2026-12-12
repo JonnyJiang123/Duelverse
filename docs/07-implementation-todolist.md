@@ -253,7 +253,7 @@
 - [x] **T-5.4** | 预计 4h | 依赖 `T-5.3`
   - **操作**：在 MacBook Pro M1 Pro 上跑 `MTL_HUD_ENABLED=1` 与 Unity Profiler 压测 10 局，修复卡顿 GC Alloc 尖峰与残留 Asset 句柄。
   - **验证标准**：满足第六章 6.2 节所有性能指标（1080p 60FPS、内存 ≤ 3GB、10 局增长 ≤ 150MB）。
-  - **验证记录**：Unity 6000.3.30f1、Metal arm64、1920×1080，连续 10 局真实 OCGCore 对局并同时运行 10 个压力特效。平均 316.06 FPS，1% Low 115.20 FPS，平均帧 3.164 ms，Batches／Draw Calls 最大 190，峰值内存约 534.5 MiB，十局增长约 10.1 MiB，Console 0 Error／0 Warning。启用 GPU Resident Drawer 并设置 `BatchRendererGroup Variants=Keep All`，修复 Metal 粒子 Shader、文字／粒子兼容路径和全息卡牌阴影 pass。见 `docs/validation/t54-performance.md`。
+  - **验证记录**：Unity 6000.3.30f1、Metal arm64、1920×1080，连续 10 局真实 OCGCore 对局并同时运行 10 个可见压力特效。T9 最终实测平均 **301.32 FPS**，1% Low **91.94 FPS**，平均帧 3.32 ms，Batches 最大 **166**，峰值内存约 595 MiB，十局增长 **8.36 MiB**，Console 0 Error／0 Warning；热态 Mesh 18→18、Material 101→101、Font 2→2，Addressables 峰值 6、返大厅 0。见 `docs/validation/t9-performance.json` 与 `docs/validation/t9-release-gate.md`。
 - [x] **T-5.5** | 预计 3h | 依赖 `T-5.4`
   - **操作**：补全 `LICENSE`（AGPL-3.0-or-later）、`THIRD_PARTY_NOTICES.md`，打包 macOS Apple Silicon `.app`（及 Windows x64 构建验证），在一个全新空目录执行 Clean Clone 跑通全流程验证。
   - **验证标准**：全部 Gate 通过，开源仓库可正式对外发布！
@@ -262,6 +262,8 @@
     133 项 .NET 测试、Go race/vet、macOS arm64 签名 Player 构建与实机启动，
     以及 Windows x64 Player／运行时依赖构建验证。两平台包内各含 56 个声明文件，
     构建后 Git 工作区保持干净。Windows x64 后续经 Linux amd64 容器 + Wine 9.0
-    兼容层实跑（D3D11/Mono/PhysX、大厅渲染、主循环稳定、零异常），
-    原生 Windows 真机项仍如实标注；见 `docs/validation/t8-release-gate.md`。
-    见 `docs/validation/t55-release-gate.md`。
+    兼容层实跑完整本地 OCGCore 对局，T9 历史包 SHA 为
+    `ae76dc9277edbb1479407d48a4d53c5485cdb23f`；原生 Windows 真机双端联机仍未执行并如实标注。
+    R3 三轮整改后的当前工作区门禁见 `docs/validation/r3-remediation-gate.md`，T9 历史记录见
+    `docs/validation/t9-release-gate.md`；T5.5 历史记录见
+    `docs/validation/t55-release-gate.md`。

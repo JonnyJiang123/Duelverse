@@ -14,7 +14,43 @@ MonoBehaviour:
   m_EditorClassIdentifier: Unity.Addressables.Editor::UnityEditor.AddressableAssets.Settings.AddressableAssetGroup
   m_GroupName: Duelverse Monsters
   m_GUID: ac8715cf635344e8bbed9248f6d492c8
-  m_SerializeEntries: []
+  m_SerializeEntries:
+  - m_GUID: 046dd4298dd4f4fc2bda9d14f8cafefd
+    m_Address: monster/90000004
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+    m_FolderGuid: 
+  - m_GUID: 326dbc60adcdc4c50ba8182b9f853f11
+    m_Address: monster/90000001
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+    m_FolderGuid: 
+  - m_GUID: 4ec975310502f446081d4b6f4c70c52a
+    m_Address: monster/90000003
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+    m_FolderGuid: 
+  - m_GUID: 8c617d6ca39fa40f2bd8733d5362aaf2
+    m_Address: monster/90000009
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+    m_FolderGuid: 
+  - m_GUID: d829db13c023848e9a61aa76167dbc81
+    m_Address: monster/90000005
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+    m_FolderGuid: 
+  - m_GUID: f194cb2580925480e991a3eba9a1b668
+    m_Address: monster/90000002
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+    m_FolderGuid: 
   m_ReadOnly: 0
   m_Settings: {fileID: 11400000, guid: bef0925249f554904986740cf96f37a2, type: 2}
   m_SchemaSet:

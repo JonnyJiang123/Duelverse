@@ -12,6 +12,7 @@ namespace Duelverse.UI
         private Camera previewCamera;
         private RenderTexture texture;
         private GameObject model;
+        private GameObject stage;
         private float yaw = 25f;
         private RawImage target;
 
@@ -24,15 +25,22 @@ namespace Duelverse.UI
                 if (entry != null && entry.cardCode == cardCode) { prefab = entry.prefab; break; }
             if (prefab == null && catalog.Entries.Count > 0) prefab = catalog.Entries[0].prefab;
             if (prefab == null) return;
-            model = Instantiate(prefab, transform);
+            // World-space stage far from the playable area: the preview never
+            // inherits CanvasScaler scaling (which shrank it to 1/3 after
+            // returning from the gallery) and the main camera can never see it.
+            stage = new GameObject("Lobby Ace Stage");
+            stage.transform.position = new Vector3(0f, -5000f, 0f);
+            model = Instantiate(prefab, stage.transform);
             model.name = "Lobby Ace " + cardCode;
             MonsterVisualFactory.PreparePreviewModel(model);
             model.transform.localPosition = Vector3.zero;
+            model.transform.localRotation = Quaternion.Euler(0f, 180f + yaw, 0f);
             previewCamera = new GameObject("Lobby Preview Camera", typeof(Camera)).GetComponent<Camera>();
-            previewCamera.transform.SetParent(transform, false);
+            previewCamera.transform.SetParent(stage.transform, false);
             previewCamera.clearFlags = CameraClearFlags.SolidColor;
             previewCamera.backgroundColor = new Color(.006f,.014f,.035f);
             previewCamera.fieldOfView = 34f;
+            previewCamera.farClipPlane = 50f;
             previewCamera.cullingMask = ~0;
             texture = new RenderTexture(640, 800, 24, RenderTextureFormat.ARGB32) { name = "Lobby Ace RenderTexture" };
             texture.Create();
@@ -40,12 +48,12 @@ namespace Duelverse.UI
             rawImage.texture = texture;
             rawImage.color = Color.white;
             var lightObject = new GameObject("Lobby Preview Light", typeof(Light));
-            lightObject.transform.SetParent(transform, false);
+            lightObject.transform.SetParent(stage.transform, false);
             var light = lightObject.GetComponent<Light>();
             light.type = LightType.Directional; light.intensity = 1.4f;
             lightObject.transform.rotation = Quaternion.Euler(40,-35,0);
             var rim = new GameObject("Lobby Preview Rim", typeof(Light));
-            rim.transform.SetParent(transform, false);
+            rim.transform.SetParent(stage.transform, false);
             var rimLight = rim.GetComponent<Light>();
             rimLight.type = LightType.Directional; rimLight.intensity = .8f;
             rimLight.color = new Color(.35f,.7f,1f);
@@ -64,7 +72,7 @@ namespace Duelverse.UI
         {
             if (eventData == null) return;
             yaw = (yaw - eventData.delta.x * .35f) % 360f;
-            if (model != null) model.transform.localRotation = Quaternion.Euler(0,yaw,0);
+            if (model != null) model.transform.localRotation = Quaternion.Euler(0,180f + yaw, 0);
         }
 
         private void UpdateCamera()
@@ -84,6 +92,8 @@ namespace Duelverse.UI
             if (previewCamera != null) previewCamera.targetTexture = null;
             if (target != null) target.texture = null;
             if (texture != null) { texture.Release(); Destroy(texture); texture = null; }
+            if (stage != null) { Destroy(stage); stage = null; }
+            model = null;
         }
     }
 }

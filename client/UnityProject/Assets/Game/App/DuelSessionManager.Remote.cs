@@ -57,6 +57,7 @@ namespace Duelverse.App
         }
         private void CancelRemoteMatch()
         {
+            if (remoteMatchRoutine != null) { StopCoroutine(remoteMatchRoutine); remoteMatchRoutine = null; }
             ClearOnlineSession();
             ReturnToLobby();
         }

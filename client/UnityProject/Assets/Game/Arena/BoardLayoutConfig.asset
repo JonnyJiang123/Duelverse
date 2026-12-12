@@ -86,7 +86,7 @@ MonoBehaviour:
   - zone: 7
     player: 0
     sequence: 0
-    position: {x: 6.8, y: 0.05, z: 0.2}
+    position: {x: 6.8, y: 0.05, z: 1}
     yaw: 0
   - zone: 0
     player: 1
@@ -161,7 +161,7 @@ MonoBehaviour:
   - zone: 7
     player: 1
     sequence: 0
-    position: {x: -6.8, y: 0.05, z: -0.2}
+    position: {x: -6.8, y: 0.05, z: -1}
     yaw: 180
   - zone: 2
     player: 0

@@ -14,6 +14,16 @@ namespace Duelverse.Tests;
 public class RemoteWebSocketIntegrationTests
 {
     [Test]
+    public void ConnectionFailureMarksAdapterFailedWithLastError()
+    {
+        using var adapter = new RemoteWebSocketAdapter(
+            new RemoteDuelConnection("ws://127.0.0.1:1/ws", "offline", "Offline", "astral_dragon"));
+        adapter.InitializeDuel(LocalConfig(), waitForFirstSnapshot: false);
+        WaitUntil(() => adapter.Failed, 5);
+        Assert.That(adapter.LastError, Is.Not.Empty);
+    }
+
+    [Test]
     [Explicit("Requires a local Phase 5 gateway and authoritative duel worker.")]
     public void TwoRemoteClientsCompleteDuelAndOneRestoresAfterReconnect()
     {

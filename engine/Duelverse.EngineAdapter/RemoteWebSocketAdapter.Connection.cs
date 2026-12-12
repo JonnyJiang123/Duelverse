@@ -27,9 +27,11 @@ namespace Duelverse.EngineAdapter
                     current.Options.KeepAliveInterval = TimeSpan.FromSeconds(30);
                     await current.ConnectAsync(new Uri(connection.Url), lifetime.Token).ConfigureAwait(false);
                     lock (gate) socket = current;
+                    while (outbound.TryDequeue(out _)) { }
                     await SendJoinOrReconnectAsync().ConfigureAwait(false);
                     failures = 0;
                     forcedReconnect = false;
+                    lock (gate) { failed = false; lastError = null; terminalFailure = false; }
                     await ReceiveLoopAsync(current, lifetime.Token).ConfigureAwait(false);
                 }
                 catch (OperationCanceledException) when (lifetime.IsCancellationRequested)
@@ -39,12 +41,23 @@ namespace Duelverse.EngineAdapter
                 catch (Exception exception)
                 {
                     bool report;
+                    bool hasSnapshot;
                     lock (gate)
                     {
                         report = !forcedReconnect;
-                        if (string.IsNullOrWhiteSpace(connection.ReconnectToken)) lastError = exception.Message;
+                        hasSnapshot = state != null;
+                        if (report)
+                        {
+                            lastError = exception.Message;
+                            reconnecting = true;
+                            // A live duel gets the full retry window. A cold
+                            // join still allows the first backoff attempts
+                            // before surfacing a terminal connection failure.
+                            failed = !hasSnapshot && failures >= 2;
+                        }
                     }
-                    if (report) warning?.Invoke("Remote duel connection interrupted: " + exception.Message);
+                    stateChanged.Set();
+                    if (report) warning?.Invoke((hasSnapshot ? "Remote duel reconnecting: " : "Remote duel connection failed: ") + exception.Message);
                 }
                 finally
                 {
@@ -123,6 +136,46 @@ namespace Duelverse.EngineAdapter
             finally { sendGate.Release(); }
         }
 
+        private async Task SendLoopAsync()
+        {
+            while (!lifetime.IsCancellationRequested)
+            {
+                try { await outboundSignal.WaitAsync(lifetime.Token).ConfigureAwait(false); }
+                catch (OperationCanceledException) { return; }
+                while (outbound.TryDequeue(out var command))
+                {
+                    try
+                    {
+                        await SendAsync(command).ConfigureAwait(false);
+                    }
+                    catch (OperationCanceledException) when (lifetime.IsCancellationRequested)
+                    {
+                        return;
+                    }
+                    catch (Exception exception)
+                    {
+                        lock (gate)
+                        {
+                            lastError = exception.Message;
+                            if (state != null)
+                            {
+                                reconnecting = true;
+                                failed = false;
+                            }
+                            else
+                            {
+                                failed = true;
+                                terminalFailure = true;
+                            }
+                        }
+                        stateChanged.Set();
+                        warning?.Invoke("Remote duel send failed: " + exception.Message);
+                        break;
+                    }
+                }
+            }
+        }
+
         private async Task ReceiveLoopAsync(ClientWebSocket current, CancellationToken token)
         {
             while (!token.IsCancellationRequested && current.State == WebSocketState.Open)
@@ -155,7 +208,7 @@ namespace Duelverse.EngineAdapter
                          (item.Type == "duel_worker_failed" && item.DuelWorkerFailed != null))
                 {
                     string message = item.ProtocolError?.Message ?? item.DuelWorkerFailed?.Message ?? "Remote duel failed.";
-                    lock (gate) { lastError = message; failed = true; }
+                    lock (gate) { lastError = message; failed = true; terminalFailure = true; reconnecting = false; }
                     firstSnapshot.Set();
                     stateChanged.Set();
                 }

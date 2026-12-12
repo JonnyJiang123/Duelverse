@@ -7,6 +7,7 @@ using Duelverse.Presentation;
 using UnityEditor;
 using UnityEngine;
 using UnityEngine.VFX;
+using UnityEngine.SceneManagement;
 
 [InitializeOnLoad]
 public static class AttackPresentationPlayCheck
@@ -39,13 +40,23 @@ public sealed class AttackPresentationCheckRunner : MonoBehaviour
 {
     private IEnumerator Start()
     {
+        DontDestroyOnLoad(gameObject);
+        foreach (var root in SceneManager.GetActiveScene().GetRootGameObjects())
+            if (root != gameObject) root.SetActive(false);
+        foreach (var existing in FindObjectsByType<Camera>(FindObjectsSortMode.None))
+            existing.gameObject.SetActive(false);
         var prefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Game/Monsters/AstralGenesis/90000001.prefab");
         if (prefab == null) { AttackPresentationPlayCheck.Fail("missing dragon prefab"); yield break; }
         var dragon = Instantiate(prefab);
+        // Match the real arena path so the Toon material (and its _Dissolve
+        // channel) is present on the test subject.
+        MonsterVisualFactory.PreparePreviewModel(dragon);
         var target = new GameObject("attack target");
         target.transform.position = new Vector3(0, 1, 5);
         var camera = new GameObject("camera").AddComponent<Camera>();
         camera.gameObject.AddComponent<AudioListener>();
+        camera.clearFlags = CameraClearFlags.SolidColor;
+        camera.backgroundColor = new Color(.01f,.02f,.05f);
         camera.transform.position = new Vector3(0, 3, -8);
 
         string repository = Path.GetFullPath(Path.Combine(Application.dataPath, "../../.."));
@@ -76,13 +87,19 @@ public sealed class AttackPresentationCheckRunner : MonoBehaviour
             chest.GetComponentInChildren<VisualEffect>() == null ||
             !states.Contains(AttackPresentationState.AbortedDissipate))
         { AttackPresentationPlayCheck.Fail("negation branch missing dissipating sparks"); yield break; }
+        yield return new WaitForSecondsRealtime(.9f);
+        if (!FullyDissolved(dragon))
+        { AttackPresentationPlayCheck.Fail("Toon dissolve did not reach _Dissolve >= 0.99"); yield break; }
         controller.CommitImpact();
-        if (controller.State != AttackPresentationState.AbortedDissipate)
+        // The abort clip may naturally finish before CommitImpact arrives; what
+        // matters is that a later commit cannot re-enter the impact branch.
+        if (controller.State == AttackPresentationState.CommittingImpact)
         { AttackPresentationPlayCheck.Fail("aborted attack incorrectly resumed"); yield break; }
 
         yield return new WaitForSecondsRealtime(1.1f);
         controller.ResetController();
         states.Clear();
+        ResetDissolve(dragon);
         controller.Begin(director, context, charge, impact, abort);
         yield return new WaitForSecondsRealtime(.12f);
         controller.CommitImpact();
@@ -90,6 +107,7 @@ public sealed class AttackPresentationCheckRunner : MonoBehaviour
         if (controller.State != AttackPresentationState.CommittingImpact ||
             context.Socket("Mouth").GetComponentInChildren<VisualEffect>() == null)
         { AttackPresentationPlayCheck.Fail("confirmed attack did not fire"); yield break; }
+        RequireBeamLength(context.Socket("Mouth"),target.transform);
 
         yield return new WaitForSecondsRealtime(2.2f);
         if (controller.State != AttackPresentationState.Completed ||
@@ -98,5 +116,45 @@ public sealed class AttackPresentationCheckRunner : MonoBehaviour
         { AttackPresentationPlayCheck.Fail("impact completion, console or time scale failed"); yield break; }
         Debug.Log("ATTACK_PRESENTATION_CHECK_PASSED hold, abort by 90000021, impact and cleanup");
         EditorApplication.Exit(0);
+    }
+
+    private static bool FullyDissolved(GameObject root)
+    {
+        int found = 0;
+        foreach (var renderer in root.GetComponentsInChildren<Renderer>(true))
+        {
+            if (!(renderer is MeshRenderer || renderer is SkinnedMeshRenderer)) continue;
+            foreach (var material in renderer.materials)
+            {
+                if (material == null || !material.HasProperty("_Dissolve")) continue;
+                found++;
+                if (material.GetFloat("_Dissolve") < .99f) return false;
+            }
+        }
+        return found > 0;
+    }
+
+    private static void RequireBeamLength(Transform socket,Transform target)
+    {
+        var effect=socket.GetComponentInChildren<VisualEffect>()?.gameObject
+            ?? socket.GetComponentInChildren<DuelVfxFallback>()?.gameObject;
+        if(effect==null)throw new InvalidOperationException("Energy beam effect is missing");
+        float expected=Vector3.Distance(socket.position,target.position+Vector3.up*.9f);
+        float authored=effect.transform.localScale.z*DuelVfxFallback.AuthoredBeamLength;
+        if(Mathf.Abs(authored-expected)>expected*.05f)
+            throw new InvalidOperationException(
+                $"Energy beam length {authored:F2} differs from socket-target distance {expected:F2}");
+    }
+
+    private static void ResetDissolve(GameObject root)
+    {
+        var effect=root.GetComponent<MonsterDissolveEffect>();
+        if(effect!=null)Destroy(effect);
+        foreach(var renderer in root.GetComponentsInChildren<Renderer>(true))
+        {
+            if(!(renderer is MeshRenderer) && !(renderer is SkinnedMeshRenderer))continue;
+            foreach(var material in renderer.materials)
+                if(material!=null && material.HasProperty("_Dissolve"))material.SetFloat("_Dissolve",0f);
+        }
     }
 }

@@ -6,6 +6,10 @@
 
 > **整改执行状态（2026-12-06 最终）**：19 项问题的源码整改与自动化复验已完成，逐项证据见 [t8-remediation-matrix.md](validation/t8-remediation-matrix.md) 与 [t8-release-gate.md](validation/t8-release-gate.md)。本轮以 `22bdba7` 为基线，新增 135 项 .NET 测试全绿、Go `-race` 全绿、13 项 Unity PlayMode 检查零 Error/Warning、macOS arm64 签名包实机启动与只读校验、**R-CHK-06 真双 `.app` 进程 `kill -9` 重连通过**、10 局压测 **322.30 FPS / 1% Low 129.84 / Batches 116 / 十局增长 1.34 MiB**（相同负载下较整改初期 213.55 FPS 提升 50.9%）。**Windows x64 当前包已经由 Linux amd64 容器 + Wine 9.0 兼容层实跑**（D3D11/Mono/PhysX 启动、大厅渲染、35–65 秒稳定、零异常）；本机无原生 Windows 真机，原生实机项与 Wine 的 WinHTTP 联机限制在整改矩阵中如实标注。
 
+> **T9 二轮整改收口（2026-12-12）**：第八章列出的 19 项一轮问题在 T8 后仍有残留，经 [09-remediation-acceptance-audit.md](09-remediation-acceptance-audit.md) 的二轮 19 项整改后已全部闭环，当前有效结论为 **通过（Release Ready）**。最新测试、双端包、性能与隐私清理证据统一见 [t9-release-gate.md](validation/t9-release-gate.md)；本章保留 T8 历史记录与当时数字，不再作为当前发版依据。
+
+> **R3 三轮整改补充（2026-12-12）**：三轮独立开盒复验在 T9 包中又发现 14 项 P0/P1/P2 问题，已按 [10-r3-acceptance-audit.md](10-r3-acceptance-audit.md) 完成源码整改，当前门禁见 [r3-remediation-gate.md](validation/r3-remediation-gate.md)。由于整改尚未提交，双端包仍是旧 `ae76dc9` 脏树产物；只有在干净 `HEAD` 上重建并通过 `R3-CHK-01` ~ `R3-CHK-06` 后才可重新签署 Release Ready。
+
 ---
 
 ## 第一章：验收基线、验证方式与总体结论
@@ -355,7 +359,7 @@
 ### 三、P2 工程卫生、性能验证与文档收尾（5 项）
 
 #### `[AUD-P2-01]` T-5.4 性能实拍取证重跑与口径统一
-- **证据**：[t54-metal-hud.png](validation/t54-metal-hud.png) 实拍的是大厅画面且 Metal HUD 仅 `26.39 FPS / 37.90ms`（因当时编辑器在后台编译 Shader）；[t54-performance.md](validation/t54-performance.md) 写 `最大 SetPass=95 / 活跃对象增长=55`，与 [t54-performance.json](validation/t54-performance.json) 实际数字（`90 / 56`）不一致；且第 1 局性能指标受限于当时特效应落位置在棋盘下方不可见。
+- **证据**：原 `t54-metal-hud.png` 因含开发者个人桌面信息，已在 `R2-P2-01` 中删除；[t54-performance.md](validation/t54-performance.md) 写 `最大 SetPass=95 / 活跃对象增长=55`，与 [t54-performance.json](validation/t54-performance.json) 实际数字（`90 / 56`）不一致；且第 1 局性能指标受限于当时特效应落位置在棋盘下方不可见。当前有效性能证据见 [t9-performance.json](validation/t9-performance.json)。
 - **改造方向**：修复 `AUD-P0-04` 与 `AUD-P0-05` 后，在空闲 MacBook M1 Pro 上启动 1080p 正式/性能包重跑 10 局压测（开启可见 VFX Graph 粒子、Toons 着色与 Bloom 后处理），采集真实决斗盘面战斗爆发瞬间的 `MTL_HUD_ENABLED=1` 截图，并用 Python 脚本直接从 JSON 生成 `t54-performance.md` 保证数字 100% 一致。
 - **预期效果 & 验收**：截图真实展示 3D 决斗盘爆发 VFX 瞬间右上角 Metal HUD ≥ 60 FPS；MD 与 JSON 数值零偏差；全部指标满足 [06-qa-and-acceptance.md §6.2](06-qa-and-acceptance.md#L20-L33)。
 - **预计工时**：`0.3 天`
@@ -441,8 +445,8 @@ flowchart TD
 
 - [x] **R-CHK-01（代码与纯 C# 回归）**：`dotnet test` 135/135 通过；`go vet` 与 `go test -race ./...` 通过；Core/Protocol/EngineAdapter 无 `UnityEngine` 违规引用；自研 `.cs` 均 `<= 400` 行。证据见 [t8-remediation-matrix.md](validation/t8-remediation-matrix.md#L37)。
 - [x] **R-CHK-02（只读发布包可写隔离与 BYOC）**：正式包设为只读后启动成功、包内新增文件 `0`、`codesign --verify --deep --strict` 仍通过；构筑与 BYOC 保存/读取全部走 `persistentDataPath`，`-deckBuilderCheck`、`-byocCheck` PASS。
-- [x] **R-CHK-03（3D 图鉴与 3D 决斗视效肉眼验收）**：`-monsterGalleryCheck`、`-visualBoardCheck` 零 Error/Warning；实拍 [大厅 3D 预览](validation/audit/t8-lobby.png) 与 [3D 决斗盘](validation/audit/t8-arena-vfx.png)；大厅黑屏回归已修复（相机以模型世界位置为焦点 + Player 安全材质转换）。
-- [x] **R-CHK-04（VFX 粒子与打断溶解实拍）**：`-duelVfxGraphCheck`、`-duelVfxFallbackCheck`、`-attackPresentationCheck` 全 PASS；10 个可见压力特效实拍见 [t8-arena-vfx.png](validation/audit/t8-arena-vfx.png)。
+- [x] **R-CHK-03（3D 图鉴与 3D 决斗视效肉眼验收）**：`-monsterGalleryCheck`、`-visualBoardCheck` 零 Error/Warning；二轮整改后的实拍见 [macOS 大厅](validation/audit-r2/t9-macos-lobby.png) 与 [Wine 决斗盘](validation/audit-r2/t9-windows-wine-arena.png)；大厅黑屏回归已修复（相机以模型世界位置为焦点 + Player 安全材质转换）。
+- [x] **R-CHK-04（VFX 粒子与打断溶解实拍）**：`-duelVfxGraphCheck`、`-duelVfxFallbackCheck`、`-attackPresentationCheck` 全 PASS；二轮整改后的 10 个 VFX Graph 出像素检查与连续光束实拍见 [t9-release-gate.md](validation/t9-release-gate.md) 与 [t9-windows-wine-arena.png](validation/audit-r2/t9-windows-wine-arena.png)。
 - [x] **R-CHK-05（3D 回放剧场）**：`-replayTheatreCheck` 验证自动存档、确定性 3D 复演、暂停、倍速与自由相机 PASS。
-- [x] **R-CHK-06（真双进程联机与真强杀重连）**：两份独立 Development `.app` 进程经 Gateway 联机，座位 0 在 30 次决策后被 `kill -9`，重启后按持久化凭据回到原房间并从 `last-sequence=225` 续局，双方均正常终局；证据 [a-result.json](validation/audit/rchk06-a-result.json)、[b-result.json](validation/audit/rchk06-b-result.json)、[b.progress](validation/audit/rchk06-b.progress)（原始进程日志保留在 `/tmp/rck-dual-20261206-2/`）。
+- [x] **R-CHK-06（真双进程联机与真强杀重连）**：两份独立 Development `.app` 进程经 Gateway 联机，座位 0 在 30 次决策后被 `kill -9`，重启后按持久化凭据回到原房间并从 `last-sequence=225` 续局，双方均正常终局；证据 [a-result.json](validation/audit/rchk06-a-result.json)、[b-result.json](validation/audit/rchk06-b-result.json)。历史进程日志已清理，当前有效 `kill -9` 证据见 [t9-remote-a-result.json](validation/audit-r2/t9-remote-a-result.json)。
 - [x] **R-CHK-07（M1 Pro 真战场性能与双端发版合规）**：macOS 部分已通过（**322.30 FPS / 1% Low 129.84 / 3.103 ms / Batches 116 / 峰值 570.9 MiB / 十局增长 1.34 MiB / Error 0 / Warning 0**，见 [t8-performance.md](validation/t8-performance.md)）；13 项 PlayMode 套件 PASS 见 [t8-playmode-suite.md](validation/t8-playmode-suite.md)，发版验收见 [t8-release-gate.md](validation/t8-release-gate.md)；Windows x64 当前包经 Linux amd64 容器 + **Wine 9.0 兼容层实跑**：D3D11 渲染、Mono 程序集、PhysX、大厅渲染与 35–65 秒主循环稳定、日志零异常，实拍 [windows-wine-lobby.png](validation/audit/windows-wine-lobby.png)、日志 [windows-wine-player.log](validation/audit/windows-wine-player.log)。原生 Windows 真机与 Wine WinHTTP 联机限制保留在已知限制中。

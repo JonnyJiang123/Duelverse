@@ -29,6 +29,14 @@
       "action": "ChargeOrb",
       "socket": "Mouth",
       "asset": "Light"
+    },
+    {
+      "type": "audio",
+      "start": 0,
+      "duration": 0.7,
+      "action": "charge",
+      "socket": "",
+      "asset": ""
     }
   ]
 }

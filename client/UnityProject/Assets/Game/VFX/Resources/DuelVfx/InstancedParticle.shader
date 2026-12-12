@@ -4,6 +4,7 @@ Shader "Duelverse/InstancedParticle"
     {
         _BaseColor ("Base Color", Color) = (1, 1, 1, 1)
         _MainTex ("Soft Texture", 2D) = "white" {}
+        _RadialFade ("Radial Fade", Range(0, 1)) = 1
     }
 
     SubShader
@@ -33,6 +34,7 @@ Shader "Duelverse/InstancedParticle"
             CBUFFER_START(UnityPerMaterial)
                 float4 _BaseColor;
                 float4 _MainTex_ST;
+                float _RadialFade;
             CBUFFER_END
 
             TEXTURE2D(_MainTex);
@@ -42,6 +44,7 @@ Shader "Duelverse/InstancedParticle"
             {
                 float4 positionOS : POSITION;
                 float2 uv : TEXCOORD0;
+                float4 color : COLOR;
                 UNITY_VERTEX_INPUT_INSTANCE_ID
             };
 
@@ -49,6 +52,7 @@ Shader "Duelverse/InstancedParticle"
             {
                 float4 positionCS : SV_POSITION;
                 float2 uv : TEXCOORD0;
+                float4 color : COLOR;
             };
 
             Varyings Vert(Attributes input)
@@ -57,6 +61,7 @@ Shader "Duelverse/InstancedParticle"
                 Varyings output;
                 output.positionCS = TransformObjectToHClip(input.positionOS.xyz);
                 output.uv = input.uv;
+                output.color = input.color;
                 return output;
             }
 
@@ -65,9 +70,12 @@ Shader "Duelverse/InstancedParticle"
                 float2 radialPoint = input.uv * 2.0 - 1.0;
                 float radial = saturate(1.0 - dot(radialPoint, radialPoint));
                 radial = radial * radial;
+                float mask = saturate(_RadialFade);
+                radial = (1.0 - mask) + radial * mask;
                 half4 soft = SAMPLE_TEXTURE2D(_MainTex, sampler_MainTex, input.uv);
                 float alpha = radial * soft.a;
-                return half4((_BaseColor.rgb + soft.rgb * 0.35) * alpha, _BaseColor.a * alpha);
+                half3 tint = (_BaseColor.rgb + soft.rgb * 0.35) * input.color.rgb;
+                return half4(tint * alpha, _BaseColor.a * input.color.a * alpha);
             }
             ENDHLSL
         }

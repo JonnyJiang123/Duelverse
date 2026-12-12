@@ -1,8 +1,10 @@
 # T8 整改后 — 最终发版验收（Release Gate）
 
+> **历史文档说明**：本文记录 T8 时点的验收结果，保留当时的 `135/135`、`13/13` 与性能数字用于对照，不再作为当前发版依据。文中曾使用的临时 Clone、`/tmp` 目录与 `release-windows-x64-r2` 均已清理，不构成任何现行 Gate 依赖。当前有效发版验收见 [t9-release-gate.md](t9-release-gate.md)。
+
 验证日期：2026-12-06
 基线提交：`b14afff`（Clean Clone 验证）→ `22bdba7`（T-5.5 发版文档）→ `8bf1a2b`（T8 整改）
-Clean Clone：`/tmp/duelverse-clean-final.ALigmD/repo`（递归克隆，三个子模块提交一致）
+Clean Clone：历史临时目录（已清理，不构成当前 Gate 依赖；递归克隆时三个子模块提交一致）
 
 ## 1. 环境与回归
 
@@ -18,7 +20,7 @@ Clean Clone：`/tmp/duelverse-clean-final.ALigmD/repo`（递归克隆，三个�
 
 ## 2. macOS 正式包
 
-最终包：`/tmp/t8-final-release-20261206/Duelverse.app`
+最终包（历史记录）：`client/UnityProject/Builds/release-macos-arm64/Duelverse.app`
 
 | 检查 | 结果 |
 | --- | --- |
@@ -33,7 +35,7 @@ Clean Clone：`/tmp/duelverse-clean-final.ALigmD/repo`（递归克隆，三个�
 
 ## 3. Windows x64 包
 
-最终包：`client/UnityProject/Builds/release-windows-x64-r2/`（当前代码重建，含 `PlayerRemoteSmokeRunner`）
+最终包（历史记录）：`client/UnityProject/Builds/release-windows-x64/`（当前代码重建，含 `PlayerRemoteSmokeRunner`；当时临时 `release-windows-x64-r2` 目录已清理）
 
 | 检查 | 结果 |
 | --- | --- |
@@ -74,7 +76,7 @@ Clean Clone 后 Unity 6 会把 7 个已跟踪资产规范成 Unity 自身格式�
 - B：30 次决策后被 `kill -9`，重启输出 `resume-room=room-edccaf8770489e21 last-sequence=225`
 - B 续局：`seat=0 resumed=1 decisions=6 winner=1 passed=true`
 
-证据：`audit/rchk06-a-result.json`、`audit/rchk06-b-result.json`、`audit/rchk06-b.progress`（原始进程日志保留在 `/tmp/rck-dual-20261206-2/`）。
+证据：`audit/rchk06-a-result.json`、`audit/rchk06-b-result.json`。历史原始进程日志与进度文件已清理；当前 T9 `kill -9` 证据见 [t9-release-gate.md](t9-release-gate.md#44-真双进程联机与-kill--9-重连)。
 
 ## 5. 开源合规
 

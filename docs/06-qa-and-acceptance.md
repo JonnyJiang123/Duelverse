@@ -33,7 +33,7 @@
 | **Blender 单模型自动清洗耗时** | **≤ 15 秒 / 只** | ≤ 5 秒 / 只 | 运行 `process_monster.py` 计时输出 |
 
 > **小技巧：在 Mac 上一键开启苹果官方 Metal 性能悬浮窗（不装任何额外插件）**：  
-> `MTL_HUD_ENABLED=1 open client/Builds/macOS/Duelverse.app` —— 屏幕右上角会直接显示实时 FPS、帧耗时和 GPU 占用！
+> `MTL_HUD_ENABLED=1 open client/UnityProject/Builds/release-macos-arm64/Duelverse.app` —— 屏幕右上角会直接显示实时 FPS、帧耗时和 GPU 占用！
 
 ---
 
@@ -83,4 +83,5 @@
 - [x] `.gitignore` 正确排除了 `client/UnityProject/Library/`、`Temp/`、`Obj/`、`Builds/`、`content/user_packs/` 与大型临时模型文件。
 - [x] Clean Clone 测试：把仓库克隆到一个全新临时目录，仅执行本仓库 `README.md` 与 `docs/07-implementation-todolist.md` 步骤即可 100% 跑通。
 
-> **T8 验收整改复验（2026-12-06 最终）**：19 项审计问题的逐项状态、135 项 .NET 测试、Go `-race`、13 项 Unity PlayMode 检查、只读签名包与 10 局性能门禁的结果汇总在 [t8-remediation-matrix.md](validation/t8-remediation-matrix.md)。macOS 10 局实测 **322.30 FPS / 1% Low 129.84 / Batches 116 / 峰值 570.9 MiB / 十局增长 1.34 MiB**，相同负载下较整改初期 213.55 FPS 提升 50.9%，见 [t8-performance.md](validation/t8-performance.md)。`R-CHK-06` 已由两份独立 `.app` 进程 `kill -9` 强杀重连真实验证通过。Windows x64 当前包经 **Linux amd64 容器 + Wine 9.0 兼容层实跑**（D3D11/Mono/PhysX、大厅渲染、35–65 秒稳定、零异常）；本机无原生 Windows 真机，原生实机项仍待补，详见 [t8-release-gate.md](validation/t8-release-gate.md)。
+> **T9 二轮整改复验（2026-12-12 最终）**：二轮审计 19 项问题已全部闭环，`R2-CHK-01` ~ `R2-CHK-08` 全绿。`.NET` 测试 **138/138** 通过，Go `vet` 与 `test -race` 通过；Unity PlayMode 覆盖图鉴、构筑器、HUD、视觉盘、回放、大厅、Addressables、音频、VFX、Toon 与联机生命周期。macOS 10 局实测 **301.32 FPS / 1% Low 91.94 / Batches 166 / 峰值约 595 MiB / 十局增长 8.36 MiB / Error 0 / Warning 0**，见 [t9-performance.json](validation/t9-performance.json)。Windows x64 当前包经 **Linux amd64 + Wine 9.0** 实跑完整本地 OCGCore 对局，大厅与决斗盘中文清晰可读；真双进程联机与 `kill -9` 重连由两份正式 macOS Player 打满一局验证（`resumed=1`、`last-sequence=184`），取消匹配与杀 Gateway 的中文断线提示由 `-remoteLifecycleCheck` 实测。本机无原生 Windows 真机，原生 Windows 双端联机仍未执行，详见 [t9-release-gate.md](validation/t9-release-gate.md)。
+> **R3 三轮整改复验（2026-12-12）**：三轮审计的 4 项 P0、6 项 P1、4 项 P2 已完成源码整改；当前工作区 `.NET` **139/139**、Go `vet`/`-race`、Unity 图鉴/构筑/HUD/战场/VFX/Toon/回放/音频门禁全绿。逐项证据与最终放行前置条件见 [r3-remediation-gate.md](validation/r3-remediation-gate.md)。双端正式包仍须在干净提交后重建并复跑包内/Wine 门禁，旧 T9 包不作为 R3 放行依据。

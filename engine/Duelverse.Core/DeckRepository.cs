@@ -97,6 +97,24 @@ namespace Duelverse.Core
             if(!readOnly) Exec("PRAGMA foreign_keys = ON;");
         }
 
+        public void VerifyWritable()
+        {
+            EnsureOpen();
+            Exec("BEGIN IMMEDIATE;");
+            try
+            {
+                Exec("CREATE TABLE IF NOT EXISTS _duelverse_write_probe(id INTEGER PRIMARY KEY);");
+                Exec("INSERT OR REPLACE INTO _duelverse_write_probe(id) VALUES(1);");
+                Exec("DELETE FROM _duelverse_write_probe WHERE id=1;");
+                Exec("COMMIT;");
+            }
+            catch
+            {
+                try { Exec("ROLLBACK;"); } catch { }
+                throw;
+            }
+        }
+
         public IReadOnlyList<DuelDeckDefinition> LoadDecks()
         {
             EnsureOpen();

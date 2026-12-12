@@ -1,5 +1,7 @@
 # T-5.5 发版 Gate 验证
 
+> **历史文档说明**：本文记录 T-5.5 时点的 Clean Clone 与双端构建结果，保留 `133/133` 等历史数字用于对照；当时临时 Clone 目录与 `/tmp` 路径已清理，不构成当前 Gate 依赖。当前有效发版验收见 [t9-release-gate.md](t9-release-gate.md)。
+
 验证日期：2026-12-06（Asia/Shanghai）
 
 ## 基线
@@ -8,7 +10,7 @@
 - `engine/ocgcore`：`e7f3e9b461c09c1aca63a291883bb33ac21d6f58`（`v11.0-106-ge7f3e9b`）
 - `engine/ocgcore/lua/src`：`6e22fedb74cf0c9b6656e9fce8b7331db847c605`
 - `engine/windbot-ignite`：`3539531b381316d1e045040c899bfa295a77a9f2`
-- Clean Clone：`/tmp/duelverse-clean-final.ALigmD/repo`
+- Clean Clone：历史临时目录（已清理，不构成当前 Gate 依赖）
 - 克隆完成后根仓库为 `master...origin/master`，没有本地修改；三个递归子模块均处于上述固定提交。
 
 本次从 Clean Clone 的完整流程运行验证，没有复用源工作区的 `Library/`、`Builds/`

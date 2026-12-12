@@ -23,7 +23,20 @@ public static class DuelHudPlayModeCheck
         var first = Snapshot(8000, 1, cards); var fake = new FakeAdapter(first); hud.Bind(fake, 0); hud.Synchronize();
         Require(hud.DisplayedLife(0) == 8000 && hud.TurnText.Contains("回合 3"), "Initial life/turn incorrect");
         hud.Hover(1, 4, 0); Require(hud.DetailText.Contains("2100") && hud.DetailText.Contains("#75EF8A"), "Boosted attack not displayed in green");
+        Canvas.ForceUpdateCanvases();
+        UiGeometryCheck.RequireNoOverlap(UiGeometryCheck.Find(hud.transform,"Life 0"),
+            UiGeometryCheck.Find(hud.transform,"Card Details"),"LP/detail panel");
         hud.Hover(1, 8, 0); Require(hud.DetailText == "未知里侧卡", "Opponent facedown card identity leaked");
+        var grave=Enumerable.Range(0,15).Select(index=>new DuelCardState(90000007,0,0,0x10,(uint)index,1,true,1500,1200)).ToArray();
+        hud.ShowSnapshot(Snapshot(8000,1,grave));
+        hud.ShowArea(0,0x10);
+        var rows=hud.GetComponentsInChildren<Transform>(true).Where(value=>value.name.StartsWith("Area Row ",StringComparison.Ordinal)).ToArray();
+        Require(rows.Length==15,"graveyard browser truncated to "+rows.Length+"/15");
+        UiGeometryCheck.RequireAllTextsVisible(rows[0],"graveyard row text",180f);
+        rows[0].GetComponent<UnityEngine.UI.Button>().onClick.Invoke();
+        var areaDetail=UiGeometryCheck.Find(hud.transform,"Area Detail");
+        Require(areaDetail!=null && areaDetail.GetComponentInChildren<UnityEngine.UI.Text>().text.Contains("ATK"),
+            "graveyard row did not show full card details");
         ushort[] phases = { 1, 2, 4, 0x80, 0x100, 0x200 };
         for (int i = 0; i < phases.Length; i++) { hud.ShowSnapshot(Snapshot(8000, phases[i], cards)); Require(hud.ActivePhase == i, "Incorrect phase indicator"); }
         hud.ShowSnapshot(Snapshot(4000, 0x200, cards)); hud.Tick(.5f);

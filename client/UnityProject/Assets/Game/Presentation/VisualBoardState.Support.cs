@@ -28,13 +28,17 @@ namespace Duelverse.Presentation
                 var label = new GameObject("Grave Count " + p); label.transform.SetParent(transform);
                 label.transform.position = layout.GetSlot(BoardZone.Graveyard, p).position + Vector3.up * .2f;
                 label.transform.rotation = Quaternion.Euler(90, 0, 0);
-                graves[p] = label.AddComponent<TextMesh>(); graves[p].anchor = TextAnchor.MiddleCenter; graves[p].characterSize = .08f; graves[p].fontSize = 48;
+                graves[p] = label.AddComponent<TextMesh>(); graves[p].anchor = TextAnchor.MiddleCenter; graves[p].characterSize = .06f; graves[p].fontSize = 64;
+                graves[p].font = UiFontProvider.Default;
+                if (graves[p].font != null) label.GetComponent<MeshRenderer>().sharedMaterial = graves[p].font.material;
                 DisableGpuDrivenRenderingForUnsupportedShaders(label, true);
                 var banishedLabel = new GameObject("Banished Count " + p); banishedLabel.transform.SetParent(transform);
                 banishedLabel.transform.position = layout.GetSlot(BoardZone.Banished, p).position + Vector3.up * .25f;
                 banishedLabel.transform.rotation = Quaternion.Euler(90, 0, 0);
                 banished[p] = banishedLabel.AddComponent<TextMesh>(); banished[p].anchor = TextAnchor.MiddleCenter;
-                banished[p].characterSize = .08f; banished[p].fontSize = 44; banished[p].color = new Color(.7f,.85f,1f);
+                banished[p].characterSize = .06f; banished[p].fontSize = 64; banished[p].color = new Color(.7f,.85f,1f);
+                banished[p].font = UiFontProvider.Default;
+                if (banished[p].font != null) banishedLabel.GetComponent<MeshRenderer>().sharedMaterial = banished[p].font.material;
                 DisableGpuDrivenRenderingForUnsupportedShaders(banishedLabel, true);
                 graveHover[p] = CreateAreaHover("Graveyard Hover " + p, layout.GetSlot(BoardZone.Graveyard, p).position, p, 0x10);
                 banishedHover[p] = CreateAreaHover("Banished Hover " + p, layout.GetSlot(BoardZone.Banished, p).position, p, 0x20);
@@ -119,9 +123,16 @@ namespace Duelverse.Presentation
         {
             var root = factory.Create(code, transform);
             ConfigureCardShadows(root);
-            var hover = root.AddComponent<CardHoverTarget>();
-            var hoverCollider = root.AddComponent<BoxCollider>(); hoverCollider.isTrigger = true;
-            hoverCollider.center = new Vector3(0, 1.45f, 0); hoverCollider.size = new Vector3(1.25f, 1.8f, .2f);
+            var hologram = root.GetComponent<HologramCardVisual>();
+            if (hologram != null)
+                hologram.SetCard(code, null, cardData.TryGetValue(code, out var catalogCard) ? catalogCard.Type : 0);
+            var hoverObject = new GameObject("Hover Volume");
+            hoverObject.transform.SetParent(root.transform, false);
+            var hover = hoverObject.AddComponent<CardHoverTarget>();
+            var hoverCollider = hoverObject.AddComponent<BoxCollider>(); hoverCollider.isTrigger = true;
+            bool flat = card.Location == 8 || (card.Location == 4 && (card.Position & 0xA) != 0);
+            hoverCollider.center = flat ? new Vector3(0, .12f, 0) : new Vector3(0, 1.45f, 0);
+            hoverCollider.size = flat ? new Vector3(1.3f, .25f, 1.75f) : new Vector3(1.25f, 1.8f, .2f);
             var shield = GameObject.CreatePrimitive(PrimitiveType.Sphere); shield.name = "Defense Shield";
             Destroy(shield.GetComponent<Collider>()); shield.transform.SetParent(root.transform, false);
             shield.transform.localPosition = new Vector3(0, 1.35f, 0); shield.transform.localScale = new Vector3(1.55f, 2.2f, .35f);
@@ -133,14 +144,14 @@ namespace Duelverse.Presentation
                 shieldMaterial.SetFloat("_ZWrite", 0); shieldMaterial.EnableKeyword("_SURFACE_TYPE_TRANSPARENT"); shieldMaterial.renderQueue = (int)RenderQueue.Transparent;
             }
             shield.GetComponent<Renderer>().sharedMaterial = shieldMaterial;
-            var cardView = new CardView { Root = root, Shield = shield, Code = code, PendingCard = card, PendingYaw = yaw, Hover = hover };
-            var monster = isMonster && code != 0 ? factory.CreateMonster(code, root.transform) : null;
-            if (monster != null)
+            var cardView = new CardView
             {
-                ConfigureCardShadows(monster);
-                cardView.Monster = monster;
-            }
-            else if (isMonster && code != 0)
+                Root = root, Shield = shield, Code = code, PendingCard = card, PendingYaw = yaw,
+                Hover = hover, HoverObject = hoverObject, HoverCollider = hoverCollider
+            };
+            // Addressables is the primary path: the arena scene no longer forces a
+            // synchronous serialized-prefab hit before the streaming loader runs.
+            if (isMonster && code != 0)
             {
                 factory.CreateMonsterAsync(code, root.transform, loaded =>
                 {
@@ -162,9 +173,12 @@ namespace Duelverse.Presentation
             {
                 cardIdLabel.anchor = TextAnchor.LowerCenter;
                 cardIdLabel.alignment = TextAlignment.Center;
-                cardIdLabel.characterSize = .028f;
-                cardIdLabel.fontSize = 48;
+                cardIdLabel.characterSize = .05f;
+                cardIdLabel.fontSize = 56;
                 cardIdLabel.color = new Color(1f,.9f,.55f);
+                cardIdLabel.font = UiFontProvider.Default;
+                var cardIdRenderer = cardId.GetComponent<MeshRenderer>();
+                if (cardIdLabel.font != null && cardIdRenderer != null) cardIdRenderer.sharedMaterial = cardIdLabel.font.material;
                 cardId.transform.localPosition = new Vector3(0,2.35f,0);
                 cardId.transform.localScale = Vector3.one * .8f;
             }
@@ -191,11 +205,11 @@ namespace Duelverse.Presentation
             }
             if (view.GroundRing == null)
             {
-                view.GroundRing = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+                view.GroundRing = GameObject.CreatePrimitive(PrimitiveType.Quad);
                 view.GroundRing.name = "Summon Ground Ring";
                 Destroy(view.GroundRing.GetComponent<Collider>());
                 view.GroundRing.transform.SetParent(transform, false);
-                view.GroundRing.transform.localScale = new Vector3(1.35f,.006f,1.5f);
+                view.GroundRing.transform.localScale = new Vector3(2.1f,2.1f,1f);
                 var renderer = view.GroundRing.GetComponent<Renderer>();
                 view.RingRenderer = renderer;
                 renderer.sharedMaterial = RingMaterial();
@@ -204,14 +218,14 @@ namespace Duelverse.Presentation
             }
             view.GroundRing.SetActive(true);
             view.GroundRing.transform.position = new Vector3(view.Target.x,.06f,view.Target.z);
-            ringProperties.SetColor("_BaseColor", defense ? new Color(.1f,.5f,1.2f,.55f) : new Color(1.1f,.75f,.15f,.55f));
-            ringProperties.SetColor("_EmissionColor", defense ? new Color(.05f,.35f,1.4f) : new Color(1.6f,.85f,.05f));
+            view.GroundRing.transform.rotation = Quaternion.Euler(90f,Time.time*18f,0f);
+            ringProperties.SetColor("_BaseColor", defense ? new Color(.18f,.55f,1.5f,.85f) : new Color(2.2f,1.1f,.16f,.85f));
             view.RingRenderer.SetPropertyBlock(ringProperties);
         }
         private Material RingMaterial()
         {
             if (ringMaterial != null) return ringMaterial;
-            var shader = Shader.Find("Universal Render Pipeline/Lit") ?? Shader.Find("Universal Render Pipeline/Unlit");
+            var shader = Shader.Find("Universal Render Pipeline/Unlit") ?? Shader.Find("Universal Render Pipeline/Lit");
             if (shader == null) throw new InvalidOperationException("URP shader is required for board rings.");
             ringMaterial = new Material(shader)
             {
@@ -220,11 +234,11 @@ namespace Duelverse.Presentation
             };
             ringMaterial.SetFloat("_Surface",1);
             ringMaterial.SetFloat("_SrcBlend",(float)BlendMode.SrcAlpha);
-            ringMaterial.SetFloat("_DstBlend",(float)BlendMode.OneMinusSrcAlpha);
+            ringMaterial.SetFloat("_DstBlend",(float)BlendMode.One);
             ringMaterial.SetFloat("_ZWrite",0);
             ringMaterial.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
-            ringMaterial.EnableKeyword("_EMISSION");
             ringMaterial.renderQueue = (int)RenderQueue.Transparent;
+            ringMaterial.SetTexture("_BaseMap",DuelVfxTextures.RuneCircle);
             return ringMaterial;
         }
         private Vector3 Origin(DuelCardState card, IReadOnlyList<DuelEvent> events, Vector3 fallback)
