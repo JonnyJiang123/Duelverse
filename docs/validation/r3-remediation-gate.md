@@ -6,9 +6,9 @@
 
 > 本文记录 14 项 R3 问题的源码整改、干净 `HEAD` 重建与最终复验。14 项均已闭环；
 > 提交链：`68535c8`（整改）→ `2ea6e57`（Wine 复验证据）→ `9ebf6bc`（门禁定稿）
-> → `7cf61a9`（干净包重建收尾）。
-> 最终双端发布包从干净 `HEAD`（`7cf61a9`）重建，manifest 实测 `gitDirty=false`、
-> `gitSha=7cf61a9…`，并在该包上完成 macOS 正常/只读隔离冒烟与 Wine 双分辨率复验。
+> → `7cf61a9`（干净包重建收尾）→ `5e09e4a`（最终门禁 SHA 定稿）。
+> 最终双端发布包从干净 `HEAD`（`5e09e4a`）重建，manifest 实测 `gitDirty=false`、
+> `gitSha=5e09e4a…`，并在该包上完成 macOS 正常/只读隔离冒烟与 Wine 双分辨率复验。
 
 ## 1. 自动化门禁
 
@@ -79,7 +79,7 @@
 
 ## 3. 冒烟包实测
 
-为避免 PlayMode 与正式 Player 行为不一致，本轮从干净 `HEAD`（`7cf61a9`）重建正式
+为避免 PlayMode 与正式 Player 行为不一致，本轮从干净 `HEAD`（`5e09e4a`）重建正式
 macOS/Windows 发布包（`gitDirty=false`），在正式包上完成以下实测：
 
 - macOS build：`Duelverse macos-arm64 player built`；正常启动
@@ -97,7 +97,7 @@ macOS/Windows 发布包（`gitDirty=false`），在正式包上完成以下实�
   `6a73f9541c2de74158c0e7cf6b0a58ef774f5a780bf191f2d7ec9cc53efe2bf2`，
   与源码文件一致。
 - 双端 `build-manifest.json` 实测均记录 `gitDirty: false` 且
-  `gitSha=7cf61a97c54d1bfe08e1abf4d5076c2ceaf838ee`（构建时 HEAD）。
+  `gitSha=5e09e4acce322910cca7e3239ee6367057719798`（构建时 HEAD）。
 
 冒烟日志实拍：`r3-final-macos-smoke.log`（正常路径）、
 `r3-final-macos-readonly-smoke.log`（只读隔离）。
@@ -108,7 +108,7 @@ macOS/Windows 发布包（`gitDirty=false`），在正式包上完成以下实�
 
 ## 4. Wine 双分辨率实测
 
-从干净 HEAD `7cf61a9` 重建的正式 Windows 包上执行：
+从干净 HEAD `5e09e4a` 重建的正式 Windows 包上执行：
 
 ```sh
 tools/verify_windows_wine.sh client/UnityProject/Builds/release-windows-x64 180
@@ -144,10 +144,10 @@ Player，Xvfb 画布高度额外预留 40px，截图裁掉顶部 29px Wine 标�
 
 ## 5. 最终放行前检查
 
-1. 整改与证据已提交（`68535c8` → `2ea6e57` → `9ebf6bc` → `7cf61a9`）。
-2. 已从干净 `HEAD`（`7cf61a9`）重建 macOS arm64 与 Windows x64 包。
+1. 整改与证据已提交（`68535c8` → `2ea6e57` → `9ebf6bc` → `7cf61a9` → `5e09e4a`）。
+2. 已从干净 `HEAD`（`5e09e4a`）重建 macOS arm64 与 Windows x64 包。
 3. 两份 `build-manifest.json` 实测均含 `gitDirty: false` 且
-   `gitSha == 7cf61a9`（构建时 HEAD）。
+   `gitSha == 5e09e4a`（构建时 HEAD）。
 4. 双端包内 `notices/NotoSansSC-OFL.txt` SHA256 与源码一致。
 5. 只读 `.app` + 独立 `HOME` 下 `duelverse_user.db` 为 `0644` 且写出
    `SQLITE_WRITE_OK`（`r3-final-macos-readonly-smoke.log`）。
