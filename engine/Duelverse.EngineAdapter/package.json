@@ -6,6 +6,7 @@
   "schemaVersion": 1,
   "dependencies": {
     "com.duelverse.core": "0.1.0",
-    "com.duelverse.protocol": "0.1.0"
+    "com.duelverse.protocol": "0.1.0",
+    "com.duelverse.windbotcore": "0.1.0"
   }
 }

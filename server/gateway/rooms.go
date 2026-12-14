@@ -6,6 +6,7 @@ import (
 	"encoding/hex"
 	"errors"
 	"fmt"
+	"log"
 	"sort"
 	"strings"
 	"sync"
@@ -55,7 +56,7 @@ type roomMatcher struct {
 }
 
 func newRoomMatcher() *roomMatcher {
-	return newRoomMatcherWithGrace(90 * time.Second)
+	return newRoomMatcherWithGrace(120 * time.Second)
 }
 
 func newRoomMatcherWithGrace(reconnectGrace time.Duration) *roomMatcher {
@@ -206,8 +207,11 @@ func (m *roomMatcher) reconnect(
 	for _, candidate := range target.members {
 		if candidate != nil &&
 			candidate.playerID == request.PlayerID &&
-			candidate.token == request.ReconnectToken &&
-			!candidate.connected {
+			candidate.token == request.ReconnectToken {
+			// Mobile Wi-Fi -> 5G switches often leave a half-open TCP
+			// connection in the gateway. Allow the authenticated token to
+			// take over the seat so the new socket does not wait for the old
+			// connection's pong timeout.
 			previous = candidate
 			break
 		}
@@ -226,6 +230,7 @@ func (m *roomMatcher) reconnect(
 	member.connected = true
 	target.members[previous.seat] = member
 	target.cancelAbandon()
+	log.Printf("reconnect room=%s player=%s seat=%d lastSeq=%d", target.id, member.playerID, member.seat, request.LastRoomSequence)
 
 	missed := make([]proto.ServerEventBatch, 0)
 	for _, batch := range target.history[member.seat] {
@@ -234,12 +239,26 @@ func (m *roomMatcher) reconnect(
 		}
 	}
 	history := target.history[member.seat]
-	if len(history) != 0 {
+	// Replay the latest authoritative snapshot, not merely the latest batch:
+	// the newest batch can be a peer-disconnected notification, which would
+	// leave a reconnecting client without the prompt it must answer.
+	var latestSnapshot *proto.ServerEventBatch
+	for index := range history {
+		if batchHasSnapshot(history[index]) {
+			latestSnapshot = &history[index]
+		}
+	}
+	if latestSnapshot != nil &&
+		(len(missed) == 0 || missed[len(missed)-1].Sequence != latestSnapshot.Sequence) {
+		missed = append(missed, *latestSnapshot)
+	} else if latestSnapshot == nil && len(history) != 0 {
 		latest := history[len(history)-1]
 		if len(missed) == 0 || missed[len(missed)-1].Sequence != latest.Sequence {
 			missed = append(missed, latest)
 		}
 	}
+	log.Printf("reconnect room=%s player=%s replayed=%d snapshot=%v history=%d",
+		target.id, member.playerID, len(missed), latestSnapshot != nil, len(history))
 	m.mu.Unlock()
 	return missed, nil
 }
@@ -490,6 +509,15 @@ func (r *room) memberSenders() []func(proto.ServerEventBatch) error {
 		}
 	}
 	return senders
+}
+
+func batchHasSnapshot(batch proto.ServerEventBatch) bool {
+	for _, event := range batch.Events {
+		if event.DuelSnapshot != nil {
+			return true
+		}
+	}
+	return false
 }
 
 func waitingBatch(roomID, playerID string, sequence uint64) proto.ServerEventBatch {

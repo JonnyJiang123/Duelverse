@@ -47,6 +47,8 @@ __pycache__/
 /client/UnityProject/Assets/AddressableAssetsData/OSX.meta
 /client/UnityProject/Assets/AddressableAssetsData/Windows/
 /client/UnityProject/Assets/AddressableAssetsData/Windows.meta
+/client/UnityProject/Assets/AddressableAssetsData/Android/
+/client/UnityProject/Assets/AddressableAssetsData/Android.meta
 docs/validation/*.progress
 docs/validation/*.peak
 docs/validation/**/*.progress
@@ -57,3 +59,15 @@ docs/validation/**/*.peak
 /tools/windbot/publish/
 /tools/duel-worker/publish/
 /tools/native/
+
+# Android Studio / Rider local project state
+.idea/
+*.iml
+
+# Unity incremental build scratch (UAA/IL2CPP temp)
+/client/UnityProject/.utmp/
+
+# Blender CLI binary re-renders; the JSON/log reports next to them are kept.
+/asset-pipeline/reports/mobile-validation/*.glb
+/asset-pipeline/reports/mobile-validation/*.blend1
+/asset-pipeline/reports/mobile-validation/*.blend2

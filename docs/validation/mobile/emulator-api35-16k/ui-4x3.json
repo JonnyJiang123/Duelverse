@@ -1,0 +1,118 @@
+{
+  "passed": true,
+  "requested": true,
+  "rotationRequested": false,
+  "screenWidth": 1920,
+  "screenHeight": 1440,
+  "dpi": 320.0,
+  "orientation": "LandscapeLeft",
+  "safeArea": "0,0 1920x1363",
+  "canvasScale": 1.0,
+  "minTouchUnits": 96.0,
+  "surfaces": 9,
+  "interactables": 85,
+  "undersized": 0,
+  "clipped": 0,
+  "fitters": 13,
+  "fitterOutside": 0,
+  "minTouchDp": 64.951904296875,
+  "worst": "",
+  "clippedWorst": "",
+  "rotationSamples": "",
+  "rotationPassed": false,
+  "gesturesPassed": true,
+  "attackCaptionAbove": true,
+  "attackCaptionOffsetPx": 173.62725830078126,
+  "galleryRotateChanged": true,
+  "galleryPinchClamped": true,
+  "galleryResetPassed": true,
+  "replayFreeCameraReset": true,
+  "landscapeOnly": false,
+  "rotatedBothLandscapes": false,
+  "safeAreaChanged": false,
+  "portraitStayedLandscape": true,
+  "error": "",
+  "surfaceList": [
+    {
+      "name": "lobby",
+      "interactables": 12,
+      "undersized": 0,
+      "clipped": 0,
+      "minTouchDp": 64.951904296875,
+      "worst": "",
+      "clippedWorst": ""
+    },
+    {
+      "name": "deck-builder",
+      "interactables": 21,
+      "undersized": 0,
+      "clipped": 0,
+      "minTouchDp": 64.951904296875,
+      "worst": "",
+      "clippedWorst": ""
+    },
+    {
+      "name": "gallery",
+      "interactables": 11,
+      "undersized": 0,
+      "clipped": 0,
+      "minTouchDp": 64.951904296875,
+      "worst": "",
+      "clippedWorst": ""
+    },
+    {
+      "name": "replay-theatre",
+      "interactables": 8,
+      "undersized": 0,
+      "clipped": 0,
+      "minTouchDp": 64.951904296875,
+      "worst": "",
+      "clippedWorst": ""
+    },
+    {
+      "name": "replay-3d-arena",
+      "interactables": 7,
+      "undersized": 0,
+      "clipped": 0,
+      "minTouchDp": 64.951904296875,
+      "worst": "",
+      "clippedWorst": ""
+    },
+    {
+      "name": "duel-hud",
+      "interactables": 14,
+      "undersized": 0,
+      "clipped": 0,
+      "minTouchDp": 64.951904296875,
+      "worst": "",
+      "clippedWorst": ""
+    },
+    {
+      "name": "area-browser",
+      "interactables": 2,
+      "undersized": 0,
+      "clipped": 0,
+      "minTouchDp": 64.951904296875,
+      "worst": "",
+      "clippedWorst": ""
+    },
+    {
+      "name": "chain-overlay",
+      "interactables": 8,
+      "undersized": 0,
+      "clipped": 0,
+      "minTouchDp": 64.951904296875,
+      "worst": "",
+      "clippedWorst": ""
+    },
+    {
+      "name": "chain-minimized",
+      "interactables": 2,
+      "undersized": 0,
+      "clipped": 0,
+      "minTouchDp": 69.28204345703125,
+      "worst": "",
+      "clippedWorst": ""
+    }
+  ]
+}

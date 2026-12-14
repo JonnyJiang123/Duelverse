@@ -1,101 +1,78 @@
-# 第四章：微观实现（上）— M1 Pro 环境、OCGCore 编译、P/Invoke 协议与数据库
+# 第四章：微观实现（上）— Android NDK 原生编译、IL2CPP P/Invoke、v11.0 协议与数据库
 
-> **写给小白的话**：
-> 这一章是本项目的**"发动机装配说明书"**。你不需要懂 C++ 底层原理，只要按顺序复制每一步命令和代码：
-> 1. 在你的 MacBook Pro M1 Pro (16+512) 上配好清爽且不爆盘的工具链；
-> 2. 把 C++ 规则裁判 `edo9300/ygopro-core` 编译成苹果芯片原生库 `libocgcore.dylib`；
-> 3. 用我们写好的生产级 C# 翻译官代码（P/Invoke）连上它；
-> 4. 建好 SQLite 数据库并跑通 24 张原创卡的 Lua 效果脚本！
+> **写给小白的话**：  
+> 这一章是本项目的**"手机端规则发动机装配说明书"**。你不需要精通 C++ 与 Android NDK，只要在自己的 MacBook M1 Pro 上按顺序复制命令与代码，就能：
+> 1. 用轻量命令行工具配好 Mac + Unity Android 构建与 `adb` 调试环境（不装 35GB Xcode）；
+> 2. 用 Android NDK 把 C++ `edo9300/ygopro-core` 和 Public Domain SQLite 编译成符合 **Android 15 16KB 页对齐**的 **`arm64-v8a` `.so` 双库**；
+> 3. 100% 复用既有生产级 P/Invoke 桥接、EDOPro v11.0 解包器与 APK 首启热解压机制；
+> 4. 在手机与本地测试跑通全部 24 张原创卡的 SQLite 数据与 Lua 效果脚本！
 
 ---
 
-## 4.1 MacBook Pro M1 Pro (16GB + 512GB) 保姆级开发环境搭建
+## 4.1 MacBook Pro M1 Pro (16GB + 512GB) Android 开发工具链搭建
 
-### 4.1.1 软件清单与磁盘空间预算（总占用 ≈ 28 GB）
+### 4.1.1 软件清单与磁盘空间预算（总占用 ≈ 35 GB）
 
 | 工具 / 软件 | 安装方式与精确版本 | 预计占盘 | 为什么这么选（避坑提示） |
 | :--- | :--- | :--- | :--- |
-| **Xcode 命令行工具** | `xcode-select --install` | ~2.5 GB | **绝对不要去 App Store 下载 35GB 的完整版 Xcode！** 只装命令行工具自带 Apple `clang++` 和 `make`，足够编译 `ocgcore` |
-| **Homebrew & 基础编译套件** | `brew install premake git git-lfs sqlite python@3.12` | ~1.5 GB | `premake` 是编译 `edo9300/ygopro-core` 的专用构建器（它不用 CMake） |
-| **.NET 8 SDK (`osx-arm64`)** | `brew install --cask dotnet-sdk` 或官网 ARM64 包 | ~0.8 GB | 用于在终端 1 秒跑完 `Duelverse.Tests` 纯 C# 单元测试，无需每次开 Unity |
-| **Unity Hub + Unity 6 LTS** | Unity Hub 选 **Unity 6.0 LTS (`6000.0.x`) 或 6.3 LTS (`6000.3.x`) Silicon 版** | ~11.0 GB | 安装模块仅勾选 **`Mac Build Support (IL2CPP)`** 与文档（暂不勾选 Android/iOS 模块可省 8GB） |
-| **VS Code + C# Dev Kit** | 官网下载 Apple Silicon 版 + 装 `C# Dev Kit` 插件 | ~1.2 GB | 比 JetBrains Rider 更省 16GB 统一内存，AI 插件生态极佳 |
-| **Blender LTS** | 官网下载 **Blender 4.5 LTS / 5.2 LTS (Apple Silicon)** | ~0.9 GB | 用于本地后台跑 Python 脚本自动化减面、归一化、绑定 Socket 质检 |
-| **代码仓库与 Unity `Library/`** | 本地克隆 `Duelverse` 后的工程缓存 | ~10.0 GB | 把 Unity 工程放在本地 SSD（不要放 iCloud 桌面同步文件夹，否则会锁文件崩溃！） |
-| **全套开发工具合计** | — | **≈ 27.9 GB** | 512GB 硬盘剩余留出 100GB+ 绰绰有余 |
+| **Xcode 命令行工具** | `xcode-select --install` | ~2.5 GB | **严禁下载 35GB 完整版 Xcode！** 只装命令行工具满足本地编译器与宿主测试即可 |
+| **Homebrew & 编译/ADB 工具** | `brew install premake git git-lfs sqlite python@3.12` + `brew install --cask android-platform-tools` | ~1.7 GB | `android-platform-tools` 提供 **`adb`** 真机装包、日志与性能遥测命令 |
+| **.NET 8 SDK (`osx-arm64`)** | `brew install --cask dotnet-sdk` | ~0.8 GB | 在 M1 Pro 终端 2 秒跑完 139+ 项纯 C# 回归测试，无需频繁打包进手机验证逻辑 |
+| **Unity Hub + Unity 6 LTS** | **Unity `6000.3.30f1` (Apple Silicon)**，勾选 **`Android Build Support (OpenJDK + Android SDK & NDK Tools)`** + 本机 Mac 支持 | ~18.5 GB | **务必通过 Unity Hub 一键勾选安装自带 NDK**，内置版本完全匹配 IL2CPP 编译器与 API Level，免去手动踩路径坑 |
+| **VS Code + C# Dev Kit** | Apple Silicon 版 + C# Dev Kit | ~1.2 GB | 轻量低内存占用，适合编辑 Pure C# 与 Unity 脚本 |
+| **Blender LTS** | **Blender 4.5 / 5.2 LTS (Apple Silicon)** | ~0.9 GB | 执行移动端低面数 Decimate、双级 LOD 与骨骼检查 CLI 脚本 |
+| **代码仓库与 `Library/`** | 本地克隆 `Duelverse` | ~9.5 GB | 放 `/Users/<名>/dev/projects/Duelverse`，绝不放 iCloud 桌面/文稿文件夹 |
+| **全套开发工具合计** | — | **≈ 35.1 GB** | 512GB SSD 轻松胜任，远低于爆盘红线 |
 
-### 4.1.2 小白终端一键安装步骤（逐行复制执行）
-
-打开 macOS 自带的「终端 (Terminal)」，按顺序运行：
-
-```bash
-# 第1步：安装 Apple 轻量级 C++ 编译器（只占2.5GB，弹窗点"安装"即可）
-xcode-select --install
-
-# 第2步：如未安装 Homebrew，先安装（国内可自行配置镜像源）
-which brew || /bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"
-
-# 第3步：安装 Premake5、Git、SQLite、Python 3.12 与 .NET SDK
-brew install premake git git-lfs sqlite python@3.12
-brew install --cask dotnet-sdk
-git lfs install
-```
-
-### 4.1.3 16GB 统一内存防卡顿黄金设置
-1. **关闭浏览器海量标签页**：运行 Unity Editor（~4.5GB）+ VS Code（~1.5GB）时，将 Chrome/Safari 保持在 5 个标签页以内。
-2. **Unity Hub 缓存路径清理**：只保留 1 个 Unity 6 LTS 版本，避免同时装多个编辑器版本吞噬磁盘。
-3. **项目目录铁律**：建在 `/Users/<你的用户名>/dev/projects/Duelverse`，**千万不要放在 `~/Desktop` 或 `~/Documents`（若开启了 iCloud 云盘同步会导致 Unity 编译锁死）**。
-
-### 4.1.4 环境一键自检脚本 `tools/check_env_macos.sh`
+### 4.1.2 环境一键自检脚本规范 `tools/check_env_android_macos.sh`
 
 ```bash
 #!/usr/bin/env bash
 set -euo pipefail
 
-echo "=== Duelverse M1 Pro 开发环境自检 ==="
-ARCH=$(uname -m)
-echo "[1/6] 硬件架构: $ARCH"
-[[ "$ARCH" == "arm64" ]] || { echo "❌ 警告: 当前终端运行在 Rosetta x86_64 下，请关闭终端的 Rosetta 选项!"; exit 1; }
+export PATH="/opt/homebrew/opt/python@3.12/bin:$HOME/.dotnet:$PATH"
+echo "=== Duelverse Android 移动端开发主机自检 (M1 Pro) ==="
 
-echo "[2/6] Apple Clang 编译器:"
-clang++ --version | head -n 1
+failures=0
+check() {
+  local label="$1"; shift
+  if "$@" >/dev/null 2>&1; then printf '✅ %s\n' "$label"; else printf '❌ %s\n' "$label"; failures=$((failures+1)); fi
+}
 
-echo "[3/6] Premake5 版本:"
-premake5 --version
+check "macOS Apple Silicon (arm64)" bash -c '[[ "$(uname -s)" == Darwin && "$(uname -m)" == arm64 ]]'
+check "Apple Command Line Tools" xcode-select -p
+check "Premake5 & Git" bash -c 'premake5 --version && git --version'
+check ".NET 8 SDK" bash -c 'dotnet --list-sdks | grep -Eq "^8\\.0\\."'
+check "Go" go version
+check "Python 3.12 & SQLite3" bash -c 'python3.12 --version && sqlite3 --version'
+check "Android ADB (platform-tools)" adb version
 
-echo "[4/6] .NET SDK:"
-dotnet --version
-
-echo "[5/6] SQLite3 & Python3:"
-sqlite3 --version
-python3 --version
-
-echo "[6/6] 检查可用磁盘空间 (建议 >= 40GB):"
-df -h / | awk 'NR==2 {print "可用空间: " $4}'
-
-if [ -d "/Applications/Blender.app" ]; then
-  /Applications/Blender.app/Contents/MacOS/Blender --version | head -n 1
+# 自动定位 Unity 自带 Android NDK (macOS arm64 host)
+UNITY_EDITOR_ROOT="/Applications/Unity/Hub/Editor/6000.3.30f1"
+NDK_DIR="${ANDROID_NDK_ROOT:-$UNITY_EDITOR_ROOT/PlaybackEngines/AndroidPlayer/NDK}"
+if [[ -d "$NDK_DIR/toolchains/llvm/prebuilt" ]]; then
+  printf '✅ Unity Android NDK 就绪: %s\n' "$NDK_DIR"
 else
-  echo "⚠️ 未在 /Applications 找到 Blender.app（Phase 3 前安装即可）"
+  printf '❌ 未找到 Unity Android NDK，请在 Unity Hub 中为 6000.3.30f1 勾选 Android Build Support (NDK)\n'
+  failures=$((failures+1))
 fi
 
-echo "✅ 基础环境检查通过！"
+free_kib=$(df -Pk . | awk 'NR==2 {print $4}')
+printf '可用磁盘: %.1f GiB\n' "$(awk "BEGIN {print $free_kib / 1048576}")"
+(( failures == 0 )) || exit 1
+echo "✅ Android 移动端开发与交叉编译环境检查全绿！"
 ```
 
 ---
 
-## 4.2 Apple Silicon `arm64` 编译 `libocgcore.dylib` 保姆级脚本
+## 4.2 Android `arm64-v8a` 交叉编译 `libocgcore.so` 与 `libsqlite3.so`（含 16KB 页对齐）
 
-> **为什么需要自己编译？**
-> 因为开源仓库只提供 C++ 源码（还带着内置 Lua 源码），而 Unity 只能加载已经编译好的原生二进制库。在 Mac 上，它是一个叫 **`libocgcore.dylib`** 的动态库。
+> **为什么手机端必须同时编译 `libocgcore.so` 和 `libsqlite3.so`？**
+> 1. Android 无法加载桌面 `.dylib` / `.dll`，C# 中的 `[DllImport("ocgcore")]` 在 Android APK 中自动映射为 `lib/arm64-v8a/libocgcore.so`；
+> 2. Android 7.0+ 安全机制禁止 NDK/C# 应用直接加载系统私有的 `/system/lib64/libsqlite3.so`！我们的 `SqliteRepository.cs:79` 与 `DeckRepository.cs:238` 通过 `[DllImport("sqlite3")]` 访问卡牌库和玩家卡组，因此必须随包附带公共领域（Public Domain）源码交叉编译的 **`libsqlite3.so`**；
+> 3. **Android 15 兼容红线**：两个 `.so` 在链接时都必须加入 **`-Wl,-z,max-page-size=16384`**，并做 `llvm-strip` 瘦身！
 
-经过我们对 `edo9300/ygopro-core` 的真实 `premake5.lua` 核查：
-- 该库通过 Premake5 生成 `gmake2` Makefile；
-- 必须带 `--recurse-submodules` 克隆，否则 `lua/` 子目录是空的；
-- 动态库 Target 名称为 **`ocgcoreshared`**，在 Release 模式下输出到 `bin/release/libocgcore.dylib`；
-- 编译完成后**必须执行 `codesign --force --sign -`**，否则 macOS Gatekeeper 会静默拦截 Unity 加载，抛出 `DllNotFoundException`。
-
-保存以下内容为 `tools/build_ocgcore_macos.sh` 并运行 `chmod +x tools/build_ocgcore_macos.sh && ./tools/build_ocgcore_macos.sh`：
+### 4.2.1 编译 Android `libocgcore.so` 脚本规范（`tools/build_ocgcore_android.sh`）
 
 ```bash
 #!/usr/bin/env bash
@@ -103,62 +80,80 @@ set -euo pipefail
 
 ROOT_DIR="$(cd "$(dirname "$0")/.." && pwd)"
 OCGCORE_DIR="$ROOT_DIR/engine/ocgcore"
-UNITY_PLUGIN_DIR="$ROOT_DIR/client/UnityProject/Assets/Plugins/macOS"
+OUT_DIR="$ROOT_DIR/client/UnityProject/Assets/Plugins/Android/arm64-v8a"
+UNITY_NDK="${ANDROID_NDK_ROOT:-/Applications/Unity/Hub/Editor/6000.3.30f1/PlaybackEngines/AndroidPlayer/NDK}"
+TOOLCHAIN="$UNITY_NDK/toolchains/llvm/prebuilt/darwin-x86_64/bin"
+[[ -d "$TOOLCHAIN" ]] || TOOLCHAIN="$(find "$UNITY_NDK/toolchains/llvm/prebuilt" -maxdepth 1 -mindepth 1 -type d | head -n 1)/bin"
 
-# 建议锁定一个经过测试通过的 commit，保证长期可重现
-UPSTREAM_REPO="https://github.com/edo9300/ygopro-core.git"
+API=26
+CC="$TOOLCHAIN/aarch64-linux-android${API}-clang"
+CXX="$TOOLCHAIN/aarch64-linux-android${API}-clang++"
+STRIP="$TOOLCHAIN/llvm-strip"
+READELF="$TOOLCHAIN/llvm-readelf"
 
-echo "=== [1/5] 准备 edo9300/ygopro-core 源码 (含 Lua 子模块) ==="
-if [ ! -d "$OCGCORE_DIR/.git" ]; then
-  git clone --recurse-submodules "$UPSTREAM_REPO" "$OCGCORE_DIR"
-else
-  git -C "$OCGCORE_DIR" submodule update --init --recursive
-fi
+git -C "$ROOT_DIR" submodule update --init --recursive -- engine/ocgcore
+grep -Eq '^#define OCG_VERSION_MAJOR 11$' "$OCGCORE_DIR/ocgapi_types.h"
 
-cd "$OCGCORE_DIR"
+BUILD_TMP="$ROOT_DIR/tools/.build-ocgcore-android-arm64"
+rm -rf "$BUILD_TMP" && mkdir -p "$BUILD_TMP" "$OUT_DIR"
 
-echo "=== [2/5] 生成 gmake2 构建工程 (Premake5) ==="
-premake5 gmake2
+# 1. 编译内置 Lua (C99/POSIX, 隐藏多余符号)
+LUA_OBJS=()
+for src in "$OCGCORE_DIR"/lua/src/*.c; do
+  base="$(basename "$src" .c)"
+  [[ "$base" == "lua" || "$base" == "luac" ]] && continue
+  obj="$BUILD_TMP/lua_${base}.o"
+  "$CC" -O2 -fPIC -fvisibility=hidden -DLUA_USE_POSIX -c "$src" -o "$obj"
+  LUA_OBJS+=("$obj")
+done
 
-echo "=== [3/5] 使用 M1 Pro 全核编译 Release 动态库 ==="
-CPU_CORES=$(sysctl -n hw.ncpu)
-make -C build ocgcoreshared config=release -j"$CPU_CORES"
+# 2. 编译 OCGCore C++17 核心与 RNG
+CORE_OBJS=()
+for src in "$OCGCORE_DIR"/*.cpp "$OCGCORE_DIR"/RNG/*.cpp; do
+  base="$(basename "$src" .cpp)"
+  obj="$BUILD_TMP/core_${base}.o"
+  EXTRA_FLAG=""
+  [[ "$base" == "processor_visit" ]] && EXTRA_FLAG="-fno-exceptions"
+  "$CXX" -std=c++17 -O2 -fPIC -fvisibility=hidden -frtti=0 -fno-rtti \
+    -DOCGCORE_EXPORT_FUNCTIONS -DNDEBUG $EXTRA_FLAG \
+    -I"$OCGCORE_DIR/lua/src" -I"$OCGCORE_DIR" -c "$src" -o "$obj"
+  CORE_OBJS+=("$obj")
+done
 
-DYLIB_PATH="$OCGCORE_DIR/bin/release/libocgcore.dylib"
-if [ ! -f "$DYLIB_PATH" ]; then
-  echo "❌ 编译失败: 未找到 $DYLIB_PATH"
-  exit 1
-fi
+# 3. 静态链接 C++ 运行时并按 Android 15 16KB 页对齐导出 libocgcore.so
+OUT_SO="$OUT_DIR/libocgcore.so"
+"$CXX" -shared -static-libstdc++ -Wl,-z,max-page-size=16384 -Wl,--gc-sections \
+  "${CORE_OBJS[@]}" "${LUA_OBJS[@]}" -lm -o "$OUT_SO"
+"$STRIP" --strip-unneeded "$OUT_SO"
 
-echo "=== [4/5] 验证 Apple Silicon arm64 架构与 Ad-hoc 签名 ==="
-lipo -info "$DYLIB_PATH"
-xattr -cr "$DYLIB_PATH" || true
-codesign --force --sign - "$DYLIB_PATH"
-codesign --verify --verbose "$DYLIB_PATH"
-
-echo "=== [5/5] 部署到 Unity Plugins 与纯 C# 测试输出目录 ==="
-mkdir -p "$UNITY_PLUGIN_DIR"
-cp -f "$DYLIB_PATH" "$UNITY_PLUGIN_DIR/libocgcore.dylib"
-
-echo "✅ 成功生成并签名: $UNITY_PLUGIN_DIR/libocgcore.dylib"
-echo "👉 提示: 首次导入 Unity 后，在 Project 窗口点击 libocgcore.dylib，Inspector 中勾选 Platform: macOS -> CPU: ARM64 -> Apply。"
+echo "=== 验证 arm64 ELF 与 16KB 对齐 ==="
+"$READELF" -h "$OUT_SO" | grep -E "Machine:|ELF64"
+"$READELF" -l "$OUT_SO" | grep -E "LOAD|0x4000"
+ls -lh "$OUT_SO"
 ```
 
-> **Windows 队友交叉补充**：如果在 Windows PC 上开发，运行 `premake5 vs2022` 后用 Visual Studio 2022（或 MSBuild）编译 `ocgcoreshared` (`Release | x64`)，把产出的 `ocgcore.dll` 放到 `Assets/Plugins/Windows/x86_64/ocgcore.dll`。C# 里的 `[DllImport("ocgcore")]` 会由 Unity 自动按平台匹配 `.dylib` 或 `.dll`，**代码无需任何修改！**
+### 4.2.2 编译 Android `libsqlite3.so` 脚本规范（`tools/build_sqlite_android.sh`）
+
+将 SQLite 3.54.1 amalgamation（`sqlite3.c` / `sqlite3.h`）按相同 NDK 工具链编成线程安全精简共享库：
+
+```bash
+"$CC" -shared -O2 -fPIC -fvisibility=hidden \
+  -DSQLITE_THREADSAFE=1 -DSQLITE_ENABLE_FTS5=0 -DSQLITE_OMIT_DEPRECATED=1 \
+  -Wl,-z,max-page-size=16384 -Wl,--gc-sections \
+  third_party/sqlite/amalgamation/sqlite3.c \
+  -ldl -lm -o "$OUT_DIR/libsqlite3.so"
+"$STRIP" --strip-unneeded "$OUT_DIR/libsqlite3.so"
+```
+
+> **开发宿主兼容补充**：在 MacBook M1 Pro 上跑 `dotnet test engine/Duelverse.sln`（2 秒回归 139+ 单元测试）或启动 Unity PlayMode 时，仍同步保留 `tools/build_ocgcore_macos.sh` 生成 `Assets/Plugins/macOS/libocgcore.dylib`（配 `PluginImporter` Inspector 分别锁定 `Android ARM64` 与 `macOS ARM64`），两端共享完全一致的 C# 代码！
 
 ---
 
-## 4.3 C# P/Invoke 原生桥接完整生产级代码（100% 对齐 `ocgapi.h` v11.0）
+## 4.3 C# P/Invoke 原生桥接、IL2CPP AOT 与 APK 首启热解压
 
-> **小白科普：什么是 P/Invoke？**
-> C++ 和 C# 说的是两种"语言"。`[DllImport("ocgcore")]` 就像给 C# 装了一个同声传译耳机，让 Unity 里的 C# 代码能直接把指令塞进 `libocgcore.dylib` 里跑。
-> **注意两个苹果芯片致命细节**：
-> 1. C++ 回调 C# 的方法必须全部是 `static` 并加上 `[MonoPInvokeCallback]`；
-> 2. 必须用 `GCHandle` 锁住当前 C# 会话对象并把指针传给 `payload`，绝对不能让 C# 垃圾回收器在决斗中途把回调委托扫地出门，否则直接闪退 (`SIGSEGV`)！
+### 4.3.1 原生结构体与导出函数声明 (`OcgNative.cs` — 100% 跨平台复用)
 
-### 4.3.1 原生结构体与导出函数声明 (`OcgNative.cs`)
-
-以下结构体字段类型与内存顺序 **100% 逐字节核对自 `edo9300/ygopro-core` 仓库 `ocgapi.h` 与 `ocgapi_types.h` (v11.0)**：
+以下结构体字段类型与内存布局 **100% 逐字节核对自 `edo9300/ygopro-core` `ocgapi.h` v11.0**。由于统一写作 `LibName = "ocgcore"` 且 `CallingConvention = CallingConvention.Cdecl`，Unity 在 Android IL2CPP ARM64 下会自动解析到 `libocgcore.so`，**业务代码零改动**：
 
 ```csharp
 using System;
@@ -197,11 +192,11 @@ namespace Duelverse.EngineAdapter.Native
     {
         public uint code;
         public uint alias;
-        public IntPtr setcodes; // uint16_t* (以 0 结尾的数组，在 cardReaderDone 释放)
+        public IntPtr setcodes; // uint16_t* (以 0 结尾数组，在 cardReaderDone 释放)
         public uint type;
         public uint level;
         public uint attribute;
-        public ulong race;      // 注意：v11.0 是 uint64_t，切勿误写为 uint！
+        public ulong race;      // v11.0 固定 uint64_t，切勿误写为 uint！
         public int attack;
         public int defense;
         public uint lscale;
@@ -251,7 +246,7 @@ namespace Duelverse.EngineAdapter.Native
     public struct OcgNewCardInfo
     {
         public byte team;     // 0 or 1
-        public byte duelist;  // original owner index
+        public byte duelist;
         public uint code;
         public byte con;
         public uint loc;
@@ -271,7 +266,7 @@ namespace Duelverse.EngineAdapter.Native
 
     public static class OcgNative
     {
-        // macOS 加载 libocgcore.dylib，Windows 加载 ocgcore.dll，DllImport 统一填 "ocgcore"
+        // Android 加载 libocgcore.so，macOS 加载 libocgcore.dylib，DllImport 统一填 "ocgcore"
         private const string LibName = "ocgcore";
 
         public const ulong DUEL_MODE_MR5 =
@@ -320,20 +315,21 @@ namespace Duelverse.EngineAdapter.Native
 }
 ```
 
-### 4.3.2 内存安全会话封装与 `MonoPInvokeCallback` 跨平台兼容 (`OcgDuelHandle.cs`)
+### 4.3.2 内存安全会话封装与 Android IL2CPP ARM64 AOT 规范 (`OcgDuelHandle.cs`)
 
-为了让这段纯 C# 代码**既能在命令行 `dotnet test` 中运行，又能在 Unity IL2CPP Apple Silicon 上安全工作**，我们加一段轻量兼容属性定义（不需要引入整个 `UnityEngine.dll`！）：
+在 Unity Android IL2CPP 下，C++ 回调不支持普通实例方法或动态 JIT 桩代码，因此必须严格保留以下 **IL2CPP AOT 安全范式**：
+1. 全部原生回调函数必须是 `static` 并标记 `[AOT.MonoPInvokeCallback(typeof(...))]`（纯 C# 跑 `dotnet test` 时用 `!UNITY_5_3_OR_NEWER` shim 兼容）；
+2. 用 `GCHandle.Alloc(this)` 作为 `payload`，在 `Dispose()` 中严格 `GCHandle.Free()`；
+3. 静态只读字段持托管 Delegate 引用防 GC 回收引发原生段错误；
+4. 在 `OnCardReadDone` 中回收 `setcodes` 临时非托管堆内存，防止长局及 10 局连续压测泄漏，守住 **Total PSS ≤ 512 MB**。
 
 ```csharp
 using System;
-using System.Collections.Generic;
 using System.Runtime.InteropServices;
-using System.Text;
 
 #if !UNITY_5_3_OR_NEWER
 namespace AOT
 {
-    // 在非 Unity 环境跑 dotnet test 时提供的轻量兼容特性占位
     [AttributeUsage(AttributeTargets.Method)]
     internal sealed class MonoPInvokeCallbackAttribute : Attribute
     {
@@ -373,7 +369,6 @@ namespace Duelverse.EngineAdapter.Native
         private readonly ICardRepository _repo;
         private readonly Action<OcgLogType, string> _logger;
 
-        // 必须长期持有 Delegate 引用，防止被 GC 垃圾回收引发原生回调崩溃！
         private static readonly OcgDataReaderDelegate s_cardReader = OnCardRead;
         private static readonly OcgDataReaderDoneDelegate s_cardReaderDone = OnCardReadDone;
         private static readonly OcgScriptReaderDelegate s_scriptReader = OnScriptRead;
@@ -414,7 +409,6 @@ namespace Duelverse.EngineAdapter.Native
             if (status != (int)OcgDuelCreationStatus.Success || _duelPtr == IntPtr.Zero)
                 throw new InvalidOperationException($"OCG_CreateDuel 失败: {(OcgDuelCreationStatus)status}");
 
-            // 在插入任何卡牌前，先加载核心常量与公共辅助 Lua 脚本
             LoadGlobalScript("constant.lua");
             LoadGlobalScript("utility.lua");
 
@@ -436,12 +430,12 @@ namespace Duelverse.EngineAdapter.Native
                 var info = new OcgNewCardInfo
                 {
                     team = team,
-                    duelist = 0, // 每队主决斗者的索引均为 0；非零代表队内额外决斗者
+                    duelist = 0,
                     code = cardCodes[i],
                     con = team,
-                    loc = 0x01, // LOCATION_DECK
+                    loc = 0x01,
                     seq = (uint)i,
-                    pos = 0x08  // POS_FACEDOWN_DEFENSE
+                    pos = 0x08
                 };
                 OcgNative.OCG_DuelNewCard(_duelPtr, ref info);
             }
@@ -455,7 +449,6 @@ namespace Duelverse.EngineAdapter.Native
             if (ptr != IntPtr.Zero && length > 0)
             {
                 copy = new byte[length];
-                // 必须立刻拷贝到托管数组！下次 OCG_DuelProcess 会覆盖原生缓冲区
                 Marshal.Copy(ptr, copy, 0, (int)length);
             }
             return ((OcgDuelStatus)status, copy);
@@ -494,7 +487,7 @@ namespace Duelverse.EngineAdapter.Native
                 IntPtr arrPtr = Marshal.AllocHGlobal((count + 1) * sizeof(ushort));
                 for (int i = 0; i < count; i++)
                     Marshal.WriteInt16(arrPtr, i * 2, (short)rec.SetCodes[i]);
-                Marshal.WriteInt16(arrPtr, count * 2, 0); // 以 0 结尾标记终止
+                Marshal.WriteInt16(arrPtr, count * 2, 0);
                 nativeData.setcodes = arrPtr;
             }
 
@@ -543,22 +536,26 @@ namespace Duelverse.EngineAdapter.Native
 }
 ```
 
+### 4.3.3 Android `jar://` 首启解压与 IL2CPP `link.xml` 保活策略
+
+1. **Android `StreamingAssets` 热解压 (`AndroidContentUnpacker`)**：
+   - Android APK 中 `Application.streamingAssetsPath` 不能使用 `File.OpenRead` 或 `sqlite3_open_v2`；
+   - 打包脚本 `DuelversePlayerBuilder.Android.cs` 将内置《星界起源》`cards.cdb`、`duelverse.db`、`scripts/`、`presentations/`、`decks/` 与 `shared/ignis/`、`notices/` 打包为 `StreamingAssets/Duelverse/content-bundle.zip`（约 300 KB）并写入版本清单 `content-manifest.json`；
+   - Android 启动进入 Lobby 前，`AndroidContentUnpacker` 先核对 `Application.persistentDataPath/builtin_content/content-manifest.json`，仅在首次安装或版本/哈希变化时使用 `UnityWebRequest.Get(...)` 读取 `content-bundle.zip` 到内存并解压入 `builtin_content/`；完成后 `ContentCatalogService.FindContentRoot()` 直接返回 `builtin_content`，后续全部仓储和 Lua 脚本加载 100% 原样复用！
+2. **IL2CPP 代码裁剪保护 (`link.xml`)**：
+   - 将 Managed Stripping Level 设为 `High` 以压小 APK 与运行内存时，必须在 `link.xml` 中额外保活 `[DataContract]` DTO（如 `CardPackManifest`、`ReplayData`、`OnlineSessionRecord`、演出 JSON 映射类）以及 `Duelverse.WindBotCore` / `OcgNative` 的 P/Invoke 相关类型，避免运行期反序列化 `MissingMethodException`。
+
 ---
 
-## 4.4 EDOPro v11.0 消息分帧与二进制协议解包规范
+## 4.4 EDOPro v11.0 消息分帧与二进制协议解包规范（100% 跨平台复用）
 
 ### 4.4.1 二进制流结构与安全分帧器 (`OcgMessageFramer.cs`)
-
-根据 `edo9300/ygopro-core` `duel.cpp` 的 `generate_buffer()` 实现，每次 `OCG_DuelGetMessage` 吐出的缓冲区格式如下：
 
 ```text
 [ uint32 msgSize_1 ][ uint8 msgType_1 ][ payload_1 (msgSize_1 - 1 bytes) ]
 [ uint32 msgSize_2 ][ uint8 msgType_2 ][ payload_2 (msgSize_2 - 1 bytes) ]
 ...
 ```
-
-> **为什么这个设计极其救命？**
-> 因为游戏王有超过 70 种 `MSG_*` 消息！在 MVP 阶段你不需要一次全写完——遇到你还没实现的消息类型，只需根据开头 4 字节读出来的 `msgSize`，把读取游标往后跳完这帧，**后面的所有消息完全不受任何错位影响**！
 
 ```csharp
 using System;
@@ -633,7 +630,7 @@ namespace Duelverse.Protocol
 
 ### 4.4.2 MVP 必备 16 个事件消息 & 7 个交互询问消息对照表
 
-> **⚠️ 重点排雷提示**：对比源码 `playerop.cpp`，在 v11.0 中 `MSG_SELECT_IDLECMD` 列表里的 `sequence` 是 **`uint32`**，但 `MSG_SELECT_BATTLECMD` 里**攻击怪兽列表（Attackable）的 `sequence` 依然是 `uint8`**（紧跟 `uint8 direct_attackable`），而发动效果列表里的 `sequence` 却是 `uint32`！写解析代码时千万注意逐字段对照下表！
+> **⚠️ 重点提示**：在 `edo9300` v11.0 中 `MSG_SELECT_IDLECMD` 列表里的 `sequence` 是 **`uint32`**，但 `MSG_SELECT_BATTLECMD` 里**攻击怪兽列表（Attackable）的 `sequence` 为 `uint8`**（紧跟 `uint8 direct_attackable`），发动效果列表的 `sequence` 才是 `uint32`。
 
 #### A. 16 个核心战局演出通知消息（只读）
 
@@ -641,45 +638,45 @@ namespace Duelverse.Protocol
 | :--- | :---: | :--- | :--- |
 | `MSG_START` | `4` | `u8 playerType, u32 startLP0, u32 startLP1, u16 deck0, u16 extra0, u16 deck1, u16 extra1` | 初始化双方血量与卡组总数 |
 | `MSG_WIN` | `5` | `u8 player (获胜方 0/1/2平局), u8 reason` | 触发决斗结束结算画面 |
-| `MSG_NEW_TURN` | `40` | `u8 player` | 回合数 +1，切换主动回合玩家标识 |
-| `MSG_NEW_PHASE` | `41` | `u16 phase (0x01 DP ~ 0x200 EP)` | 更新阶段指示条高亮并播转阶段音效 |
-| `MSG_DRAW` | `90` | `u8 player, u32 count, [u32 code, u32 pos] * count` | 从卡组飞牌入手机制（脱敏对对手隐藏 `code`） |
-| `MSG_MOVE` | `50` | `u32 code, LocInfoDto prev, LocInfoDto next, u32 reason` | 任何移区（下场/送墓/除外/弹回手牌）主事件 |
+| `MSG_NEW_TURN` | `40` | `u8 player` | 回合数 +1，切换主动回合玩家 |
+| `MSG_NEW_PHASE` | `41` | `u16 phase (0x01 DP ~ 0x200 EP)` | 更新阶段指示条高亮并播音效 |
+| `MSG_DRAW` | `90` | `u8 player, u32 count, [u32 code, u32 pos] * count` | 从卡组飞牌入手（脱敏对手 `code`） |
+| `MSG_MOVE` | `50` | `u32 code, LocInfoDto prev, LocInfoDto next, u32 reason` | 移区/下场/送墓/除外/弹手牌主事件 |
 | `MSG_POS_CHANGE` | `53` | `u32 code, u8 con, u8 loc, u8 seq, u8 prevPos, u8 curPos` | 怪兽转攻/转防动画与护盾开关 |
 | `MSG_SET` | `54` | `u32 code, LocInfoDto loc` | 盖放伏卡到 3D 决斗盘背面贴地 |
 | `MSG_SUMMONING` / `MSG_SPSUMMONING` | `60/62` | `u32 code, LocInfoDto loc` | 触发召唤登场法阵与特写准备 |
 | `MSG_SUMMONED` / `MSG_SPSUMMONED` | `61/63` | *(无 payload)* | 怪兽落地待机完成 |
-| `MSG_CHAINING` | `70` | `u32 code, LocInfoDto loc, u8 trigCon, u8 trigLoc, u32 trigSeq, u64 desc, u32 chainCount` | 弹出 Chain Link 徽章与发动特效（并触发攻宣暂停判断） |
-| `MSG_CHAIN_SOLVING` / `MSG_CHAIN_END` | `72/74` | `MSG_CHAIN_SOLVING: u8 chainCount` | 连锁逆序解算提示 / 整条连锁链收尾 |
+| `MSG_CHAINING` | `70` | `u32 code, LocInfoDto loc, u8 trigCon, u8 trigLoc, u32 trigSeq, u64 desc, u32 chainCount` | 弹出 Chain Link 徽章与发动特效 |
+| `MSG_CHAIN_SOLVING` / `MSG_CHAIN_END` | `72/74` | `MSG_CHAIN_SOLVING: u8 chainCount` | 连锁逆序解算 / 收尾 |
 | `MSG_CHAIN_NEGATED` / `MSG_CHAIN_DISABLED` | `75/76` | `u8 chainCount` | 播被反击无效粉碎动画 |
-| `MSG_ATTACK` | `110` | `LocInfoDto attacker, LocInfoDto target (空靶全0)` | **核心触发：切入蓄力姿态 `ChargeHold` 等连锁判断** |
-| `MSG_ATTACK_DISABLED` | `112` | *(无 payload)* | **核心触发：立即中断 `ChargeHold` 播能量消散** |
-| `MSG_DAMAGE` / `MSG_RECOVER` / `MSG_LPUPDATE` | `91/92/94` | `u8 player, u32 val` | 更新权威 LP 并播放红色/绿色立体数字飞字 |
+| `MSG_ATTACK` | `110` | `LocInfoDto attacker, LocInfoDto target (空靶全0)` | **切入蓄力姿态 `ChargeHold` 等连锁判断** |
+| `MSG_ATTACK_DISABLED` | `112` | *(无 payload)* | **立即中断 `ChargeHold` 播能量消散** |
+| `MSG_DAMAGE` / `MSG_RECOVER` / `MSG_LPUPDATE` | `91/92/94` | `u8 player, u32 val` | 更新权威 LP 并播放立体数字飞字 |
 
-#### B. 7 个玩家交互响应消息（必须调用 `OCG_DuelSetResponse` 回答）
+#### B. 7 个玩家交互响应消息（调用 `OCG_DuelSetResponse` 回答）
 
 | `MsgType` 常量 | 数值 | Payload 关键字段结构 | C# 如何编码 Response 字节数组 |
 | :--- | :---: | :--- | :--- |
-| `MSG_RETRY` | `1` | *(无 payload)* | 上次输入非法！打 Error 日志并重新显示上次 Prompt（防止死循环） |
-| `MSG_SELECT_IDLECMD` | `11` | `u8 player`; `u32 summonCount` [u32 code, u8 con, u8 loc, u32 seq]; `u32 spCount` [同前]; `u32 reposCount` [u32 code, u8 con, u8 loc, **u8 seq**]; `u32 msetCount` [u32 code, u8 con, u8 loc, u32 seq]; `u32 ssetCount` [同 mset]; `u32 actCount` [同 mset + `u64 desc` + `u8 mode`]; `u8 toBP, u8 toEP, u8 canShuffle` | 发送 4 字节 `int32`: `(idx << 16) | opType`<br/>opType: `0=通召, 1=特召, 2=转表, 3=盖怪, 4=盖魔陷, 5=发动, 6=进战阶, 7=进结束, 8=洗切` |
-| `MSG_SELECT_BATTLECMD` | `10` | `u8 player`; `u32 actCount` [u32 code, u8 con, u8 loc, u32 seq, u64 desc, u8 mode]; **`u32 atkCount` [u32 code, u8 con, u8 loc, `u8 seq`, `u8 directAttack`]**; `u8 toMP2, u8 toEP` | 发送 4 字节 `int32`: `(idx << 16) | opType`<br/>opType: `0=发动, 1=攻击宣言, 2=进MP2, 3=进结束` |
-| `MSG_SELECT_CHAIN` | `16` | `u8 player, u8 speCount, u8 forced, u32 hintTiming1, u32 hintTiming2, u32 count` [u32 code, LocInfoDto loc, u64 desc, u8 mode] | 发送 4 字节 `int32`: `-1` 代表放弃连锁；`0..(count-1)` 代表发动对应项 |
-| `MSG_SELECT_CARD` | `15` | `u8 player, u8 cancelable, u32 min, u32 max, u32 count` [u32 code, LocInfoDto loc] | 放弃发 `int32(-1)`；否则发 `[int32 encodingType = 0][uint32 selectedCount][uint32 idx0][uint32 idx1]...` |
-| `MSG_SELECT_PLACE` / `MSG_SELECT_DISFIELD` | `18/24` | `u8 player, u8 count, u32 fieldMask` (bit=0 可选，bit=1 不可选！) | 每选中 1 格发 3 字节：`[u8 con][u8 loc][u8 seq]`（多格连续写入） |
-| `MSG_SELECT_POSITION` | `19` | `u8 player, u32 code, u8 positionsMask` | 发送 4 字节 `int32`: 选中的 `POS_*` 常数（如 `0x1` 表侧攻击 / `0x4` 表侧守备） |
-| `MSG_SELECT_EFFECTYN` / `MSG_SELECT_YESNO` | `12/13` | `12`: `u8 player, u32 code, LocInfoDto loc, u64 desc`<br/>`13`: `u8 player, u64 desc` | 发送 4 字节 `int32`: `1` = 是，`0` = 否 |
+| `MSG_RETRY` | `1` | *(无 payload)* | 非法输入报警并重发上次合法 Prompt |
+| `MSG_SELECT_IDLECMD` | `11` | `u8 player`; `u32 summonCount` / `spCount` (`u32 code, u8 con, u8 loc, u32 seq`); `u32 reposCount` (**`u8 seq`**); `mset`/`sset`; `actCount` (+`u64 desc, u8 mode`); `u8 toBP, u8 toEP, u8 canShuffle` | `int32`: `(idx << 16) | opType`<br/>`0=通召, 1=特召, 2=转表, 3=盖怪, 4=盖魔陷, 5=发动, 6=战阶, 7=结束, 8=洗切` |
+| `MSG_SELECT_BATTLECMD` | `10` | `u8 player`; `u32 actCount`; **`u32 atkCount` [`u32 code, u8 con, u8 loc, u8 seq, u8 directAttack`]**; `u8 toMP2, u8 toEP` | `int32`: `(idx << 16) | opType`<br/>`0=发动, 1=攻击宣言, 2=MP2, 3=结束` |
+| `MSG_SELECT_CHAIN` | `16` | `u8 player, u8 speCount, u8 forced, u32 hintTiming1, u32 hintTiming2, u32 count` [`u32 code, LocInfoDto loc, u64 desc, u8 mode`] | `int32`: `-1` 放弃连锁；`0..(count-1)` 发动对应项 |
+| `MSG_SELECT_CARD` | `15` | `u8 player, u8 cancelable, u32 min, u32 max, u32 count` [`u32 code, LocInfoDto loc`] | 放弃发 `int32(-1)`；否则 `[int32 encodingType=0][uint32 count][uint32 idx...]` |
+| `MSG_SELECT_PLACE` / `MSG_SELECT_DISFIELD` | `18/24` | `u8 player, u8 count, u32 fieldMask` (bit=0 可选) | 每格 3 字节 `[u8 con][u8 loc][u8 seq]` |
+| `MSG_SELECT_POSITION` | `19` | `u8 player, u32 code, u8 positionsMask` | `int32`: 选中的 `POS_*` 常数 (`0x1` / `0x4`) |
+| `MSG_SELECT_EFFECTYN` / `MSG_SELECT_YESNO` | `12/13` | `12`: `u8 player, u32 code, LocInfoDto loc, u64 desc`<br/>`13`: `u8 player, u64 desc` | `int32`: `1` = 是，`0` = 否 |
 
-*(补充提示：对于 `MSG_SELECT_TRIBUTE(20)` 与 `MSG_SELECT_UNSELECT_CARD(26)`，其中 `MSG_SELECT_TRIBUTE` 候选项为 `u32 code, u8 con, u8 loc, u32 seq, u8 releaseValue`；`MSG_SELECT_UNSELECT_CARD` 使用不同的候选列表结构。祭品选择采用上述 `[int32 encodingType = 0][uint32 count][uint32 idx...]` 格式回答。)*
+*(补充：`MSG_SELECT_TRIBUTE(20)` 与 `MSG_SELECT_UNSELECT_CARD(26)` 与上相同，遵循原生协议编码格式。)*
 
 ---
 
-## 4.5 数据库完整 DDL、原创卡 Lua 脚本范例与回放规范
+## 4.5 数据库完整 DDL、原创卡 Lua 脚本范例与回放规范（100% 跨端复用）
 
 ### 4.5.1 数据模型 ER 关系图
 
 ```mermaid
 erDiagram
-    datas ||--|| texts : "id = id (标准规则兼容库 cards.cdb)"
+    datas ||--|| texts : "id = id (cards.cdb)"
     datas ||--o{ card_asset : "card_id -> 多皮肤"
     monster_template ||--o{ card_asset : "rig_template"
     presentation_template ||--o{ presentation_config : "template_id"
@@ -688,7 +685,7 @@ erDiagram
     duel_record ||--o{ duel_event : "duel_id"
 ```
 
-### 4.5.2 SQLite 完整可执行 DDL
+### 4.5.2 SQLite 完整 DDL
 
 #### 1) 标准规则兼容库 `content/packs/astral_genesis/cards.cdb`
 
@@ -730,35 +727,22 @@ CREATE TABLE IF NOT EXISTS texts (
     str15 TEXT NOT NULL DEFAULT '',
     str16 TEXT NOT NULL DEFAULT ''
 );
-
--- 插入王牌怪兽 90000001 示例（注意 str1..str16 绝不能是 NULL）
-INSERT OR REPLACE INTO datas (id, ot, alias, setcode, type, atk, def, level, race, attribute, category)
-VALUES (90000001, 3, 0, 0, 33, 2500, 2000, 7, 8192, 16, 262145); -- TYPE_MONSTER|TYPE_EFFECT(33), RACE_DRAGON(8192), ATTRIBUTE_LIGHT(16)
-
-INSERT OR REPLACE INTO texts (id, name, desc, str1, str2)
-VALUES (
-    90000001,
-    '星辉剑龙 · 阿斯特拉',
-    '①：自己场上有龙族怪兽存在的场合，这张卡可以从手卡特殊召唤。②：1回合1次，以对方场上1张魔法·陷阱卡为对象才能发动。那张卡破坏。',
-    '从手卡特殊召唤星辉剑龙',
-    '破坏对方1张魔法·陷阱卡'
-);
 ```
 
-#### 2) 客户端扩展业务库 `duelverse.db`
+#### 2) 客户端扩展业务库 `duelverse.db`（手机沙盒中拷为 `duelverse_user.db`）
 
 ```sql
 CREATE TABLE IF NOT EXISTS monster_template (
-    template_id   TEXT PRIMARY KEY,          -- 'winged_dragon' | 'humanoid' | 'quadruped' ...
+    template_id   TEXT PRIMARY KEY,
     skeleton_path TEXT NOT NULL,
-    max_tris      INTEGER NOT NULL DEFAULT 25000,
-    sockets_json  TEXT NOT NULL              -- ["Socket_Root","Socket_Chest","Socket_Mouth","Socket_Hit"]
+    max_tris      INTEGER NOT NULL DEFAULT 12000, -- 移动端红线上限
+    sockets_json  TEXT NOT NULL
 );
 
 CREATE TABLE IF NOT EXISTS card_asset (
     card_id         INTEGER NOT NULL,
     skin_id         TEXT NOT NULL DEFAULT 'default',
-    tier            INTEGER NOT NULL,        -- 1=英雄级3D, 2=模板级3D, 3=全息卡
+    tier            INTEGER NOT NULL,
     rig_template    TEXT REFERENCES monster_template(template_id),
     addressable_key TEXT NOT NULL,
     presentation_id TEXT NOT NULL,
@@ -787,7 +771,7 @@ CREATE TABLE IF NOT EXISTS deck (
 
 CREATE TABLE IF NOT EXISTS deck_card (
     deck_id  TEXT NOT NULL REFERENCES deck(deck_id) ON DELETE CASCADE,
-    section  TEXT NOT NULL,                  -- 'MAIN' | 'EXTRA' | 'SIDE'
+    section  TEXT NOT NULL,
     card_id  INTEGER NOT NULL,
     quantity INTEGER NOT NULL CHECK(quantity BETWEEN 1 AND 3),
     PRIMARY KEY (deck_id, section, card_id)
@@ -796,33 +780,29 @@ CREATE TABLE IF NOT EXISTS deck_card (
 CREATE TABLE IF NOT EXISTS duel_record (
     duel_id      TEXT PRIMARY KEY,
     created_at   TEXT NOT NULL,
-    seed_hex     TEXT NOT NULL,              -- 4x64bit RNG 种子
+    seed_hex     TEXT NOT NULL,
     winner_team  INTEGER NOT NULL,
     total_turns  INTEGER NOT NULL,
     replay_path  TEXT NOT NULL
 );
 
 CREATE TABLE IF NOT EXISTS duel_event (
-    duel_id    TEXT NOT NULL REFERENCES duel_record(duel_id) ON DELETE CASCADE,
-    seq        INTEGER NOT NULL,
-    msg_type   INTEGER NOT NULL,
+    duel_id     TEXT NOT NULL REFERENCES duel_record(duel_id) ON DELETE CASCADE,
+    seq         INTEGER NOT NULL,
+    msg_type    INTEGER NOT NULL,
     payload_b64 TEXT NOT NULL,
     PRIMARY KEY (duel_id, seq)
 );
 ```
 
-### 4.5.3 原创卡完整 Lua 效果脚本范例（可直接跑通）
+### 4.5.3 原创卡核心 Lua 效果脚本范例
 
-> **文件名约定**：卡号 `90000001` 对应 `content/packs/astral_genesis/scripts/c90000001.lua`。
-> 如果需要从卡组/场上调用辅助函数，请同时把 `ProjectIgnis/CardScripts` 中的 `constant.lua` 与 `utility.lua` 放入公共脚本目录。
-
-#### 范例 1：`c90000001.lua`（星辉剑龙 · 阿斯特拉 — 手牌特召 + 起动破坏魔陷）
+#### 范例 1：`c90000001.lua`（星辉剑龙 · 阿斯特拉）
 
 ```lua
 -- 星辉剑龙 · 阿斯特拉 (ID: 90000001)
 local s,id=GetID()
 function s.initial_effect(c)
-	-- 效果①：自己场上有龙族怪兽存在时，可以从手卡特殊召唤
 	local e1=Effect.CreateEffect(c)
 	e1:SetDescription(aux.Stringid(id,0))
 	e1:SetType(EFFECT_TYPE_FIELD)
@@ -832,7 +812,6 @@ function s.initial_effect(c)
 	e1:SetCondition(s.spcon)
 	c:RegisterEffect(e1)
 
-	-- 效果②：1回合1次，取对方场上1张魔法/陷阱卡为对象破坏
 	local e2=Effect.CreateEffect(c)
 	e2:SetDescription(aux.Stringid(id,1))
 	e2:SetCategory(CATEGORY_DESTROY)
@@ -844,19 +823,13 @@ function s.initial_effect(c)
 	e2:SetOperation(s.desop)
 	c:RegisterEffect(e2)
 end
-
--- 条件检查：自己怪兽区存在表侧表示的龙族怪兽
-function s.spfilter(c)
-	return c:IsFaceup() and c:IsRace(RACE_DRAGON)
-end
+function s.spfilter(c) return c:IsFaceup() and c:IsRace(RACE_DRAGON) end
 function s.spcon(e,c)
 	if c==nil then return true end
 	local tp=c:GetControler()
 	return Duel.GetLocationCount(tp,LOCATION_MZONE)>0
 		and Duel.IsExistingMatchingCard(s.spfilter,tp,LOCATION_MZONE,0,1,nil)
 end
-
--- 起动效果目标选择：对方魔陷区至少有1张卡
 function s.destg(e,tp,eg,ep,ev,re,r,rp,chk,chkc)
 	if chkc then return chkc:IsOnField() and chkc:IsControler(1-tp) and chkc:IsSpellTrap() end
 	if chk==0 then return Duel.IsExistingTarget(Card.IsSpellTrap,tp,0,LOCATION_ONFIELD,1,nil) end
@@ -864,23 +837,18 @@ function s.destg(e,tp,eg,ep,ev,re,r,rp,chk,chkc)
 	local g=Duel.SelectTarget(tp,Card.IsSpellTrap,tp,0,LOCATION_ONFIELD,1,1,nil)
 	Duel.SetOperationInfo(0,CATEGORY_DESTROY,g,1,0,0)
 end
-
--- 效果结算：破坏选中的对象卡
 function s.desop(e,tp,eg,ep,ev,re,r,rp)
 	local tc=Duel.GetFirstTarget()
-	if tc and tc:IsRelateToEffect(e) then
-		Duel.Destroy(tc,REASON_EFFECT)
-	end
+	if tc and tc:IsRelateToEffect(e) then Duel.Destroy(tc,REASON_EFFECT) end
 end
 ```
 
-#### 范例 2：`c90000021.lua`（星界雷击陷阱 — 攻宣无效并破坏，验证演出中断核心卡！）
+#### 范例 2：`c90000021.lua`（星界雷击陷阱 — 攻宣打断测试用例）
 
 ```lua
 -- 星界雷击陷阱 (ID: 90000021)
 local s,id=GetID()
 function s.initial_effect(c)
-	-- 对手怪兽攻击宣言时发动：那次攻击无效，并破坏那只攻击怪兽
 	local e1=Effect.CreateEffect(c)
 	e1:SetCategory(CATEGORY_DESTROY)
 	e1:SetType(EFFECT_TYPE_ACTIVATE)
@@ -890,31 +858,22 @@ function s.initial_effect(c)
 	e1:SetOperation(s.activate)
 	c:RegisterEffect(e1)
 end
-
--- 仅当对方玩家控制攻击怪兽时允许发动
-function s.condition(e,tp,eg,ep,ev,re,r,rp)
-	return Duel.GetAttacker():IsControler(1-tp)
-end
-
+function s.condition(e,tp,eg,ep,ev,re,r,rp) return Duel.GetAttacker():IsControler(1-tp) end
 function s.target(e,tp,eg,ep,ev,re,r,rp,chk)
 	local tg=Duel.GetAttacker()
 	if chk==0 then return tg:IsOnField() end
 	Duel.SetTargetCard(tg)
 	Duel.SetOperationInfo(0,CATEGORY_DESTROY,tg,1,0,0)
 end
-
 function s.activate(e,tp,eg,ep,ev,re,r,rp)
 	local tc=Duel.GetAttacker()
-	if tc and tc:IsRelateToEffect(e) and Duel.NegateAttack() then
-		Duel.Destroy(tc,REASON_EFFECT)
-	end
+	if tc and tc:IsRelateToEffect(e) and Duel.NegateAttack() then Duel.Destroy(tc,REASON_EFFECT) end
 end
 ```
 
 ### 4.5.4 确定性回放文件规范 (`.dvr`)
 
-> **为什么回放文件只需要几十 KB，不需要录视频？**
-> 因为只要记住开局时的**4 个 64-bit 随机种子（Seed）**、**双方初始卡组**和**玩家每一步按了什么按钮（Response 字节流）**，用完全相同的 `libocgcore.dylib` 重新跑一遍，每一回合抽什么牌、打多少血都会 **100% 毫厘不差地重现**！
+每局仅占 ~10–30 KB（100 局共 ~3 MB，极省手机存储），记录初始 4×64bit 种子、双方卡组与玩家决策字节流，在 Android `libocgcore.so` 与桌面之间可 100% 交叉确定性复现：
 
 ```json
 {

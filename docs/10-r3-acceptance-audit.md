@@ -1,4 +1,9 @@
-# 第十章：T9 二轮整改后三轮实机开盒复验审计与终极优化方案
+# 第十章：T9 二轮整改后三轮实机开盒复验审计与终极优化方案（PC 历史基线归档）
+
+> [!NOTE]
+> **历史阶段归档与移动端战略转向说明（2026-12-12）**：
+> 本章记录的是项目转入移动端前夕对 T9 PC 双端包进行的第三轮开盒复验，章中所列 14 项问题后续已于提交 `68535c8` / `2ea6e57` / `9ebf6bc` 在源码中逐项修复（`139/139` `.NET`、Go `-race` 与全套 PlayMode 门禁通过，详见 [r3-remediation-gate.md](validation/r3-remediation-gate.md)）。
+> **当前项目已正式转向以移动端（Android 首发）作为最终交付载体**，所有已沉淀的跨平台规则、协议、演出与联机能力将 100% 复用于移动端改造，执行标准切换至 **RAM ≤ 512 MB、CPU ≤ 20%、Disk ≤ 1 GB**；请直接对照 [11-pc-to-mobile-migration-plan.md](11-pc-to-mobile-migration-plan.md) 与 [12-mobile-verification-test-cases.md](12-mobile-verification-test-cases.md) 推进手机端迁移与验证。
 
 > **文档定位**：
 > 本文档针对团队基于 [09-remediation-acceptance-audit.md](09-remediation-acceptance-audit.md) 提出的 19 项问题完成 T9 整改并出具 [t9-release-gate.md](validation/t9-release-gate.md)（宣称 `19/19` 闭环、`R2-CHK-01` ~ `R2-CHK-08` 全部通过）后的**当前工作区与双端发布包**，开展**第三轮独立实机开盒复验**。

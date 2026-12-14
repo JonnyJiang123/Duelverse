@@ -1,0 +1,347 @@
+{
+  "schemaVersion": 1,
+  "generatedUtc": "2026-12-12T16:52:11Z",
+  "deviceStatus": "skipped",
+  "device": null,
+  "build": {
+    "artifact": "Duelverse.aab",
+    "artifactBytes": 54678434,
+    "gitSha": "399f5caa08b4d45cc81dd1939a97529337412a9e",
+    "gitDirty": true,
+    "contentBundleSha256": "9d1f97da4a570f7a37dbfdfd4792303208200fb80ca1777416ff82473e4d04de",
+    "targetFpsMode": "PowerSave30"
+  },
+  "metrics": null,
+  "validation": {
+    "source": null,
+    "result": null
+  },
+  "summary": {
+    "PASS": 6,
+    "FAIL": 0,
+    "PENDING": 58
+  },
+  "cases": [
+    {
+      "id": "TC-DISK-01",
+      "status": "PASS",
+      "detail": "aab size 52 MB <= 65 MB"
+    },
+    {
+      "id": "TC-DISK-06a",
+      "status": "PASS",
+      "detail": "ARM64-only natives present; no WindBot/.NET/PoC/log/PDB/metadata residue"
+    },
+    {
+      "id": "M-CHK-02",
+      "status": "PASS",
+      "detail": "AArch64 LOAD align >= 0x4000: libocgcore.so; libsqlite3.so; "
+    },
+    {
+      "id": "TC-DISK-06b",
+      "status": "PASS",
+      "detail": "content bundle contains AGPL, third-party and font notices"
+    },
+    {
+      "id": "TC-UI-02a",
+      "status": "PENDING",
+      "detail": "APK manifest inspection skipped (aapt unavailable or artifact is AAB)"
+    },
+    {
+      "id": "TC-AUTO-01",
+      "status": "PASS",
+      "detail": ".NET tests passed: 145"
+    },
+    {
+      "id": "TC-AUTO-02",
+      "status": "PASS",
+      "detail": "Go vet and -race passed"
+    },
+    {
+      "id": "TC-AUTO-03",
+      "status": "PENDING",
+      "detail": "no online adb device; cold start/PSS/CPU/disk telemetry not collected"
+    },
+    {
+      "id": "TC-FUNC-01",
+      "status": "PENDING",
+      "detail": "requires physical/emulator device and scripted or manual UI exercise"
+    },
+    {
+      "id": "TC-FUNC-02",
+      "status": "PENDING",
+      "detail": "requires physical/emulator device and scripted or manual UI exercise"
+    },
+    {
+      "id": "TC-FUNC-03",
+      "status": "PENDING",
+      "detail": "requires physical/emulator device and scripted or manual UI exercise"
+    },
+    {
+      "id": "TC-FUNC-04",
+      "status": "PENDING",
+      "detail": "requires physical/emulator device and scripted or manual UI exercise"
+    },
+    {
+      "id": "TC-FUNC-05",
+      "status": "PENDING",
+      "detail": "requires physical/emulator device and scripted or manual UI exercise"
+    },
+    {
+      "id": "TC-FUNC-06",
+      "status": "PENDING",
+      "detail": "requires physical/emulator device and scripted or manual UI exercise"
+    },
+    {
+      "id": "TC-FUNC-07",
+      "status": "PENDING",
+      "detail": "requires physical/emulator device and scripted or manual UI exercise"
+    },
+    {
+      "id": "TC-FUNC-08",
+      "status": "PENDING",
+      "detail": "requires physical/emulator device and scripted or manual UI exercise"
+    },
+    {
+      "id": "TC-FUNC-09",
+      "status": "PENDING",
+      "detail": "requires physical/emulator device and scripted or manual UI exercise"
+    },
+    {
+      "id": "TC-FUNC-10",
+      "status": "PENDING",
+      "detail": "requires physical/emulator device and scripted or manual UI exercise"
+    },
+    {
+      "id": "TC-FUNC-11",
+      "status": "PENDING",
+      "detail": "requires physical/emulator device and scripted or manual UI exercise"
+    },
+    {
+      "id": "TC-FUNC-12",
+      "status": "PENDING",
+      "detail": "requires physical/emulator device and scripted or manual UI exercise"
+    },
+    {
+      "id": "TC-FUNC-13",
+      "status": "PENDING",
+      "detail": "requires physical/emulator device and scripted or manual UI exercise"
+    },
+    {
+      "id": "TC-FUNC-14",
+      "status": "PENDING",
+      "detail": "requires physical/emulator device and scripted or manual UI exercise"
+    },
+    {
+      "id": "TC-FUNC-15",
+      "status": "PENDING",
+      "detail": "requires physical/emulator device and scripted or manual UI exercise"
+    },
+    {
+      "id": "TC-FUNC-16",
+      "status": "PENDING",
+      "detail": "requires physical/emulator device and scripted or manual UI exercise"
+    },
+    {
+      "id": "TC-MEM-01",
+      "status": "PENDING",
+      "detail": "requires physical/emulator device and scripted or manual UI exercise"
+    },
+    {
+      "id": "TC-MEM-02",
+      "status": "PENDING",
+      "detail": "requires physical/emulator device and scripted or manual UI exercise"
+    },
+    {
+      "id": "TC-MEM-03",
+      "status": "PENDING",
+      "detail": "requires physical/emulator device and scripted or manual UI exercise"
+    },
+    {
+      "id": "TC-MEM-04",
+      "status": "PENDING",
+      "detail": "requires physical/emulator device and scripted or manual UI exercise"
+    },
+    {
+      "id": "TC-MEM-05",
+      "status": "PENDING",
+      "detail": "requires physical/emulator device and scripted or manual UI exercise"
+    },
+    {
+      "id": "TC-MEM-06",
+      "status": "PENDING",
+      "detail": "requires physical/emulator device and scripted or manual UI exercise"
+    },
+    {
+      "id": "TC-MEM-07",
+      "status": "PENDING",
+      "detail": "requires physical/emulator device and scripted or manual UI exercise"
+    },
+    {
+      "id": "TC-MEM-08",
+      "status": "PENDING",
+      "detail": "requires physical/emulator device and scripted or manual UI exercise"
+    },
+    {
+      "id": "TC-CPU-01",
+      "status": "PENDING",
+      "detail": "requires physical/emulator device and scripted or manual UI exercise"
+    },
+    {
+      "id": "TC-CPU-02",
+      "status": "PENDING",
+      "detail": "requires physical/emulator device and scripted or manual UI exercise"
+    },
+    {
+      "id": "TC-CPU-03",
+      "status": "PENDING",
+      "detail": "requires physical/emulator device and scripted or manual UI exercise"
+    },
+    {
+      "id": "TC-CPU-04",
+      "status": "PENDING",
+      "detail": "requires physical/emulator device and scripted or manual UI exercise"
+    },
+    {
+      "id": "TC-CPU-05",
+      "status": "PENDING",
+      "detail": "requires physical/emulator device and scripted or manual UI exercise"
+    },
+    {
+      "id": "TC-CPU-06",
+      "status": "PENDING",
+      "detail": "requires physical/emulator device and scripted or manual UI exercise"
+    },
+    {
+      "id": "TC-CPU-07",
+      "status": "PENDING",
+      "detail": "requires physical/emulator device and scripted or manual UI exercise"
+    },
+    {
+      "id": "TC-CPU-08",
+      "status": "PENDING",
+      "detail": "requires physical/emulator device and scripted or manual UI exercise"
+    },
+    {
+      "id": "TC-DISK-02",
+      "status": "PENDING",
+      "detail": "requires physical/emulator device and scripted or manual UI exercise"
+    },
+    {
+      "id": "TC-DISK-03",
+      "status": "PENDING",
+      "detail": "requires physical/emulator device and scripted or manual UI exercise"
+    },
+    {
+      "id": "TC-DISK-04",
+      "status": "PENDING",
+      "detail": "requires physical/emulator device and scripted or manual UI exercise"
+    },
+    {
+      "id": "TC-DISK-05",
+      "status": "PENDING",
+      "detail": "requires physical/emulator device and scripted or manual UI exercise"
+    },
+    {
+      "id": "TC-UI-01",
+      "status": "PENDING",
+      "detail": "requires physical/emulator device and scripted or manual UI exercise"
+    },
+    {
+      "id": "TC-UI-02",
+      "status": "PENDING",
+      "detail": "requires physical/emulator device and scripted or manual UI exercise"
+    },
+    {
+      "id": "TC-UI-03",
+      "status": "PENDING",
+      "detail": "requires physical/emulator device and scripted or manual UI exercise"
+    },
+    {
+      "id": "TC-UI-04",
+      "status": "PENDING",
+      "detail": "requires physical/emulator device and scripted or manual UI exercise"
+    },
+    {
+      "id": "TC-UI-05",
+      "status": "PENDING",
+      "detail": "requires physical/emulator device and scripted or manual UI exercise"
+    },
+    {
+      "id": "TC-UI-06",
+      "status": "PENDING",
+      "detail": "requires physical/emulator device and scripted or manual UI exercise"
+    },
+    {
+      "id": "TC-SYS-01",
+      "status": "PENDING",
+      "detail": "requires physical/emulator device and scripted or manual UI exercise"
+    },
+    {
+      "id": "TC-SYS-02",
+      "status": "PENDING",
+      "detail": "requires physical/emulator device and scripted or manual UI exercise"
+    },
+    {
+      "id": "TC-SYS-03",
+      "status": "PENDING",
+      "detail": "requires physical/emulator device and scripted or manual UI exercise"
+    },
+    {
+      "id": "TC-SYS-04",
+      "status": "PENDING",
+      "detail": "requires physical/emulator device and scripted or manual UI exercise"
+    },
+    {
+      "id": "TC-SYS-05",
+      "status": "PENDING",
+      "detail": "requires physical/emulator device and scripted or manual UI exercise"
+    },
+    {
+      "id": "M-CHK-01",
+      "status": "PENDING",
+      "detail": "device-dependent release gate"
+    },
+    {
+      "id": "M-CHK-03",
+      "status": "PENDING",
+      "detail": "device-dependent release gate"
+    },
+    {
+      "id": "M-CHK-04",
+      "status": "PENDING",
+      "detail": "device-dependent release gate"
+    },
+    {
+      "id": "M-CHK-05",
+      "status": "PENDING",
+      "detail": "device-dependent release gate"
+    },
+    {
+      "id": "M-CHK-06",
+      "status": "PENDING",
+      "detail": "device-dependent release gate"
+    },
+    {
+      "id": "M-CHK-07",
+      "status": "PENDING",
+      "detail": "device-dependent release gate"
+    },
+    {
+      "id": "M-CHK-08",
+      "status": "PENDING",
+      "detail": "device-dependent release gate"
+    },
+    {
+      "id": "M-CHK-09",
+      "status": "PENDING",
+      "detail": "device-dependent release gate"
+    },
+    {
+      "id": "M-CHK-10",
+      "status": "PENDING",
+      "detail": "device-dependent release gate"
+    }
+  ],
+  "passed": false
+}

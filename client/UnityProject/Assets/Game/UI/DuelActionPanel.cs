@@ -142,32 +142,42 @@ namespace Duelverse.UI
         private void Submit(DuelResponseDto response)
         {
             if (adapter == null) return;
-            current = null; choices.Clear(); Close(); adapter.SubmitResponse(response); adapter.StepUntilAwaitingOrEnd();
+            var prompt = current; current = null; choices.Clear(); Close();
+            DuelPromptResponder.TrySubmit(adapter, prompt, response);
         }
         private void EnsureUi()
         {
             if (canvas != null) return;
             font = UiFontProvider.Create(24);
             var root = new GameObject("Duel Actions Canvas", typeof(RectTransform), typeof(Canvas), typeof(CanvasScaler), typeof(GraphicRaycaster)); root.transform.SetParent(transform, false);
+            root.AddComponent<SafeAreaFitter>();
             canvas = root.GetComponent<RectTransform>(); var c = root.GetComponent<Canvas>(); c.renderMode = RenderMode.ScreenSpaceOverlay; c.sortingOrder = 5;
-            var scaler = root.GetComponent<CanvasScaler>(); scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize; scaler.referenceResolution = new Vector2(1920, 1080);
+            var scaler = root.GetComponent<CanvasScaler>(); scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize; scaler.referenceResolution = new Vector2(1024, 576);
             scaler.matchWidthOrHeight = 0.5f;
             if (EventSystem.current == null) new GameObject("EventSystem", typeof(EventSystem), typeof(InputSystemUIInputModule));
         }
         private void Render()
         {
             Close(); if (choices.Count == 0) return;
-            panel = Panel("Duel Actions", canvas, new Vector2(360, 530)); panel.anchorMin = panel.anchorMax = new Vector2(1, .5f); panel.anchoredPosition = new Vector2(-190, 0);
-            title = Label(panel, PromptTitle(), new Vector2(0, 225), new Vector2(340, 56), 18);
-            int pages = (choices.Count + 7) / 8; page = Mathf.Clamp(page, 0, pages - 1);
-            for (int i = 0; i < 8 && page * 8 + i < choices.Count; i++)
+            panel = Panel("Duel Actions", canvas, new Vector2(340, 480)); panel.anchorMin = panel.anchorMax = new Vector2(1, .5f); panel.anchoredPosition = new Vector2(-175, 0);
+            // Do not paint a full-screen-sized translucent slab on the mobile
+            // software renderer; the buttons and a compact title plate carry
+            // readability while cutting several hundred thousand overdraw
+            // pixels per frame.
+            panel.GetComponent<Image>().enabled = false;
+            var titlePlate = Panel("Title Plate", panel, new Vector2(310, 44));
+            titlePlate.anchoredPosition = new Vector2(0, 205);
+            titlePlate.GetComponent<Image>().color = new Color(.04f, .07f, .12f, .86f);
+            title = Label(panel, PromptTitle(), new Vector2(0, 205), new Vector2(310, 50), 16);
+            int pages = (choices.Count + 4) / 5; page = Mathf.Clamp(page, 0, pages - 1);
+            for (int i = 0; i < 5 && page * 5 + i < choices.Count; i++)
             {
-                var choice = choices[page * 8 + i]; Button(panel, choice.Text, new Vector2(0, 176 - i * 48), new Vector2(340, 42), choice.Action);
+                var choice = choices[page * 5 + i]; Button(panel, choice.Text, new Vector2(0, 150 - i * 68), new Vector2(310, 60), choice.Action);
             }
             if (pages > 1)
             {
-                if (page > 0) Button(panel, "上一页", new Vector2(-85, -235), new Vector2(150, 38), () => { page--; Render(); });
-                if (page + 1 < pages) Button(panel, "下一页", new Vector2(85, -235), new Vector2(150, 38), () => { page++; Render(); });
+                if (page > 0) Button(panel, "上一页", new Vector2(-80, -195), new Vector2(140, 60), () => { page--; Render(); });
+                if (page + 1 < pages) Button(panel, "下一页", new Vector2(80, -195), new Vector2(140, 60), () => { page++; Render(); });
             }
         }
         private string PromptTitle()

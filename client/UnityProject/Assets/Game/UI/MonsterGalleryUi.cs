@@ -44,6 +44,7 @@ namespace Duelverse.UI
         private bool socketsVisible;
         private bool allCompleted;
         private int playedUltimateCount;
+        private float lastInteraction;
 
         public bool Ready { get; private set; }
         public int MonsterCount => prefabs.Count;
@@ -52,6 +53,8 @@ namespace Duelverse.UI
         public float CameraYaw => yaw;
         public float CameraPitch => pitch;
         public float CameraDistance => distance;
+        public float CameraMinimumDistance => minimumDistance;
+        public float CameraMaximumDistance => maximumDistance;
         public bool SocketsVisible => socketsVisible;
         public int SocketGuideCount => socketGuides.Count;
         public MonsterGalleryAction LastAction { get; private set; }
@@ -80,6 +83,7 @@ namespace Duelverse.UI
 
         public void SelectMonster(uint cardId)
         {
+            TouchInteraction();
             if(!prefabs.TryGetValue(cardId,out var prefab)) throw new ArgumentException("Unknown gallery monster "+cardId,nameof(cardId));
             StopPresentation();
             DestroyCurrentModel();
@@ -106,6 +110,7 @@ namespace Duelverse.UI
 
         public void Rotate(Vector2 delta)
         {
+            TouchInteraction();
             yaw=(yaw+delta.x*.28f)%360f;
             pitch=Mathf.Clamp(pitch-delta.y*.2f,-12f,72f);
             UpdateCamera();
@@ -113,8 +118,19 @@ namespace Duelverse.UI
 
         public void Zoom(float scrollDelta)
         {
+            TouchInteraction();
             distance=Mathf.Clamp(distance-scrollDelta*.35f,minimumDistance,maximumDistance);
             UpdateCamera();
+        }
+
+        public void ResetCamera()
+        {
+            TouchInteraction();
+            yaw=0f;
+            pitch=16f;
+            FrameCurrentModel();
+            UpdateCamera();
+            status.text="视角已复位 · 单指旋转 · 双指缩放";
         }
 
         public bool ToggleSockets()
@@ -138,6 +154,7 @@ namespace Duelverse.UI
 
         public bool PlayAction(MonsterGalleryAction action)
         {
+            TouchInteraction();
             if(currentModel==null || currentAnimator==null) return false;
             LastAction=action;
             if(action==MonsterGalleryAction.Idle)
@@ -204,6 +221,19 @@ namespace Duelverse.UI
             }
             status.text=$"全部必杀演出完成：{playedUltimateCount}/{MonsterCount}";
             allCompleted=true; playingAll=false;
+        }
+
+        private void TouchInteraction()
+        {
+            lastInteraction=Time.unscaledTime;
+        }
+
+        private void Update()
+        {
+            if(galleryCamera==null)return;
+            bool active=playingAll || (director!=null && director.IsPlaying) ||
+                Time.unscaledTime-lastInteraction<.5f;
+            if(galleryCamera.enabled!=active)galleryCamera.enabled=active;
         }
 
         private void UpdateCamera()

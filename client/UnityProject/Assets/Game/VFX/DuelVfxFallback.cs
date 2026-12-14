@@ -16,10 +16,12 @@ namespace Duelverse.Presentation
     /// </summary>
     public sealed class DuelVfxFallback : MonoBehaviour
     {
-        public const int MaxParticlesPerEffect = 2500;
+        public const int MaxParticlesPerEffect = 600;
         public const float AuthoredBeamLength = 4f;
         private static Material glowMaterial;
         private static Material beamMaterial;
+        public DuelVfxKind Kind { get; private set; }
+        public DuelVfxElement Element { get; private set; }
 
         public static DuelVfxFallback Create(DuelVfxKind kind, DuelVfxElement element, Transform parent = null)
         {
@@ -39,8 +41,16 @@ namespace Duelverse.Presentation
             foreach (var line in GetComponentsInChildren<LineRenderer>()) line.enabled = false;
         }
 
+        public void PlayEffect()
+        {
+            foreach (var system in GetComponentsInChildren<ParticleSystem>(true)) system.Play();
+            foreach (var line in GetComponentsInChildren<LineRenderer>(true)) line.enabled = true;
+        }
+
         private void Build(DuelVfxKind kind, DuelVfxElement element)
         {
+            Kind = kind;
+            Element = element;
             if (kind == DuelVfxKind.SummonCircle || kind == DuelVfxKind.ImpactBurst)
                 DuelVfxDecal.Create(kind, element, transform);
             Color core = element == DuelVfxElement.Light ? new Color(4.5f, 3.4f, 1.2f, 1f) : new Color(2.2f, .7f, 4.8f, 1f);
@@ -48,8 +58,8 @@ namespace Duelverse.Presentation
             switch (kind)
             {
                 case DuelVfxKind.SummonCircle:
-                    AddSystem("Rune circle", core, rim, 640, true, 2f, 320f, .035f, .08f, ParticleSystemShapeType.Circle, 1.3f, false, true);
-                    AddSystem("Rising glyphs", core, rim, 260, true, 1.5f, 130f, .10f, 1.4f, ParticleSystemShapeType.Circle, 1.15f, false, true);
+                    AddSystem("Rune circle", core, rim, 420, true, 2f, 320f, .035f, .08f, ParticleSystemShapeType.Circle, 1.3f, false, true);
+                    AddSystem("Rising glyphs", core, rim, 160, true, 1.5f, 130f, .10f, 1.4f, ParticleSystemShapeType.Circle, 1.15f, false, true);
                     break;
                 case DuelVfxKind.ChargeOrb:
                     AddSystem("Gathering energy", core, rim, 420, true, 1.2f, 350f, .075f, -.9f, ParticleSystemShapeType.Sphere, .8f, false, false);
@@ -57,7 +67,7 @@ namespace Duelverse.Presentation
                     break;
                 case DuelVfxKind.EnergyBeam:
                     CreateBeamCore(core, rim);
-                    AddSystem("Beam streaks", core, rim, 700, true, .55f, 1600f, .14f, 7.3f, ParticleSystemShapeType.Cone, .07f, true, false);
+                    AddSystem("Beam streaks", core, rim, 560, true, .55f, 1600f, .14f, 7.3f, ParticleSystemShapeType.Cone, .07f, true, false);
                     break;
                 case DuelVfxKind.ImpactBurst:
                     AddSystem("Impact flash", core, rim, 300, false, .75f, 240f, .16f, 3.7f, ParticleSystemShapeType.Sphere, .05f, false, false);

@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using Duelverse.Core;
+using Duelverse.Input;
 using Duelverse.EngineAdapter;
 using Duelverse.Presentation;
 using Duelverse.Protocol;
@@ -21,6 +22,7 @@ namespace Duelverse.UI
         private IDuelEngineAdapter adapter;
         private int viewer;
         private DuelPrompt pending;
+        private DuelPrompt presented;
         private bool hasPending;
         private readonly List<GameObject> zones = new List<GameObject>();
         private readonly List<PlaceSelection> selectedPlaces = new List<PlaceSelection>();
@@ -70,9 +72,9 @@ namespace Duelverse.UI
                 var prompt = pending; hasPending = false; pending = null;
                 Present(prompt, adapter.QueryAuthoritativeSnapshot(viewer));
             }
-            if (placePrompt == null || Mouse.current == null || !Mouse.current.leftButton.wasPressedThisFrame || Camera.main == null) return;
+            if (placePrompt == null || Camera.main == null || !MobilePointerInput.TryPrimaryPress(out var screen)) return;
             if (EventSystem.current != null && EventSystem.current.IsPointerOverGameObject()) return;
-            var ray = Camera.main.ScreenPointToRay(Mouse.current.position.ReadValue());
+            var ray = Camera.main.ScreenPointToRay(screen);
             foreach (var hit in Physics.RaycastAll(ray).OrderBy(h => h.distance))
             {
                 var choice = hit.collider.GetComponent<ZoneChoice>();
@@ -84,7 +86,7 @@ namespace Duelverse.UI
         {
             if (layout == null) throw new InvalidOperationException("Board layout is required.");
             if (snapshot == null) throw new ArgumentNullException(nameof(snapshot));
-            EnsureUi(); Clear();
+            EnsureUi(); Clear(); presented = prompt;
             if (prompt is PlacePrompt place && place.Player == viewer) ShowPlaces(place);
             else if (prompt is PositionPrompt position && position.Player == viewer) ShowPositions(position);
             else if (prompt is CardSelectionPrompt cards && cards.Player == viewer)
@@ -132,32 +134,33 @@ namespace Duelverse.UI
         }
         private void ShowPositions(PositionPrompt prompt)
         {
-            panel = Panel("Choose Position", canvas, new Vector2(340, 220));
-            Label(panel, "选择表示形式", new Vector2(0, 80), 23);
+            panel = Panel("Choose Position", canvas, new Vector2(380, 280));
+            Label(panel, "选择表示形式", new Vector2(0, 105), 20);
             var names = new[] { "表侧攻击", "里侧攻击", "表侧守备", "里侧守备" };
             for (int i = 0; i < 4; i++) if ((prompt.Positions & (1 << i)) != 0)
             {
                 int value = 1 << i;
-                MakeButton(panel, names[i], new Vector2((i % 2 == 0 ? -80 : 80), 20 - (i / 2) * 55), new Vector2(150, 45), () => Submit(DuelResponseDto.Integer(value)));
+                MakeButton(panel, names[i], new Vector2((i % 2 == 0 ? -95 : 95), 35 - (i / 2) * 70), new Vector2(170, 60), () => Submit(DuelResponseDto.Integer(value)));
             }
         }
         private void ShowCards(Choice[] options, uint min, uint max, bool cancelable, bool isTribute, AuthoritativeDuelState snapshot)
         {
             minimum = min; maximum = max; tribute = isTribute; values.AddRange(options.Select(c => c.Value));
-            panel = Panel(isTribute ? "Choose Tributes" : "Choose Cards", canvas, new Vector2(800, Mathf.Max(260, 150 + ((options.Length + 5) / 6) * 72)));
-            Label(panel, isTribute ? "选择祭品" : "选择卡片", new Vector2(0, panel.sizeDelta.y / 2 - 28), 23);
+            int rows = (options.Length + 4) / 5;
+            panel = Panel(isTribute ? "Choose Tributes" : "Choose Cards", canvas, new Vector2(780, Mathf.Max(280, 160 + rows * 68)));
+            Label(panel, isTribute ? "选择祭品" : "选择卡片", new Vector2(0, panel.sizeDelta.y / 2 - 26), 20);
             for (int i = 0; i < options.Length; i++)
             {
                 int index = i; var option = options[i];
                 var visible = snapshot.Cards.FirstOrDefault(c => c.Controller == option.Location.Controller && c.Location == option.Location.Location && c.Sequence == option.Location.Sequence);
                 bool canSee = visible != null ? visible.CardCode != 0 : option.Location.Controller == viewer && option.Location.Location != 0x20;
                 string identity = canSee && option.Code != 0 ? NameOf(option.Code) : "未知卡";
-                var pos = new Vector2((i % 6 - 2.5f) * 125, panel.sizeDelta.y / 2 - 75 - (i / 6) * 72);
-                var button = MakeButton(panel, identity + (isTribute ? " ×" + option.Value : ""), pos, new Vector2(118, 58), null);
+                var pos = new Vector2((i % 5 - 2f) * 145, panel.sizeDelta.y / 2 - 76 - (i / 5) * 68);
+                var button = MakeButton(panel, identity + (isTribute ? " ×" + option.Value : ""), pos, new Vector2(132, 64), null);
                 button.onClick.AddListener(() => { ToggleCard((uint)index); button.image.color = selectedCards.Contains((uint)index) ? new Color(.15f, .8f, .75f) : new Color(.16f, .28f, .38f); });
             }
-            confirm = MakeButton(panel, "确定", new Vector2(80, -panel.sizeDelta.y / 2 + 36), new Vector2(130, 44), ConfirmCards);
-            if (cancelable) MakeButton(panel, "取消", new Vector2(-80, -panel.sizeDelta.y / 2 + 36), new Vector2(130, 44), () => Submit(DuelResponseDto.Integer(-1)));
+            confirm = MakeButton(panel, "确定", new Vector2(85, -panel.sizeDelta.y / 2 + 36), new Vector2(150, 60), ConfirmCards);
+            if (cancelable) MakeButton(panel, "取消", new Vector2(-85, -panel.sizeDelta.y / 2 + 36), new Vector2(150, 60), () => Submit(DuelResponseDto.Integer(-1)));
             UpdateConfirm();
         }
         public void ToggleCard(uint index)
@@ -180,16 +183,18 @@ namespace Duelverse.UI
         private void Submit(DuelResponseDto response)
         {
             if (adapter == null) return;
-            Clear(); adapter.SubmitResponse(response); adapter.StepUntilAwaitingOrEnd();
+            var prompt = presented; Clear();
+            DuelPromptResponder.TrySubmit(adapter, prompt, response);
         }
         private void EnsureUi()
         {
             if (canvas != null) return;
             font = UiFontProvider.Create(24);
             var root = new GameObject("Selection Canvas", typeof(RectTransform), typeof(Canvas), typeof(CanvasScaler), typeof(GraphicRaycaster)); root.transform.SetParent(transform, false);
+            root.AddComponent<SafeAreaFitter>();
             canvas = root.GetComponent<RectTransform>(); root.GetComponent<Canvas>().renderMode = RenderMode.ScreenSpaceOverlay;
             root.GetComponent<Canvas>().sortingOrder = 10;
-            var scaler = root.GetComponent<CanvasScaler>(); scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize; scaler.referenceResolution = new Vector2(1920, 1080);
+            var scaler = root.GetComponent<CanvasScaler>(); scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize; scaler.referenceResolution = new Vector2(1024, 576);
             scaler.matchWidthOrHeight = 0.5f;
             if (EventSystem.current == null) new GameObject("EventSystem", typeof(EventSystem), typeof(InputSystemUIInputModule));
         }
@@ -202,7 +207,7 @@ namespace Duelverse.UI
         {
             var rect = Panel(text, parent, size); rect.anchoredPosition = position;
             rect.GetComponent<Image>().color = new Color(.16f, .28f, .38f); var button = rect.gameObject.AddComponent<Button>();
-            Label(rect, text, Vector2.zero, 17); if (action != null) button.onClick.AddListener(() => action()); return button;
+            Label(rect, text, Vector2.zero, 16); if (action != null) button.onClick.AddListener(() => action()); return button;
         }
         private void Label(Transform parent, string value, Vector2 position, int size)
         {
@@ -219,7 +224,7 @@ namespace Duelverse.UI
         private void Clear()
         {
             foreach (var zone in zones) { zone.SetActive(false); Destroy(zone); } zones.Clear(); selectedPlaces.Clear(); selectedCards.Clear(); values.Clear();
-            placePrompt = null; confirm = null;
+            placePrompt = null; confirm = null; presented = null;
             if (panel != null) { panel.gameObject.SetActive(false); Destroy(panel.gameObject); panel = null; }
         }
         public sealed class ZoneChoice : MonoBehaviour { public byte Controller, Location, Sequence; }

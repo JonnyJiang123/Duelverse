@@ -1,0 +1,25 @@
+22:01:07 | INFO: Data are loaded, start creating Blender stuff
+22:01:07 | INFO: Blender create Mesh node Cube.004
+22:01:07 | INFO: glTF import finished in 0.19s
+INFO Draco is available, use library at /Applications/Blender.app/Contents/Resources/5.2/scripts/addons_core/io_scene_gltf2/libbf_intern_draco_bridge.dylib
+INFO MeshOptimizer is available, use library at /Applications/Blender.app/Contents/Resources/5.2/scripts/addons_core/io_scene_gltf2/libbf_intern_meshopt_bridge.dylib
+22:01:07 | INFO: Starting glTF 2.0 export
+22:01:07 | INFO: Extracting primitive: Cube.004
+22:01:08 | INFO: Primitives created: 1
+22:01:09 | INFO: Finished glTF 2.0 export in 1.8570349216461182 s
+
+22:01:09 | INFO: Data are loaded, start creating Blender stuff
+22:01:09 | INFO: Blender create Mesh node Cube.004
+22:01:10 | INFO: glTF import finished in 0.18s
+22:01:10 | INFO: Starting glTF 2.0 export
+22:01:10 | INFO: Extracting primitive: Cube.004
+22:01:10 | INFO: Primitives created: 1
+22:01:12 | INFO: Finished glTF 2.0 export in 1.9064559936523438 s
+
+22:01:12 | INFO: Data are loaded, start creating Blender stuff
+22:01:12 | INFO: Blender create Mesh node Cube.004
+22:01:12 | INFO: glTF import finished in 0.19s
+{"schemaVersion": 1, "input": "/Users/frankjiang/dev/projects/Duelverse/client/UnityProject/Assets/Game/Monsters/AstralGenesis/90000009.glb", "output": "/Users/frankjiang/dev/projects/Duelverse/asset-pipeline/reports/mobile-validation/90000009.mobile.glb", "tier": 1, "mobile": true, "targetHeight": 2.6, "limits": {"triangles": 12000, "bones": 48, "textureSize": 1024}, "passed": true, "errors": [], "trisBefore": 7864, "bones": 47, "sourceAnimations": 20, "prunedBones": [], "textures": [{"name": "George_Texture", "width": 1024, "height": 1024}], "scaleFactor": 1.0000004822820459, "trisAfter": 7864, "height": 2.6000001430511475, "minZ": 0.0, "centerXY": [0.0, 0.0], "autoCreatedSockets": [], "sockets": ["Socket_Root", "Socket_Chest", "Socket_Mouth", "Socket_Weapon", "Socket_Hit"], "exportVerification": {"triangles": 7864, "bones": 47, "height": 2.5999984554946423, "minZ": 4.954636096954346e-07, "animations": 20, "missingSockets": []}, "lod": {"output": "/Users/frankjiang/dev/projects/Duelverse/asset-pipeline/reports/mobile-validation/90000009.mobile_lod1.glb", "triangles": 5639, "bones": 47, "missingSockets": [], "height": 2.600904908031225}}
+Blender 5.2.5 LTS (hash 5f2fd03c4701 built 2026-11-24 01:31:25)
+
+Blender quit

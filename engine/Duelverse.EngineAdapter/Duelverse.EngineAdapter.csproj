@@ -7,5 +7,6 @@
   <ItemGroup>
     <ProjectReference Include="../Duelverse.Core/Duelverse.Core.csproj" />
     <ProjectReference Include="../Duelverse.Protocol/Duelverse.Protocol.csproj" />
+    <ProjectReference Include="../Duelverse.WindBotCore/Duelverse.WindBotCore.csproj" />
   </ItemGroup>
 </Project>

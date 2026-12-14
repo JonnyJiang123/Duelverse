@@ -10,7 +10,7 @@ PrefabInstance:
     m_Modifications:
     - target: {fileID: -4748361991329772099, guid: a1c35c78c694c4f8a981c47045f5ae0b, type: 3}
       propertyPath: m_Controller
-      value:
+      value: 
       objectReference: {fileID: 9100000, guid: 1ab4d42aa093a4d51aae4e01e1ae3ff7, type: 2}
     - target: {fileID: -3910990755373119420, guid: a1c35c78c694c4f8a981c47045f5ae0b, type: 3}
       propertyPath: m_LocalPosition.x

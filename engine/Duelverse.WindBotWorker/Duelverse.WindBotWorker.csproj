@@ -9,11 +9,8 @@
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="*.cs" />
-    <Compile Include="../windbot-ignite/ExecutorBase/Game/**/*.cs"
-             Exclude="../windbot-ignite/ExecutorBase/Game/Dialogs.cs" />
-    <Compile Include="../windbot-ignite/ExecutorBase/YGOSharp.OCGWrapper.Enums/**/*.cs" />
   </ItemGroup>
   <ItemGroup>
-    <ProjectReference Include="../Duelverse.Core/Duelverse.Core.csproj" />
+    <ProjectReference Include="../Duelverse.WindBotCore/Duelverse.WindBotCore.csproj" />
   </ItemGroup>
 </Project>

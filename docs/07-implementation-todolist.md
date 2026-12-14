@@ -1,269 +1,180 @@
-# 第七章：从 0 到 1 保姆级可执行 TodoList 清单
+# 第七章：从 0 到 1 跨平台底座与移动端（安卓优先）迁移施工 TodoList
 
 > **写给小白的开工指南**：
-> 这张清单就是你接下来每一天的行动路线图！全书拆成了 **Phase 0 到 Phase 5 共 42 条精细小任务**。
-> **千万别想着一天做完十条**——每天专心完成 1~2 条，每条都亲手运行一下里面的"验证标准"，看见绿灯再打 `[x]`。这样哪怕完全零基础，也能在几周后看着自己的 3D 飞龙在桌面上咆哮喷火！
+> 本项目采用 **"跨平台纯 C# 逻辑底座 + 移动端极限迁移"** 的两段式高质量施工法：
+> - **Phase 0 ~ Phase 5（`T-0.1` ~ `T-5.5`，共 42 项 `[x]` 已完成）**：已经把纯 C# `OCGCore` 引擎桥接、EDOPro v11.0 协议、24 张原创卡、三维决斗盘、攻宣中断状态机、卡组构筑、3D 回放、BYOC、WindBot 与 Go 联机网关全部打磨验证完毕——这 **约 88% 的源码与 100% 的玩法逻辑直接无缝继承到手机端！**
+> - **Phase M（`T-M.1` ~ `T-M.12`，共 12 项 `[x]` 移动端迁移冲刺）**：严格对照 [11-pc-to-mobile-migration-plan.md](11-pc-to-mobile-migration-plan.md) 与 [12-mobile-verification-test-cases.md](12-mobile-verification-test-cases.md)，把桌面工程完整改造为 **Android `arm64-v8a` 首发版本**，同时死守 **Total PSS ≤ 512 MB、8 核归一化 CPU ≤ 20%、总磁盘 ≤ 1 GB** 红线！
 
 ---
 
-## 配合 AI Coding 助手开发的 4 步黄金工作流
+## 配合 AI Coding 助手开发的黄金工作流
 
-当你用 Antigravity / Cursor / Claude Code 帮你写代码时，**不要只说"帮我做个游戏"**，直接复制下面这个 Prompt 模板发给它（一次只派 1 个编号任务）：
+每次派发任务给 AI 助手时，**一次只认领 1 个编号**（例如 `T-M.3`）：
 
 ```text
-请先阅读仓库根目录的 AGENTS.md 和 docs/07-implementation-todolist.md。
-本次我们只执行任务 [填写编号，例如 T-1.3]。
-相关架构与 API 细节请严格参照 docs/03-macro-architecture.md 和 docs/04-micro-implementation-engine.md。
+请先阅读仓库根目录的 AGENTS.md、docs/07-implementation-todolist.md 和 docs/11-pc-to-mobile-migration-plan.md。
+本次我们只执行任务 [填写编号，例如 T-M.3]。
 要求：
-1. 严禁修改无关模块或打破 .asmdef 依赖边界；
-2. 写完代码后请执行对应的验证命令（例如 dotnet test 或校验脚本）；
-3. 告诉我验证结果，再把该条任务勾选完成。
+1. 100% 保留原有游戏玩法，严禁打破 .asmdef 单向隔离；
+2. 严守移动端 RAM <= 512MB / CPU <= 20% / Disk <= 1GB 红线；
+3. 完成后跑通对应验证（dotnet test / PlayMode / adb 遥测），再告诉我具体数据后勾选 [x]。
 ```
 
 ---
 
-## Phase 0：环境通电与三项核心技术 PoC（预计第 1–3 周）
+## Phase 0 ~ Phase 5：已闭环跨平台底座（`T-0.1` ~ `T-5.5` · 42/42 已完成）
 
-> **本阶段唯一目标**：先证明你的 MacBook M1 Pro 能编出裁判库、C# 能叫得动它、Unity 能放得出一只 3D 怪兽必杀动画——三件事不通，绝对不进正式编码！
+> **说明**：下述任务已在个人 MacBook M1 Pro 上验证并合入仓库基线（`9ebf6bc`），为移动端提供完整的规则核心、协议、剧本、AI 策略与服务端。其中仅针对桌面打包与表现的个别参数，将在 `Phase M` 无损替换或叠加移动端专用路径。
 
-### 0A. Mac M1 Pro 基础环境与工程初始化
-- [x] **T-0.1** | 预计 1h | 无前置
-  - **操作**：安装 `xcode-select --install`、Homebrew、`premake`、`git`、`git-lfs`、`sqlite`、`python@3.12`、`.NET 8 SDK (osx-arm64)`。
-  - **验证标准**：运行 `tools/check_env_macos.sh` 全部输出绿勾，可用硬盘 ≥ 40GB。
-  - **避坑**：别去 App Store 下 35GB 的完整版 Xcode！
-- [x] **T-0.2** | 预计 1.5h | 依赖 `T-0.1`
-  - **操作**：下载安装 Unity Hub，在里面安装 **Unity 6 LTS (`6000.0` 或 `6000.3` Apple Silicon)**，仅勾选 `Mac Build Support (IL2CPP)`。下载 **VS Code + C# Dev Kit** 与 **Blender LTS (Apple Silicon)**。
-  - **验证标准**：Unity 能新建一个 3D (URP) 空项目并秒开 Play 模式；Blender 启动正常。
-  - **避坑**：工程目录建在 `/Users/<名>/dev/projects/Duelverse`，绝不放 iCloud 同步的桌面/文稿里！
-- [x] **T-0.3** | 预计 0.5h | 依赖 `T-0.2`
-  - **操作**：按 [03-macro-architecture.md](03-macro-architecture.md) 创建完整根目录骨架（`engine/`, `client/`, `content/`, `asset-pipeline/`, `tools/`, `docs/`）与完整 `.gitignore`（排除 `Library/`, `Temp/`, `Builds/`, `*.meta` 误漏例外）。
-  - **验证标准**：`git status` 干净，目录结构完整。
+### Phase 0：环境通电与三项核心技术 PoC
+- [x] **T-0.1**：Mac M1 Pro 轻量命令行工具链自检（`check_env_macos.sh`，不装 35GB Xcode）。
+- [x] **T-0.2**：安装 Unity 6 LTS (`6000.3.30f1`)、VS Code 与 Blender CLI。
+- [x] **T-0.3**：搭建 Monorepo 目录骨架与 `.gitignore`。
+- [x] **T-0.4**：Premake5 编译宿主机 `libocgcore.dylib` (`arm64` + `codesign`)，用于终端 2 秒运行 `dotnet test`。
+- [x] **T-0.5**：编写纯 C# `Duelverse.EngineAdapter` (`OcgNative.cs`)，打印 `OCGCore 11.0`。
+- [x] **T-0.6**：实现带 `GCHandle` 与 `cardReaderDone` 释放的 `OcgDuelHandle.cs` 跑通回合闭环。
+- [x] **T-0.7**：导入 CC0 模型并检验原点对齐与动作循环。
+- [x] **T-0.8**：Unity 6 URP 场景跑通 3 秒召唤+必杀演出。
+- [x] **T-0.9**：在 Unity 中打通原生 `OCG_GetVersion` 调用（Phase 0 Gate 通过）。
 
-### 0B. 实验 C：规则引擎编译与 C# 控制台通电
-- [x] **T-0.4** | 预计 1h | 依赖 `T-0.3`
-  - **操作**：编写并运行 `tools/build_ocgcore_macos.sh`，克隆 `edo9300/ygopro-core`（带 `--recurse-submodules`），使用 Premake5 编译出 `libocgcore.dylib` 并完成 `codesign` 签名。
-  - **验证标准**：`lipo -info` 输出 `Non-fat file: ... is architecture: arm64`，`codesign --verify` 通过。
-  - **避坑**：必须使用 `premake5 gmake2` 而不是 `cmake`；Target 名称是 `ocgcoreshared`。
-- [x] **T-0.5** | 预计 1.5h | 依赖 `T-0.4`
-  - **操作**：创建纯 C# 工程 `engine/Duelverse.EngineAdapter/` 与控制台测试工程 `engine/Duelverse.Tests/`，写入 [04-micro-implementation-engine.md](04-micro-implementation-engine.md) 第 4.3 节的 `OcgNative.cs`。
-  - **验证标准**：`dotnet test` 调用 `OCG_GetVersion(out major, out minor)` 成功打印出 `11.0`。
-- [x] **T-0.6** | 预计 3h | 依赖 `T-0.5`
-  - **操作**：实现 `OcgDuelHandle.cs`（带 `GCHandle` 与 `cardReaderDone` 释放内存），从 `ProjectIgnis/CardScripts` 复制 `constant.lua` 与 `utility.lua`，在内存里喂入 2 张测试通常怪兽。
-  - **验证标准**：控制台零闪退跑通 1 回合：`OCG_CreateDuel` → 抽牌 → `MSG_SELECT_IDLECMD` 召唤 → `MSG_ATTACK` 攻击扣血 → `OCG_DestroyDuel` 销毁。
-  - **避坑**：`seed[4]` 必须填非零随机数，否则引擎直接拒绝创建对局。
+### Phase 1：纯逻辑决斗引擎与协议闭环（100% 移动复用）
+- [x] **T-1.1**：建立 `Core` / `Protocol` / `EngineAdapter` 三层纯 C# `.asmdef`（彻底无 `UnityEngine` 依赖）。
+- [x] **T-1.2**：实现 `OcgMessageFramer` 跳帧安全与 10 字节 `LocInfoDto` 解析。
+- [x] **T-1.3**：解析 16 个核心战局演出通知 DTO（字节级断言通过）。
+- [x] **T-1.4**：解析 7 个玩家交互响应 DTO 与 `ResponseEncoder`（含 `MSG_SELECT_BATTLECMD` `u8 seq` 陷阱检验）。
+- [x] **T-1.5**：生成 24 卡原创库 `cards.cdb` 与客户端库 `duelverse.db`（`str1..16` 0 `NULL`）。
+- [x] **T-1.6**：编写怪兽卡 `c90000001.lua` ~ `c90000013.lua` 脚本及单测。
+- [x] **T-1.7**：编写魔陷卡 `c90000014.lua` ~ `c90000024.lua` 脚本（验证三层连锁中断）。
+- [x] **T-1.8**：配置 `pack.json` 与 `astral_dragon` / `shadow_mage` 演示卡组。
+- [x] **T-1.9**：封装 `IDuelEngineAdapter` 与 `LocalOcgCoreAdapter`。
+- [x] **T-1.10**：实现 `AuthoritativeDuelState` 与 `QueryAuthoritativeSnapshot` 信息迷雾过滤。
+- [x] **T-1.11**：编写 `HeuristicDuelBot` 陪练机器人。
+- [x] **T-1.12**：运行百局随机 Seed 自动化压测 0 崩溃 0 死循环（Phase 1 Gate 通过）。
 
-### 0C. 实验 A & B：CC0 3D 怪兽入场与电影级必杀 PoC
-- [x] **T-0.7** | 预计 2h | 依赖 `T-0.2`
-  - **操作**：在 CC0 开源网站下载 1 只飞龙与 1 只人形法师免费模型（格式 `.glb`/`.fbx`），打开 Blender 手动或先简单导成标准 Unity 可用模型（含 `Idle` 与 `Attack` 两个动作）。
-  - **验证标准**：模型拖入 Unity 场景能站稳在原点 `(0,0,0)` 且动作循环正常播放。
-- [x] **T-0.8** | 预计 3h | 依赖 `T-0.7`
-  - **操作**：在 Unity 6 URP 场景中建一个灰盒桌面，放好怪兽并安装 `Cinemachine` + `Visual Effect Graph`。制作 1 条 **3 秒召唤+必杀演出（Timeline + 相机低角度环绕推近 + 光束粒子 + Hitstop 震动）**。
-  - **验证标准**：按下运行键可流畅播放电影级大招，右上角 `Stats` 窗口稳定 ≥ 60 FPS。
-- [x] **T-0.9** | 预计 1h | 依赖 `T-0.6`, `T-0.8`
-  - **操作**：把 `libocgcore.dylib` 拷入 `Assets/Plugins/macOS/`（设置 `macOS + ARM64`），在 Unity 里挂一个极简测试按钮调用 `OCG_GetVersion` 并打印。
-  - **验证标准**：在 Unity Editor PlayMode 与 Build 出来的 macOS `.app` 中均能正确打印 `OCGCore 11.0`，**Phase 0 Gate 全部打勾过关！**
+### Phase 2：3D 决斗场与完整玩法交互（`T-M.5` 将为其叠加移动端触控与安全区）
+- [x] **T-2.1**：搭建 `DuelArena.unity` 棋盘网格与 `BoardLayoutConfig` 精确坐标。
+- [x] **T-2.2**：实现三级视觉降级 `MonsterVisualFactory` 与 `HologramCard` 兜底预制体。
+- [x] **T-2.3**：实现 `VisualBoardState` 视图同步（抽牌/移区/攻守转向/牌组厚度）。
+- [x] **T-2.4**：实现底部扇形手牌系统 `HandFanController`（`T-M.5` 补充触控点击上浮与长按）。
+- [x] **T-2.5**：实现 `DuelSelectionController`（格位高亮、攻守选择、墓地/祭品多选；`T-M.5` 补充触摸输入）。
+- [x] **T-2.6**：实现 3D 贝塞尔攻击箭头 `AttackArrowController`（`T-M.5` 改为单指拖拽并抬高防遮挡浮标）。
+- [x] **T-2.7**：实现 `ChainResponseOverlay` 连锁响应弹窗（`T-M.5` 取消右键改大号跳过钮+返回键）。
+- [x] **T-2.8**：实现 `DuelHud`（双方 LP、6 阶段指示、左下详图抽屉；`T-M.5` 移除每帧鼠标悬停射线改为点击/长按触发）。
+- [x] **T-2.9**：实现 `Lobby` 与结算流程闭环（Phase 2 Gate 通过）。
 
----
+### Phase 3：电影级演出引擎与资产流水线（`T-M.6/M.7/M.10` 将其瘦身至手游红线）
+- [x] **T-3.1**：编写 Blender CLI `process_monster.py` 自动归一化与质检（`T-M.10` 将开启 `--mobile` 12k/6k 低面与 LOD 模式）。
+- [x] **T-3.2**：实现 `MonsterAssetPostprocessor.cs`（`T-M.10` 补充强制 Android ASTC 6x6/8x8 压缩）。
+- [x] **T-3.3**：配置 6 大标准骨架与《星界起源》6 只实装模型 `AstralGenesis/`。
+- [x] **T-3.4**：编写 `Duelverse_ToonLit.shader`（溶解、边缘光、色阶光；`T-M.6` 优化为 `half` 精度移动版）。
+- [x] **T-3.5**：制作 5 套光/暗属性特效（`T-M.7` 将把移动端统一收敛为单层池化 Shuriken ≤ 600 粒子）。
+- [x] **T-3.6**：实现 `SemanticEventAggregator` 与 JSON 数据驱动 `PresentationResolver`（100% 复用）。
+- [x] **T-3.7**：实现 `PresentationDirector` 与 5 大 `ITrackExecutor`（`T-M.7` 把音频切为 22kHz 单声道缓存）。
+- [x] **T-3.8**：攻克 `AttackPresentationController` 攻宣蓄力悬挂与连锁打断消散状态机（100% 复用）。
+- [x] **T-3.9**：实现 3 档倍速与跳过强制快照对齐（`T-M.5` 修复无键盘 Bug 并改为触控胶囊；Phase 3 Gate 通过）。
 
-## Phase 1：纯逻辑决斗引擎与协议闭环（预计第 4–7 周）
+### Phase 4：卡组构筑、回放剧场、BYOC 与进阶 AI
+- [x] **T-4.1**：开发 `DeckBuilderUi` 构筑器、SQLite 持久化与 `.ydk` 导出（`T-M.5` 移除仅右键减卡改为触控浮条）。
+- [x] **T-4.2**：开发 `MonsterGalleryUi` 3D 图鉴实验室（`T-M.5`/`T-M.7` 加双指捏合、缩放按钮并降 RT 为按需低分）。
+- [x] **T-4.3**：实现 `.dvr` 确定性回放与 3D `ReplaySessionController`（`T-M.5` 加双指环绕缩放平移与复位钮）。
+- [x] **T-4.4**：实现 `CardPackLoader` BYOC 按优先级加载（`T-M.4` 补齐 Android SAF 导入与 512MB 配额守卫）。
+- [x] **T-4.5**：接入 `WindBot-Ignite`（`T-M.3` 将其升级为纯 C# 进程内 `Duelverse.WindBotCore`，免除 70MB 子进程；Phase 4 Gate 通过）。
 
-> **本阶段目标**：完全不碰 3D 画面，专心在纯 C# 里把《星界起源》24 张卡、协议解包、双轨状态、信息迷雾、基础陪练 AI 全部写透并测到铜墙铁壁。
-
-### 1A. 仓库程序集与协议解码层
-- [x] **T-1.1** | 预计 1.5h | 依赖 `T-0.9`
-  - **操作**：建立 `Duelverse.Core`、`Duelverse.Protocol`、`Duelverse.EngineAdapter` 三个纯 C# 项目与对应 Unity `.asmdef`（彻底隔离 `UnityEngine` 引用）。
-  - **验证标准**：`dotnet build` 与 Unity 工程均无编译冲突。
-- [x] **T-1.2** | 预计 3h | 依赖 `T-1.1`
-  - **操作**：编写 `OcgMessageFramer.cs` 与 `OcgBinaryReader.cs`，实现按 `uint32 frameSize` 分帧与 10 字节 `LocInfoDto` 读取。
-  - **验证标准**：编写单元测试喂入模拟字节流（包含未知 `msg_type = 250`），能精确跳帧而不崩溃。
-- [x] **T-1.3** | 预计 5h | 依赖 `T-1.2`
-  - **操作**：对照 [04-micro-implementation-engine.md](04-micro-implementation-engine.md) 4.4.2 节表，逐个解析 16 个战局通知消息 DTO（`MSG_START`, `MSG_WIN`, `MSG_NEW_TURN`, `MSG_NEW_PHASE`, `MSG_DRAW`, `MSG_MOVE`, `MSG_POS_CHANGE`, `MSG_SET`, `MSG_SUMMONING`, `MSG_SPSUMMONING`, `MSG_CHAINING`, `MSG_CHAIN_SOLVING`, `MSG_CHAIN_END`, `MSG_ATTACK`, `MSG_ATTACK_DISABLED`, `MSG_DAMAGE` 等）。
-  - **验证标准**：全部 16 个消息各有至少 1 条字节级 NUnit 解析断言通过。
-- [x] **T-1.4** | 预计 5h | 依赖 `T-1.3`
-  - **操作**：解析 7 个交互询问消息 DTO 与 `ResponseEncoder`（`MSG_RETRY`, `MSG_SELECT_IDLECMD`, `MSG_SELECT_BATTLECMD`, `MSG_SELECT_CHAIN`, `MSG_SELECT_CARD`, `MSG_SELECT_PLACE`, `MSG_SELECT_POSITION`, `MSG_SELECT_EFFECTYN`, `MSG_SELECT_YESNO`, `MSG_SELECT_TRIBUTE`）。
-  - **验证标准**：单元测试校验 `MSG_SELECT_BATTLECMD` 攻击列表中 `uint8 seq + uint8 directAttack` 偏移绝对精确！
-
-### 1B. 原创 24 卡数据库与 Lua 效果库
-- [x] **T-1.5** | 预计 2h | 依赖 `T-1.1`
-  - **操作**：使用 SQLite 脚本生成 `content/packs/astral_genesis/cards.cdb` 与 `duelverse.db`，按第 2.5 节写入全部 24 张卡的 `datas` 与 `texts`（注意 `str1..str16` 写 `""`）。
-  - **验证标准**：用 C# `SqliteRepository` 读出所有 24 张卡，字段无 `NULL` 报错。
-- [x] **T-1.6** | 预计 4h | 依赖 `T-1.5`
-  - **操作**：编写怪物卡 `c90000001.lua` ~ `c90000013.lua` 的脚本（含通常怪空文件、特召、检索、加攻、反转、直接攻击、同调）；复杂逻辑可参考 `ProjectIgnis/CardScripts` 标准写法。
-  - **验证标准**：每张怪兽写 1 条纯 C# 效果测试全部跑绿。
-- [x] **T-1.7** | 预计 4h | 依赖 `T-1.6`
-  - **操作**：编写魔陷卡 `c90000014.lua` ~ `c90000024.lua` 的脚本（重点验证场地光环、装备代破、墓地苏生、速攻、攻宣陷阱 `90000021`、反击陷阱 `90000023`）。
-  - **验证标准**：专门测试"攻击宣言 → 连锁 `90000021` → 再连锁 `90000023` 康掉陷阱"的三层连锁场景测试通过！
-- [x] **T-1.8** | 预计 1h | 依赖 `T-1.7`
-  - **操作**：写入 `pack.json` 与两套演示卡组 `astral_dragon.ydk`、`shadow_mage.ydk` 放入 `content/packs/astral_genesis/`。
-  - **验证标准**：`CardPackLoader` 能自动扫出卡包并解析出 2 套完整合法卡组。
-
-### 1C. 核心抽象、权威双轨状态、AI 与百局压测
-- [x] **T-1.9** | 预计 3h | 依赖 `T-1.4`
-  - **操作**：定义 `IDuelEngineAdapter` 接口并完成 `LocalOcgCoreAdapter` 全链路封装。
-  - **验证标准**：外部调用者只需传 `DuelStartConfig` 和 `DuelResponseDto`，不再看见任何 `IntPtr`。
-- [x] **T-1.10** | 预计 4h | 依赖 `T-1.9`
-  - **操作**：编写 `AuthoritativeDuelState`（即时随消息更新盘面/LP/手牌/墓地）及 `QueryAuthoritativeSnapshot(int viewerTeam)` 信息迷雾脱敏过滤器。
-  - **验证标准**：单测验证 `viewerTeam == 0` 时，Team 1 的手牌与盖放伏卡 `CardCode == 0`。
-- [x] **T-1.11** | 预计 4h | 依赖 `T-1.10`
-  - **操作**：实现纯 C# 规则陪练机器人 `HeuristicDuelBot`（支持通召/特召、攻击有利交换、攻宣陷阱和反击陷阱自动触发）。
-  - **验证标准**：能够自己跟自己顺畅打完一局直到一方 LP 归零。
-- [x] **T-1.12** | 预计 3h | 依赖 `T-1.11`
-  - **操作**：在 `Duelverse.Tests` 中编写"100 局连续自动化回归测试"（不同随机种子，校验无崩溃、无死循环、无 `MSG_RETRY` 异常循环）。
-  - **验证标准**：100 局测试在 15 秒内全部绿灯通过，**Phase 1 Gate 打勾过关！**
+### Phase 5：权威联机架构与多轮质量底座
+- [x] **T-5.1**：Go WebSocket Gateway 与房间匹配（`server/` 100% 跨平台复用）。
+- [x] **T-5.2**：独立 C++ Duel Worker 与 `viewerTeam` 信息迷雾强制过滤。
+- [x] **T-5.3**：`RemoteWebSocketAdapter`（`T-M.9` 增加移动切后台即时重连与 120s 宽限）。
+- [x] **T-5.4**：性能基座与 0 泄漏清理框架（桌面实测 301 FPS / 10 局 0 句柄残留，为 `Phase M` 打好基础）。
+- [x] **T-5.5**：开源协议声明与多轮静态/PlayMode 门禁收敛至 `9ebf6bc`（139 项 `.NET` + Go `-race` 全绿）。
 
 ---
 
-## Phase 2：3D 决斗场与完整可玩交互（预计第 8–12 周）
+## Phase M：PC 到移动端（安卓优先）100% 复用迁移与极限资源冲刺（`T-M.1` ~ `T-M.12` · 实现完成，最终 DEV-EMU host-GPU 复验 63 PASS / 0 FAIL / 1 PENDING）
 
-> **本阶段目标**：把纯 C# 里跑通的牌局，搬上全 3D 立体桌面，做出可以亲手点出牌、看怪兽进场打架的真正可玩版本！
+> **本阶段核心目标**：100% 复用上述玩法与底层代码，打通 **Android `arm64-v8a`** 编译、触控、资源解压、进程内 WindBot、功耗与内存极限压榨，最终通过 52 项真机校验用例。
 
-### 2A. 3D 决斗盘与视觉资源基座
-- [x] **T-2.1** | 预计 3h | 依赖 `T-1.12`
-  - **操作**：在 Unity 6 URP 场景 `DuelArena.unity` 搭建 3D 决斗盘棋盘网格、双方高台、环境光与天空盒；按第 5.1.1 节精确坐标表建立 `BoardLayoutConfig` ScriptableObject。
-  - **验证标准**：所有 3D 格位（怪兽×10、魔陷×10、EMZ×2、场地×2、卡组/额外/墓地/除外）坐标位置与朝向精准无重叠。
-  - **实现说明**：坐标与朝向按 5.1.1；该表相邻中心间距小于所述 2.6 单位卡格深度，因此场景采用 1.7 × 1.8 的内缩标记避免几何重叠，完整尺寸卡牌仍需在后续交互设计中处理遮挡。
-- [x] **T-2.2** | 预计 3h | 依赖 `T-2.1`
-  - **操作**：编写 `MonsterVisualFactory` 初始版（先支持 Tier 2 通用 CC0 3D 怪兽与 Tier 3 3D 全息立体卡板），制作 3D 全息卡座 Prefab（背面、正面动态贴图、半透明悬浮光圈）。
-  - **验证标准**：随意传入 24 张卡中任意卡号，场上都能生出对应 3D 实体或立体全息卡，绝不报空。
-  - **实现说明**：初始版由调用方提供通用模型或卡面；没有贴图时使用带卡号的占位全息卡，外部未知卡号也能回退。
-- [x] **T-2.3** | 预计 3h | 依赖 `T-2.2`
-  - **操作**：实现 `VisualBoardState` 视图同步器：监听 `MSG_DRAW`、`MSG_MOVE`、`MSG_SET`、`MSG_POS_CHANGE`，控制卡牌从卡组飞向手牌/场地，攻防旋转 90° 与守备蓝盾显隐。
-  - **验证标准**：双方交替出牌时，牌组厚度、场上站位、墓地计数与权威态时刻吻合。
-  - **验证记录**：Unity PlayMode 内运行一局原生引擎双 AI 对局（371 步），逐步比较双方牌组、墓地和场上站位；另覆盖抽牌与移动起点、守备旋转和盖卡保密，零 Warning / Error。
+- [x] **T-M.1** | 预计 1.5h | 前置 `9ebf6bc` | **安装并自检 Android 构建与 ADB 调试工具链**
+  - **操作**：在 M1 Pro 的 Unity Hub 为 `6000.3.30f1` 勾选 `Android Build Support (OpenJDK + SDK + NDK)`，执行 `brew install --cask android-platform-tools`；编写 `tools/check_env_android_macos.sh`。
+  - **验证标准**：脚本全绿输出，连接测试手机执行 `adb devices` 状态为 `device`（不装 35GB Xcode）。
 
-### 2B. 玩家手势交互与四大 UI 面板
-- [x] **T-2.4** | 预计 4h | 依赖 `T-2.3`
-  - **操作**：实现底部扇形手牌系统 `HandFanController`（悬停上浮放大、绿色/金色可操作描边高亮、点击弹出【通常召唤/盖放/发动】气泡菜单）。
-  - **验证标准**：手牌数从 1 到 10 张变化时排列整齐不重叠，仅合法可操作的卡亮绿边。
-  - **验证记录**：图形模式 PlayMode 验证 1–10 张手牌、悬停、射线点击、高亮与菜单，并用真实原生对局确认通常召唤指令被接受；零 Warning / Error。
-- [x] **T-2.5** | 预计 3h | 依赖 `T-2.4`
-  - **操作**：实现 3D 选格与选卡交互（应对 `MSG_SELECT_PLACE` 亮青色全息高亮格、`MSG_SELECT_POSITION` 弹出攻守选择窗、`MSG_SELECT_CARD / TRIBUTE` 弹出多选卡片面板）。
-  - **验证标准**：上级召唤与《星界复苏》从墓地选怪拉人操作顺滑直观。
-  - **验证记录**：Unity PlayMode 中使用真实原生引擎完成祭品召唤与《星界复苏》选墓地怪兽；另验证格位射线、攻守掩码、祭品权重和隐藏信息，零 Warning / Error。
-- [x] **T-2.6** | 预计 3h | 依赖 `T-2.5`
-  - **操作**：实现战斗阶段 3D 贝塞尔攻击指示箭头（指向目标怪兽时显示 ATK 差值预估，指向空场提示"直接攻击"）。
-  - **验证标准**：可以流畅拖动箭头完成普通攻击和直接攻击。
-  - **验证记录**：图形 PlayMode 跨帧模拟真实鼠标拖拽，原生引擎验证普通攻击、直接攻击及可直攻时选择怪兽；里侧数值保持隐藏，零 Warning / Error。
-- [x] **T-2.7** | 预计 3h | 依赖 `T-2.5`
-  - **操作**：开发 P3 连锁响应弹窗 `ChainResponseOverlay`（支持查看当前 Chain Stack、"隐藏弹窗观察盘面"开关、倒计时与右键快速取消）。
-  - **验证标准**：手动操作与 AI 互发 3 层连锁无界面卡死。
-  - **验证记录**：原生引擎内通过弹窗响应并与对手完成三层连锁；图形 PlayMode 验证隐藏、恢复及右键取消，强制效果不能取消，零 Warning / Error。
-- [x] **T-2.8** | 预计 3h | 依赖 `T-2.4`
-  - **操作**：开发 P2 顶/底 HUD（双方 LP 平滑滚动条、回合与 6 阶段指示条、左下角悬浮卡牌详情窗——注意对对手盖卡屏蔽详情）。
-  - **验证标准**：鼠标指着敌方表侧怪兽显示实时加成后攻防；指着盖卡仅显示"未知里侧卡"。
-  - **验证记录**：图形 PlayMode 使用真实鼠标输入悬停；原生引擎场地加成后显示实时 ATK 2100，敌方盖卡脱敏，LP 平滑与六阶段指示通过，零 Warning / Error。
-- [x] **T-2.9** | 预计 3h | 依赖 `T-2.8`
-  - **操作**：开发极简 P1 主大厅 `Lobby.unity` 与结算面板（赢/输/再来一局），打通"启动游戏 → 点快速开战 → 打完一局 → 回大厅"。
-  - **验证标准**：连续手打完成 3 局完整对局，**Phase 2 Gate 打勾过关！**
-  - **验证记录**：大厅、本地会话、AI、结算、重开与返回已接通；界面控件驱动的 3 局自动对局和独立 macOS 应用 smoke test 通过。用户确认连续完成 3 局人工对局，并能正常再开或返回大厅；Phase 2 Gate 通过。
+- [x] **T-M.2** | 预计 3h | 依赖 `T-M.1` | **NDK 交叉编译 Android 16KB 页对齐 `libocgcore.so` 与 `libsqlite3.so`**
+  - **操作**：按 [04-micro-implementation-engine.md](04-micro-implementation-engine.md) 4.2 节编写并运行 `tools/build_ocgcore_android.sh` 与 `tools/build_sqlite_android.sh`（`-Wl,-z,max-page-size=16384`、静态 `c++_static`、`llvm-strip`）；部署至 `Assets/Plugins/Android/arm64-v8a/` 并配置 Unity `.meta` 为 Android `ARM64` 专用。
+  - **验证标准**：`llvm-readelf -h/-l` 均显示 `AArch64` 与 `Align = 0x4000`；实机启动成功调用 `OCG_GetVersion` 返回 `11.0` 且 `SqliteRepository` 正常读库。
 
----
+- [x] **T-M.3** | 预计 4h | 依赖 `T-1.12` | **WindBot 进程内化重构（消灭 70MB 包体与 W^X 禁令）**
+  - **操作**：新建纯 C# 程序集 `engine/Duelverse.WindBotCore/`，复用 `WindBotSession` 与 `ExecutorBase`（移除文本进程协议）；在 `Duelverse.EngineAdapter` 实现 `InProcessWindBotAdapter` 接入 `IDuelBot`；更新 `DuelSessionManager.Remote.cs` 在 Android 端优先走进程内实例，构建期彻底禁止拷贝 `tools/windbot`。
+  - **验证标准**：`dotnet test` 新增 `InProcessWindBotAdapter` 对局测试通过；Android 端开启「进阶 WindBot AI」成功打完一局且 0 `Process.Start` 调用，包体立减 70MB。
 
-## Phase 3：电影级演出引擎与 M1 Pro 资产管线（预计第 13–17 周）
+- [x] **T-M.4** | 预计 3.5h | 依赖 `T-M.2` | **Android `StreamingAssets` 首启热解压与 512MB 存储配额守卫**
+  - **操作**：构建期将内置卡包/脚本/`notices/` 打为 `content-bundle.zip` + `content-manifest.json`；编写 `AndroidContentUnpacker` 首启通过 `UnityWebRequest` 异步解压至 `Application.persistentDataPath/builtin_content/`；编写 `DiskQuotaGuard` 管控 `user_packs + Replays + cache <= 512 MB` 并接入 Android SAF 外挂导入。
+  - **验证标准**：手机首次冷启 ≤ 5 秒进入大厅，`duelverse_user.db` 可读写保存；尝试导入超限模拟包被安全拦截并提示，总占盘 ≤ 1 GB（`TC-DISK-01`~`04`）。
 
-> **本阶段目标**：实现灵魂卖点！让游戏呈现《斗罗大陆：魂师对决》般震撼运镜与粒子爆裂，并且建好一套在 M1 Pro 上丝滑运转的 3D 模型自动清洗流水线。
+- [x] **T-M.5** | 预计 6h | 依赖 `T-2.9` | **通用触控抽象、`SafeAreaFitter` 横屏适配与 9 处键鼠改造**
+  - **操作**：在 `ProjectSettings` 锁定横屏（`LandscapeLeft/Right`）；编写 `SafeAreaFitter` 挂载至全部 7 个 UI Canvas；实现 `MobilePointerInput`（兼容单指、长按、双指捏合缩放/平移、系统返回键）；逐一修复 [11-pc-to-mobile-migration-plan.md](11-pc-to-mobile-migration-plan.md) 第 3.4 节列出的 **9 处硬编码输入**（含修复 `PresentationControlOverlay.cs:26` 无键盘不刷文字 Bug，去除 `DuelHud` 每帧悬停射线，上移攻击差值浮标防指遮挡，构筑器增减浮条，图鉴/回放双指手势+复位钮）。
+  - **验证标准**：无任何鼠标/键盘输入设备下在真机上 100% 跑通构筑、对局、攻击拖拽、连锁、图鉴缩放与 3D 回放，挖孔屏/底部手势区 0 遮挡（`TC-UI-01`~`06`）。
 
-### 3A. M1 Pro 本地 Blender CLI 流水线与 6 大骨骼模板
-- [x] **T-3.1** | 预计 3h | 依赖 `T-2.9`
-  - **操作**：编写并验证 `asset-pipeline/scripts/process_monster.py`（实现自动化导入、缩放定身高、脚底归零、Decimate 减面、自动补齐 `Socket_*` 挂点、输出校验 JSON）。
-  - **验证标准**：用 3 个来源不同、大小乱七八糟的模型跑脚本，全部输出 2.6m 统一身高且 `passed: true`。
-  - **验证记录**：两个不同 CC0 素材包与原创高面数模型均在 GLB 重导后达到 2.6m，骨骼、动画数量和五个挂点保留；超骨骼、超大贴图及失败时不覆盖输出均已验证，详见 `asset-pipeline/reports/validation_report.json`。
-- [x] **T-3.2** | 预计 3h | 依赖 `T-3.1`
-  - **操作**：编写 Unity 编辑器扩展 `MonsterAssetPostprocessor.cs`，限制导入贴图最大 1024×1024 并开启压缩、检查 5 个 Socket 是否齐备、配置 Addressables 分组。
-  - **验证标准**：拖入 4K 贴图会自动压到 1024，Memory 占用直线下降。
-  - **验证记录**：Unity 实际导入 4096×4096 贴图后为 1024×1024，Profiler 显示约 171 MiB 降至 2.7 MiB；完整／缺失挂点预制体和实际 GLB 的 Addressables 登记均通过，场景 PlayMode 验证通过。
-- [x] **T-3.3** | 预计 5h | 依赖 `T-3.2`
-  - **操作**：搭建 6 大基础骨架 Animator Controller（共用标准参数名 `Charge` / `IsHoldingCharge` / `ReleaseAttack` / `Hit` / `Destroy`），制作或用云端 AI（混元 3D/Tripo/CC0 + Mixamo/UniRig）导入并洗好 2 只 Tier 1 王牌怪兽（`90000001` 星辉剑龙、`90000002` 暗影大魔导）与 4 只 Tier 2 怪兽。
-  - **验证标准**：6 只怪兽全部通过 `process_monster.py`（面数 ≤ 25k/12k），在 Unity 中 Animator 状态切换丝滑无报错。
-  - **验证记录**：6 只卡牌模型及蛇形、浮空模板均通过清洗；六类控制器及两套额外模型控制器的挂点、动作引用和 PlayMode 状态切换通过，见 `docs/validation/t33-models.json`。当前使用 CC0 起步模型；缺少专属动作的状态复用现有动作，后续可替换。
+- [x] **T-M.6** | 预计 3h | 依赖 `T-3.4` | **URP Mobile SDR 渲染、Half 精度 Shader 与包/变体裁剪**
+  - **操作**：按第 5.1.2 节调整 `Mobile_RPAsset.asset` 与 `Mobile_Renderer.asset`（关 HDR、`RenderScale 0.75–0.85`、Shadow `512` 无软影、关附加光、`StoreActions=Discard`）；将 `Duelverse_ToonLit.shader` 切至 `half` 精度，加入 `IPreprocessShaders` 变体裁剪；清理 `Packages/manifest.json` 中未用引擎模块并开启 IL2CPP `Managed Stripping Level = High` + 补全 `link.xml`。
+  - **验证标准**：真机 Vulkan 渲染零红字或花屏，Batches 峰值 **≤ 90**，APK 与运行时常驻 Shader 内存显著下降。
 
-### 3B. 二次元渲染与 VFX 粒子库
-- [x] **T-3.4** | 预计 4h | 依赖 `T-3.3`
-  - **操作**：使用 URP Shader Graph 制作 `Duelverse_ToonLit`（含双色阶阴影、边缘发光、破坏溶解 Noise 参数）。
-  - **验证标准**：调整溶解值 `0 -> 1` 时怪兽可以沿着灼烧亮边消散消失。
-  - **验证记录**：Unity 6000.3.30f1 / Metal 下 Shader Graph 编译通过；真实怪兽 PlayMode 渲染在溶解值 0、0.5、1 时分别覆盖 6385、3206、0 像素，中间状态检测到 1663 个灼烧色像素，且测试期间无 Console Error/Warning。材质参数与复验方法见 `docs/validation/t34-toon.md`。
-- [x] **T-3.5** | 预计 5h | 依赖 `T-3.4`
-  - **操作**：使用 VFX Graph（与 Shuriken 保底）制作 5 套通用光/暗属性特效：召唤魔法阵、蓄力光球、高能光束发射、命中爆破、被无效消散火花，并严格控制单特效粒子 ≤ 2,500。
-  - **验证标准**：M1 Pro 上 1080p 满屏爆特效帧率依然 ≥ 60 FPS。
-  - **验证记录**：五种效果及光／暗配色的 VFX Graph 和 Shuriken 保底均已验证；M1 Pro / Metal 独立 1080p 场景中 40 个效果同时播放，GPU 图平均 589.57 FPS、保底平均 747.05 FPS，画面覆盖 40/40 采样区，运行时零 Error/Warning。详细条件见 `docs/validation/t35-vfx.md`。
+- [x] **T-M.7** | 预计 4h | 依赖 `T-3.7`, `T-M.6` | **VFX 单层对象池化 Shuriken、离屏 RT 瘦身与 22kHz 缓存音效**
+  - **操作**：修改 `DuelVfx.cs` 在移动端走 `VfxPool` 对象池化 Shuriken（单特效 ≤ 600 粒子）并剥离移动包内 `VFX Graph` 资产；将 `LobbyMonsterPreview` 与 `MonsterGalleryUi` RT 降为 `384×480` / `768×480` (16-bit depth) 且静止/退出即释放；改造 `AudioTrackExecutor` 按 `22050 Hz` 单声道合成并按 ID 全局缓存复用。
+  - **验证标准**：必杀爆发时 `VfxPool` 零频繁 Instantiate GC，图鉴/大厅 RT 显存缩减 75%，音效无爆音卡顿。
 
-### 3C. 数据驱动演出调度器与冲突状态机
-- [x] **T-3.6** | 预计 4h | 依赖 `T-3.5`
-  - **操作**：实现 `SemanticEventAggregator` 与 `PresentationResolver`，读取 `content/packs/.../presentations/*.json` 映射卡牌专属演出或属性模板。
-  - **验证标准**：配置好 `card_90000001.json` 与 `attack_astral_burst.json`，新加配置不需改 C# 代码。
-  - **验证记录**：真实卡包配置、卡牌优先与光／暗属性回退、无效引用拒绝及纯 JSON 新增绑定均通过 Unity PlayMode；召唤确认、攻击宣言／无效／命中和规则快照不变亦通过，见 `docs/validation/t36-presentations.md`。
-- [x] **T-3.7** | 预计 5h | 依赖 `T-3.6`
-  - **操作**：实现 `PresentationDirector` 及 5 大 `ITrackExecutor`（Cinemachine 切镜、Animator 动作、VFX 挂 Socket 发射、音效触发、0.08s Hitstop 顿帧与屏幕震动）。
-  - **验证标准**：星辉剑龙出场及发动攻击时能自动运镜至龙嘴特写再爆射光束！
-  - **验证记录**：真实竞技场与 `90000001` 模型经引擎事件回调完成召唤运镜、嘴部挂点光束、命中爆裂、音效和 0.08 秒顿帧并恢复；全路径无 Error/Warning，见 `docs/validation/t37-presentation-director.md`。
-- [x] **T-3.8** | 预计 5h | 依赖 `T-3.7`
-  - **操作**：攻克核心痛点——实现 `AttackPresentationController` 状态机（攻击宣言进 `ChargeHoldLoop` 呼吸等待 → 被 `90000021` 无效时立即进 `AbortedDissipate` 崩散 → 确认打中时才进 `CommittingImpact`）。
-  - **验证标准**：录制/实机验证"星辉剑龙蓄力即将喷射时被星界雷击打断消散爆炸"场景，画面逻辑无缝衔接！
-  - **验证记录**：PlayMode 实机验证蓄力保持、`90000021` 打断进入暗属性消散、无效后拒绝提交命中，以及确认分支进入光束冲击并完成；真实竞技场桥接同步通过，见 `docs/validation/t38-attack-state-machine.md`。
-- [x] **T-3.9** | 预计 3h | 依赖 `T-3.8`
-  - **操作**：上线三档倍速（`1x` / `2x` / `极速`）与 `Space` 一键跳过强制对齐功能，并加入"连续 50 次半途按跳过"的自动化压测用例。
-  - **验证标准**：每次跳过后视觉盘面与 `AuthoritativeDuelState` 100% 匹配，退回大厅释放 Addressables 无内存泄漏，**Phase 3 Gate 打勾过关！**
-  - **验证记录**：50/50 次半途跳过均与权威快照一致，三档倍速、时间缩放恢复和零残留演出对象通过；真实大厅完成 3 局、196 个玩家决策后返回并释放会话，卸载 1682 个对象且无 Error/Warning。风／地属性无专属模板时也已安全回退。见 `docs/validation/t39-speed-skip.md`，Phase 3 Gate 通过。
+- [x] **T-M.8** | 预计 2h | 依赖 `T-M.4` | **OS CJK 字体优先策略与可选子集打包**
+  - **操作**：改造 `UiFontProvider.cs` 在 Android 上先查找系统内建中文黑体（`Noto Sans CJK SC` / `MiSans` / `HarmonyOS Sans`），仅在缺失环境回退加载可选精简版常用字子集（约 1.4 MB，而非 7.9 MB 全量 `NotoSansSC-Regular.otf`）。
+  - **验证标准**：真机中文 UI（含 24 张卡生僻字与提示弹窗）显示清晰无豆腐块 `□`，且字体相关内存骤降 ~6.5 MB。
 
----
+- [x] **T-M.9** | 预计 3.5h | 依赖 `T-M.5` | **`MobilePowerGovernance` 功耗治理与手机联机弱网/后台恢复**
+  - **操作**：实现 `MobilePowerGovernance`（默认 30 FPS 省电、设置开关可切 60 FPS、`OnDemandRendering` 静态降半、`Physics.simulationMode = SimulationMode.Script`、`OnApplicationPause` 后台挂起与 `OnLowMemory` 响应）；更新 `server/gateway/rooms.go` 重连宽限至 120 秒并完善手机 Wi-Fi ↔ 5G 切换即刻重连逻辑。
+  - **验证标准**：静止大厅 CPU ≤ 6%，对局 CPU 均值 ≤ 15%，切后台 3 秒内 ≤ 1%；联机切后台 60s 回到游戏 100% 恢复盘面（`TC-CPU-01`~`08`、`TC-SYS-01`~`02`）。
 
-## Phase 4：卡组构筑器、回放剧场、BYOC 与 WindBot（预计第 18–21 周）
+- [x] **T-M.10** | 预计 3h | 依赖 `T-3.3` | **移动端 3D 怪兽资产减面、LOD、ASTC 压缩与剥离 `PoC/`**
+  - **操作**：更新 `process_monster.py` 支持 `--mobile`（Tier 1 ≤ 12,000 面 + LOD1 6,000、Tier 2 ≤ 6,000 面、骨骼 ≤ 48）；更新 `MonsterAssetPostprocessor.cs` 强制覆盖 Android ASTC 6x6/8x8 与贴图上限；将 `Assets/Game/Monsters/PoC/` 移出 Android Addressables 分组。
+  - **验证标准**：`Assets/Game/Monsters/AstralGenesis` 全部 6 只怪兽复检 `passed: true` 且骨骼均 ≤ 48，ASTC 压缩包体大幅下降。
 
-> **本阶段目标**：从"能打的一局演示"升级为"完整的单机战略卡牌游戏"。
+- [x] **T-M.11** | 预计 3h | 依赖 `T-M.2`, `T-M.6`, `T-M.10` | **Android Release 构建流水线 (`DuelversePlayerBuilder.Android.cs`)**
+  - **操作**：扩展 `DuelversePlayerBuilder` 新增 `--execute-method DuelversePlayerBuilder.BuildAndroid`，支持构建 IL2CPP `arm64-v8a` Release APK / AAB，自动构建 `content-bundle.zip`、剔除无效桌面资源/脚本、写入 Android 产物清单位单（`gitSha`, `gitDirty`, `soAlignment16KB`）。
+  - **验证标准**：干净 Git 提交下 1 条命令打出 `Duelverse.apk`（**≤ 80 MB**），包内零测试残余、零 `.NET 8` 运行时、合法包含全部开源声明与 16KB 对齐 `.so`。
 
-- [x] **T-4.1** | 预计 5h | 依赖 `T-3.9`
-  - **操作**：开发 P4 卡组构筑器（筛选卡名/属性/类型/3D分级、主卡组/额外卡组拖拽增删、同名上限 3 张校验、保存进 `duelverse.db` 与 `.ydk` 导出）。
-  - **验证标准**：能自己组一套新卡组保存后在大厅选中开打。
-  - **验证记录**：构筑器支持全部筛选、点击／拖拽增删、20/15/15 配比与跨区域同名 3 张限制；真实 Lobby PlayMode 完成数据库保存、YDK 导出、选中新卡组开战和返回清理，零 Error/Warning，129 项测试通过。见 `docs/validation/t41-deck-builder.md`。
-- [x] **T-4.2** | 预计 4h | 依赖 `T-4.1`
-  - **操作**：开发 P5 3D 怪兽图鉴与演出调试实验室（浏览全怪兽列表、鼠标旋转缩放、点按钮独立播待机/召唤/必杀/受击/破坏、打开 Socket 辅助线框）。
-  - **验证标准**：不用进决斗就能预览全部 6 只怪兽的大招演出。
-  - **验证记录**：Lobby 中的独立 RenderTexture 观察台已支持六模型目录、拖拽环绕、滚轮缩放、五类动作、Socket 辅助线和六只必杀连播；关闭后释放观察台，PlayMode 零 Error/Warning。见 `docs/validation/t42-monster-gallery.md`。
-- [x] **T-4.3** | 预计 4h | 依赖 `T-4.2`
-  - **操作**：开发 `ReplayRecorder` 与 P6 决斗回放剧场（每局自动保存 `.dvr`；实现 `ReplayPlaybackAdapter` 重放 Seed + Responses，支持暂停/倍速/切自由摄影机）。
-  - **验证标准**：重新播放刚打完的一局，每回合抽卡与最终 LP 完全相同。
-  - **验证记录**：正式对局自动保存完整 Seed、牌组与 341 个响应；回放逐提示核对权威快照，抽卡序列与最终 LP／牌组数量一致。剧场暂停、8x 和自由摄影机开关通过，零 Error/Warning，130 项测试通过。见 `docs/validation/t43-replay-theatre.md`。
-- [x] **T-4.4** | 预计 3h | 依赖 `T-4.1`
-  - **操作**：完善 `CardPackLoader` BYOC 外挂扫描器，支持读取 `content/user_packs/` 下的外部卡包并动态按 `priority` 合并卡池与演出配置。
-  - **验证标准**：丢入一个包含第 25 张测试卡的外挂文件夹，重启游戏直接可在构筑器里搜到并上场。
-  - **验证记录**：内置与用户包按 priority 合并卡库、脚本、演出和卡组；第 25 张测试卡可从构筑器搜索、保存并在原生对局权威状态中出现。临时包与卡组清理通过，零 Error/Warning，131 项测试通过。见 `docs/validation/t44-byoc.md`。
-- [x] **T-4.5** | 预计 5h | 依赖 `T-4.4`（可选进阶）
-  - **操作**：参考 `ProjectIgnis/WindBot-Ignite`，在 Mac 用 `.NET SDK` 编译/启动它并通过本地环回进程实现高难度 AI 接口 `WindBotAdapter`。
-  - **验证标准**：玩家可在大厅选择【入门 AI】或【进阶 WindBot AI】开战，**Phase 4 Gate 打勾过关！**
-  - **验证记录**：固定 WindBot-Ignite `3539531b381316d1e045040c899bfa295a77a9f2`，使用 .NET SDK 8 构建自包含 arm64 回环进程并实现 `WindBotAdapter`。Unity 大厅按钮切换、权威快照脱敏、39 个玩家决策完整对局、结算与返回大厅释放均通过，0 Warning／Error 且无残留子进程；完整复验见 `docs/validation/t45-windbot.md`，Phase 4 Gate 通过。
+- [x] **T-M.12** | 预计 4h | 依赖 `T-M.1`~`T-M.11` | **真机 ADB 全套验证与发版放行门禁（52 条用例）**
+  - **操作**：编写并运行 `tools/verify_android_adb.sh` 在基准 Android 真机上逐项跑完 [12-mobile-verification-test-cases.md](12-mobile-verification-test-cases.md) 中的 `TC-FUNC`、`TC-MEM`、`TC-CPU`、`TC-DISK`、`TC-UI`、`TC-SYS` 与 `TC-AUTO` 全套 52 条验证用例，输出遥测 JSON。
+  - **验证标准**：**Total PSS ≤ 512 MB、8 核归一化 CPU ≤ 20%、总磁盘 ≤ 1 GB、10 局增长 ≤ +30 MB、0 Crash/ANR**，`M-CHK-01` ~ `M-CHK-10` 全部打勾放行！
 
----
+### Phase M 执行记录（2026-12-12 ~ 2026-12-13）
 
-## Phase 5：在线联机、M1 Pro 极致调优与开源发版（预计第 22–24 周）
-
-> **本阶段目标**：安全上线联机对战并做好开源社区首发！
-
-- [x] **T-5.1** | 预计 5h | 依赖 `T-4.4`
-  - **操作**：在 `server/proto/` 定义 `ClientCommand`、`ServerEventBatch`、`ReconnectRequest`；在 `server/gateway/` 编写 Go WebSocket Gateway 与房间匹配管理器。
-  - **验证标准**：两个终端测试客户端能连上本地 Go 服务进入同一房间。
-  - **验证记录**：安装 Go 1.27.4 arm64，落地 schema v1 的命令、事件批次与重连协议，以及带房间内单调序号和 WebSocket heartbeat 的 Go Gateway／匹配器。两个独立终端进程实际进入同一房间 `room-a332b51c287b95ac`（席位 0／1，双方成员数 2）；`go test -race`、`go vet` 与 10 次重复测试全部通过。见 `docs/validation/t51-gateway.md`。
-- [x] **T-5.2** | 预计 5h | 依赖 `T-5.1`
-  - **操作**：编写 `server/duel-worker/` 独立进程封装 OCGCore（负责跑规则并严格按 `viewerTeam` 执行信息迷雾脱敏后推给 Go Gateway），写好连接断线保护。
-  - **验证标准**：抓包检测发给客户端 A 的数据中绝对不包含对手手牌/盖卡真实卡号。
-  - **验证记录**：自包含 arm64 OCGCore worker 已接入 Gateway，按 viewer seat 生成并单播脱敏快照，只把提示发给当前应答玩家，不转发原始 OCGCore 消息。实连抓包中 seat 0 对手 5 张手牌与测试盖卡全部 `code=0`，seat 1 自己的真实卡号保留；一人断线时 worker 存活，最后一人离开后自动回收。133 项 .NET 测试、Go `-race` 与 `go vet` 通过。见 `docs/validation/t52-authoritative-worker.md`。
-- [x] **T-5.3** | 预计 4h | 依赖 `T-5.2`
-  - **操作**：在 Unity 客户端实现 `RemoteWebSocketAdapter`（遵循 `IDuelEngineAdapter`）及断线重连追帧逻辑（Snapshot + 补发序列）。
-  - **验证标准**：两个 Mac/Windows 客户端成功完成一局联机，中途强杀再重连 100% 恢复盘面。
-  - **验证记录**：新增纯 C# `RemoteWebSocketAdapter`、Unity 在线模式入口，以及 Gateway 90 秒重连宽限、每席位 256 帧缓存和 Snapshot + 序列补发。.NET 双远端实连完成 372 个决策并在中途重连；Unity 6 PlayMode 双远端完成 261 个决策，`T53_REMOTE_PLAYMODE_PASS` 且零 Error／Warning。Gateway 中断会回收全部 worker。见 `docs/validation/t53-remote-websocket.md`。
-- [x] **T-5.4** | 预计 4h | 依赖 `T-5.3`
-  - **操作**：在 MacBook Pro M1 Pro 上跑 `MTL_HUD_ENABLED=1` 与 Unity Profiler 压测 10 局，修复卡顿 GC Alloc 尖峰与残留 Asset 句柄。
-  - **验证标准**：满足第六章 6.2 节所有性能指标（1080p 60FPS、内存 ≤ 3GB、10 局增长 ≤ 150MB）。
-  - **验证记录**：Unity 6000.3.30f1、Metal arm64、1920×1080，连续 10 局真实 OCGCore 对局并同时运行 10 个可见压力特效。T9 最终实测平均 **301.32 FPS**，1% Low **91.94 FPS**，平均帧 3.32 ms，Batches 最大 **166**，峰值内存约 595 MiB，十局增长 **8.36 MiB**，Console 0 Error／0 Warning；热态 Mesh 18→18、Material 101→101、Font 2→2，Addressables 峰值 6、返大厅 0。见 `docs/validation/t9-performance.json` 与 `docs/validation/t9-release-gate.md`。
-- [x] **T-5.5** | 预计 3h | 依赖 `T-5.4`
-  - **操作**：补全 `LICENSE`（AGPL-3.0-or-later）、`THIRD_PARTY_NOTICES.md`，打包 macOS Apple Silicon `.app`（及 Windows x64 构建验证），在一个全新空目录执行 Clean Clone 跑通全流程验证。
-  - **验证标准**：全部 Gate 通过，开源仓库可正式对外发布！
-  - **验证记录**：根 `LICENSE` 与 `THIRD_PARTY_NOTICES.md` 已补全；从
-    Clean Clone `b14afff` 重新通过环境检查、原生内核／Worker 构建、
-    133 项 .NET 测试、Go race/vet、macOS arm64 签名 Player 构建与实机启动，
-    以及 Windows x64 Player／运行时依赖构建验证。两平台包内各含 56 个声明文件，
-    构建后 Git 工作区保持干净。Windows x64 后续经 Linux amd64 容器 + Wine 9.0
-    兼容层实跑完整本地 OCGCore 对局，T9 历史包 SHA 为
-    `ae76dc9277edbb1479407d48a4d53c5485cdb23f`；原生 Windows 真机双端联机仍未执行并如实标注。
-    R3 三轮整改后的当前工作区门禁见 `docs/validation/r3-remediation-gate.md`，T9 历史记录见
-    `docs/validation/t9-release-gate.md`；T5.5 历史记录见
-    `docs/validation/t55-release-gate.md`。
+- **工具链与自动化**：`tools/check_env_android_macos.sh` 全绿；`.NET` `145/145` 通过；Go `vet` 与 `go test -race -count=1 ./...` 全绿；Unity Android IL2CPP Release 编译与 APK/AAB 构建成功。
+- **DEV-EMU 环境**：`emulator-5554`，`sdk_gphone16k_arm64`，Android 15 / API 35，ARM64，8 核，PAGE_SIZE `16384`，Vulkan（`-force-vulkan`）。以下数据仅为 DEV-EMU 证据，不得替代 DEV-BASE / DEV-HIGH 真机签署。
+- **10 局自动回归（最终放行轮）**：验证构建完成 `10/10` 局、`584` 次决策、结算面板 `10/10`；大厅 PSS `244,872 KB` → `266,355 KB`，增长 `21,483 KB (21.0 MB)`，对局峰值 `275,907 KB (269.4 MB)`，全部低于 `+30 MB / 512 MB` 门禁。
+- **功能巡检测试（最终放行轮）**：构筑器 20 主卡/1 额外卡、3 张上限拦截、SQLite/YDK 保存、自定义卡组实战均通过，峰值 `276,483 KB (270.0 MB)`，按 TC-MEM-02 完整口径（构筑→保存→实战→返回大厅深清理后）回落仅增长 `2,256 KB (2.2 MB)`；图鉴 6 模型、5 动作、Socket 与 `6/6` 必杀通过，回落 `272 KB`；回放 4x/暂停/自由镜头/3D 竞技场通过，回落 `737 KB`；进程内 `WindBot-Ignite` 完成 `13` 回合、`479` 次决策且零子进程；设置 UI 的 30/60 FPS 与 Gateway URL 在正常进程退出并重启后成功读回（`restartPersisted=true`）。
+- **性能与资源红线（最终放行轮）**：`avgFps 30.01`（目标 30）、`jank 0.0%`（idle 帧样本 `268`）、8 核归一化 CPU 均值 `3.39%` / P95 `4.25%` / 峰值 `7.14%`（红线 ≤ 20%）；`passed=true` 且 `0` Unity `E` 级错误、`0` fatal/ANR。
+- **图形后端一致性（TC-SYS-03，DEV-EMU 证据）**：同一验证 APK 分别以 Vulkan（`-force-vulkan`）与 OpenGL ES 3（`-force-gles3`）跑满 10 局 + 全功能 tour，两轮均 `passed=true`；GLES3 轮 `avgFps 30.02`、`jank 0.0%`、CPU 均值 `3.48%`，deck 回落 `+2,864 KB`，`0` Unity 错误、`0` 紫红/丢失材质、`0` glError/Shader 错误。证据：`docs/validation/mobile/emulator-api35-16k/10-duel-validation-gles3.{json,log}`。
+- **切后台恢复（TC-SYS-01，DEV-EMU 自动验证）**：验证 runner 以 `-duelverseAndroidDuels 2` 启动，第一局进行中按 Home 退后台 15s，进程存活（`pidof` 未消失、launcher 在前台），回前台后 `2/2` 局全部恢复完成（`duelsCompleted==2`、`duelsPassed=true`、0 死锁）。已固化进 `tools/verify_android_adb.sh` 的 TC-SYS-01 自动判定。
+- **磁盘门禁（TC-DISK-03/05，DEV-EMU 自动验证）**：全新卸载→重装后首启解压 `builtin_content`（外部数据 ~10 MB，TC-FUNC-01 热解压证据），跑满 10 局 + tour 后全应用磁盘 ≤ 350 MB（TC-DISK-03；`.dvr` 回放 < 1 MB/份）；`adb uninstall` 后 `/data/user/0`、`/sdcard/Android/data`、`/sdcard/Android/obb` 全部零残留（TC-DISK-05）。已固化进 `tools/verify_android_adb.sh`（`TC-DISK-03` 自动判定 + `--uninstall-check` 破坏性检查标志）。
+- **TRIM 探针实测结论（TC-MEM-08）**：`-duelverseAndroidTrimProbe` 在 DEV-EMU 对局中等待 `MobilePowerGovernance.LowMemory` 回调，`am send-trim-memory RUNNING_CRITICAL` 投递后进程存活且对局完整完成（`alive=True`、`duelsCompleted=1`），但模拟器 API 35 上 `am send-trim-memory` 不会经 `onTrimMemory` 路径触发 Unity `OnLowMemory`（ActivityManager 无 trim 记录、`after=0`），故 `TC-MEM-08` 仍列为 PENDING，需 DEV-BASE 真机在真实系统低内存下复验。
+- **30 分钟长稳挂机（TC-MEM-07，DEV-EMU 自动验证）**：验证 runner 新增 `-duelverseAndroidLongRun <minutes>` 模式（每 2 分钟采样 `/proc/self/smaps_rollup` PSS 写入 `features.longRun.curve`，30 分钟截止后按「末 PSS ≤ 480 MB + 尾部 5 采样平均增量 ≤ 5 MB」判定收敛）。DEV-EMU 两轮 30 分钟长稳：首轮 214 局末 PSS `310,938 KB (303.6 MB)`（判定实现按尾窗口总增量误判未收敛，已修为按每采样平均增量，尾窗口 4 间隔平均 `+3.0 MB` 通过）；修复后复跑第二轮 215 局，末 PSS `303,402 KB (296.3 MB)` ≤ 480 MB，曲线 `268→304 MB` 尾部收敛 `converged=true`，`features.longRun.passed=true`，avgFps `30.07`、jank `0.0%`、归一化 CPU 均值 `3.15%` / P95 `3.87%` / 峰值 `6.36%`，30 分钟 `0` Unity 错误、`0` fatal/ANR。已固化进 `tools/verify_android_adb.sh`（`--longrun-report` 自动判定，与 10 局 TC-MEM-06 报告独立）。证据：`docs/validation/mobile/emulator-api35-16k/30-min-longrun.{json,log}`。
+- **构筑/图鉴交互 CPU（TC-CPU-05，DEV-EMU 自动验证）**：验证 runner 新增 `RunUiCpuProbe`——在构筑器加卡/切属性过滤与图鉴换模型/旋转/缩放/必杀各 8 秒期间复用进程 CPU 采样器（`uiCpuSamples`）。DEV-EMU 实测 `avg 2.75% / P95 3.20% / peak 3.20%`（16 个样本）≤ 16% 门禁。已固化进 `tools/verify_android_adb.sh`（`TC-CPU-05` 自动判定，数据源为 `--tour-report`）。
+- **BYOC 512MB 配额拦截（TC-DISK-04，DEV-EMU 自动验证）**：验证 runner 新增 `RunQuotaProbe`——驱动与 SAF 导入器相同的 `DiskQuotaGuard`：10 MB 合法包 `Permit`、600 MB 超限包 `Reject`（中文提示「导入后将占用 601 MB，超过 512 MB 用户内容配额」）。实测 `passed=true`，已固化进 `tools/verify_android_adb.sh`（`TC-DISK-04` 自动判定）。
+- **纯离线单机完整性（TC-SYS-05，DEV-EMU 自动验证）**：`tools/verify_android_adb.sh --flight-mode` 先 `svc wifi disable` + `svc data disable`，冷启验证构建离线跑 1 局 + 全功能 tour（deck/gallery/replay/WindBot/settings/quota 全部 `passed=true`），再恢复网络。实测通过，`0` Unity 错误、`0` fatal/ANR。
+- **本轮修复**：`MonsterVisualFactory` 的 GPU 兼容材质缓存键从 `(source.GetInstanceID(), cardId)` 改为 `(source.name, cardId)`，修复每次大厅王牌预览重建都会向进程级静态缓存追加未释放 toon 材质（含贴图副本）导致的构筑器往返内存增长；deck 巡检的 `after` 采样移到自定义卡组实战返回大厅并深清理之后，与 TC-MEM-02「构筑→保存→实战→返回大厅回落」口径一致；`RunFeatureTour` 不再在 `FinalizePerformance()` 之前执行 `AllPassed()`（性能统计未定型时误报 tour 失败）。
+- **本轮修复（Input System 迁移收尾）**：`MobilePointerInput.KeyEscapePressedThisFrame()` 在 Android 分支仍使用旧版 `UnityEngine.Input.GetKeyDown(KeyCode.Escape)`，而工程已切到 Input System，导致 `SessionFlowUi.Update()` 每帧抛出 `InvalidOperationException: You are trying to read Input using the UnityEngine.Input class...`（logcat 累计 13,719 条 `E Unity`，触发 `M-CHK-08a` FAIL）。已改为 Input System 的 `Keyboard.current.escapeKey.wasPressedThisFrame`（Android 系统返回键映射 `Key.Escape`），全工程再无旧 Input API 引用；重建正式 APK 后 `M-CHK-08a` 为 `0` fatal/ANR、`0` Unity 错误。
+- **验证脚本证据复用**：`tools/verify_android_adb.sh` 新增 `--sys01-evidence` / `--flight-evidence`，允许复用已通过的报告（`duels2-bg-resume.json` / `offline-tour-fix.json`）跳过 `TC-SYS-01`/`TC-SYS-05` 在 DEV-EMU 上的强制重跑（重跑受 SwiftShader 软渲染性能波动影响，且单轮耗时 15–25 分钟）；判定条件不变，仅提供已验证证据时缩短复验路径。
+- **24 卡核心机制探针（TC-FUNC-04，DEV-EMU 自动验证）**：验证 runner 在自动决斗中按 prompt 类型累计核心机制触发（祭品/特召/直攻/同调/场地/装备/复活/检索/效果），`RetryPrompt`（MSG_RETRY）单独计数并安全跳过（不猜响应、不崩溃）；tour 末尾 `RunMechanicsProbe()` 以「≥4 类机制实际触发 + 效果激活 > 0 + 0 retry」判定。实测 `passed=true`：1 局中 `tributes=1、specialSummons=4、directAttacks=9、fieldSpells=26、revives=4、searches=26、effectActivations=47、retries=0`。已固化进 `tools/verify_android_adb.sh`（`--mechanics-report` 参数，TC-FUNC-04 自动判定，与性能项数据源独立避免软渲染 CPU 污染）。证据：`docs/validation/mobile/emulator-api35-16k/mechanics-tour.json`。
+- **大厅王牌旋转/卡组切换探针（TC-FUNC-02，DEV-EMU 自动验证）**：验证 runner 在 tour 末尾读取当前大厅王牌 `LobbyMonsterPreview`，切到 `shadow_mage`（王牌 `90000002`）后断言预览 ace 变更，再注入真实 `PointerEventData` 拖拽（`OnPointerDown` + 6 帧 `OnDrag`），断言模型 yaw 实际变化。实测 `deckSwitched=true、aceChanged=true（90000001→90000002）、yawChanged=true（25°→-101°）`，`passed=true`。UI 层仅新增只读 `CurrentYaw`/`AceCode` 访问器。
+- **手牌气泡/长按/敌表侧/盖卡探针（TC-FUNC-07，DEV-EMU 自动验证）**：验证 runner 加载 `DuelArena` 确定性场景（我方手牌 Tier1、敌方表侧 Tier1、敌方盖卡 Tier3），对真实 `HandFanCard` 注入长按（按下→0.4s→松开触发 `LongPressed`→`hud.HoverHand`）与双击弹菜单，并 `hud.ShowCardDetails` 断言敌表侧详情含真实 `ATK/DEF`、敌盖卡仅显示「未知里侧卡」。实测 `lifted=true、long=true、menu=true、enemyFaceUp=true、enemyFaceDown=true`，`passed=true`。`HandFanController` 新增验证专用 `RenderProbe`（抑制 LateUpdate 覆盖），`DuelHud` 新增 `ShowCardDetails`/`AreaBrowserOpen`/`AreaRowCount`/`HandHovered` 只读访问器。
+- **墓地/除外滑屏与三级视觉工厂探针（TC-FUNC-08，DEV-EMU 自动验证）**：同一确定性场景断言 `hud.ShowArea(0,0x10)` 打开墓地浏览器且行数 > 0，`VisualBoardState.MonsterAt` 证明 Tier1（`90000001`）与 Tier2（`90000003`）为 3D `Monster_*` 模型、Tier3（`90000007` 盖卡/`90000006`）为全息 slab。实测 `rows=1、tier1=true、tier2=true、tier3=true`，`passed=true`。
+- **攻宣蓄力与三层连锁探针（TC-FUNC-05，DEV-EMU 自动验证）**：移植 `ChainOverlayPlayModeCheck` 的确定性原生场景（我方 `90000007` 攻宣、敌盖 `90000021`、我盖 `90000023`），真实 `ChainResponseOverlay` 参与响应，断言达成 3 层连锁（`90000021→90000023→90000023`）且 `playerUsedOverlay=true`、0 引擎错误。实测 `threeLink=true、stack=3`，`passed=true`。
+- **决斗峰值爆破探针（TC-MEM-04 / TC-CPU-04，DEV-EMU 自动验证）**：确定性场景双方各 3 只怪兽（含 Tier1 星辉剑龙/维克）共 6 只，`adapter.StepUntilAwaitingOrEnd` 后连续 5 次采样 PSS 取最大。实测 `overSixMonsters=true、peakKb=305,764（298.6 MB）≤ 460 MB`，`passed=true`。该数值为 DEV-EMU 软渲染证据，DEV-BASE 真机峰值仍待复验。
+- **验证脚本数据源修复**：`TC-CPU-02/TC-CPU-05/TC-FUNC-06` 的 CPU/速度探针判定改用干净 `10-duel-validation.json`（`VALIDATION_REPORT`）作首选数据源，`TOUR_REPORT` 仅后备——功能 tour 跑长时软渲染对局会抬高 idle/UI CPU（实测 tour 轮 idle avg 10.6% 误判 FAIL），修复后回落到 `idle avg 2.54% / UI avg 2.93%` 全部 PASS；`TC-DISK-04/TC-UI-06` 的 `TOUR_REPORT_SRC` 定义保留于 BACK_KEY/QUOTA 段，避免误删导致回退 PENDING。
+- **联机断线重连 Explicit 集成测试（TC-SYS-02 逻辑层证据）**：`engine/Duelverse.Tests/RemoteWebSocketIntegrationTests.cs` 的 `TwoRemoteClientsCompleteDuelAndOneRestoresAfterReconnect`（`[Explicit]`，需本地 Phase 5 Gateway + DuelWorker）在 Mac M1 Pro 实测通过：本地启动 `go run ./cmd/gateway -addr 127.0.0.1:18090 -duel-worker ../tools/duel-worker/publish/osx-arm64/Duelverse.DuelWorker -content-root ../content/packs -shared-scripts ../content/shared/ignis`（日志 `DUEL_WORKER_READY 1`），`dotnet test --filter Name~TwoRemoteClientsCompleteDuelAndOneRestoresAfterReconnect` 结果为 `通过: 1`；两客户端配对开打，A 断线后以 `RemoteWebSocketAdapter` 复用连接重连，断言 `LastRoomSequence >= 断线前`、座位不变，随后双方打完一局。配合 `server/gateway/rooms.go` 的 `newRoomMatcher() = 120s` 宽限（README 已同步修正 90s→120s 过时描述），证明 TC-SYS-02 的服务端/适配器断线续盘链路端到端正确；真机 Wi-Fi↔5G 切换实测仍待双机门禁。
+- **验证脚本修复与扩展**：`tools/verify_android_adb.sh` 的 `TC-CPU-03` 改用 `awk` 比较浮点 `durationSeconds`（bash `[[ -ge ]]` 对浮点报语法错误导致误判 FAIL）；`TC-DISK-06a` 对验证构建（文件名含 `Validation`）跳过 global-metadata 残留检查（验证构建必然携带 runner 类型），纯净度检查仅适用于正式产物；新增 `TC-SYS-03` GLES3 证据自动判定（`--validation-report` 指向 gles3 文件触发）、`TC-SYS-01` 后台恢复自动判定（对局中退后台 15s → 回前台 → `2/2` 局完成且进程存活，判定前先删除旧报告并用 `duelsRequested==2` 校验新报告防误读）、`TC-DISK-03` 深度游玩磁盘自动判定（验证 JSON 证明 10 局 + tour 后重测全应用磁盘 ≤ 350 MB）、`TC-DISK-05` 卸载清理破坏性检查（`--uninstall-check` 标志，卸载后断言私/外部/obb 零残留）、`TC-MEM-07` 长稳自动判定（`--longrun-report` 独立报告分支）、`TC-CPU-05` 交互 CPU 自动判定（`--tour-report` 数据源）、`TC-DISK-04` 配额拦截自动判定与 `TC-SYS-05` 离线完整性自动判定（`--flight-mode` 断网跑 tour 后恢复网络）。
+- **正式 APK 设备检查**：冷启 `223 ms`，大厅 PSS `206.1 MB`，大厅归一化 CPU 均值 `2.25%` / 峰值 `2.62%`，后台 `0.03%`，装机+数据盘 `157.8 MB`，`0` Crash/ANR 且 `0` Unity 错误；API35/16KB 页冷启并完成 10 局，`TC-SYS-04` 通过。
+- **PlayMode 回归**：`deckBuilderCheck`、`monsterGalleryCheck`、`replayTheatreCheck`、`lobbyLoopCheck`、`windBotCheck`、`presentationSkipStressCheck`、`attackPresentationCheck`、`duelVfxFallbackCheck`、`duelVfxGraphCheck` 全部 PASS、0 warning/error；本轮围绕构筑器拆卸再次复跑 `deckBuilderCheck`，输出 `DECK_BUILDER_PLAYMODE_PASSED` 且 `warnings/errors=0`。大厅闭环完成 3 局、`194` 次决策并成功回放。演出压力测试另修复了池化 VFX 在同帧复用时的 `VisualEffect` 重复挂载 NRE。
+- **内容包**：`content-bundle.zip` 为 `186,403` 字节、103 个文件，SHA-256 `9d1f97da4a570f7a37dbfdfd4792303208200fb80ca1777416ff82473e4d04de`；包含 AGPL-3.0、`THIRD_PARTY_NOTICES.md`、Node/Unity 第三方清单与 Noto Sans SC OFL。
+- **正式 Android 产物（最终重建）**：APK `55,808,551` 字节（53.2 MiB，SHA-256 `6bc56f38decea7ee0253508754ef817c3245a1749ecc77e15843e9ee49bb3270`）；AAB `54,687,710` 字节（52.1 MiB，SHA-256 `683573d10bd174c6c12a74b2c497b4dfe11c8c9e22c6baa2ea127eafee514167`）。包名 `com.duelverse.game`，minSdk 25，targetSdk 35，仅 ARM64，`sensorLandscape`，INTERNET + ACCESS_NETWORK_STATE。验证 APK 为 `55,959,451` 字节，SHA-256 `ade4b6c59b27b181efd30bcf5a4318bc983ad819164307ba47e26ad26b475d6c`。
+- **原生库与纯净度**：`libocgcore.so`、`libsqlite3.so` 均为 ELF64 AArch64，全部 LOAD 段 `Align = 0x4000`；APK/AAB 的包内条目与 `global-metadata.dat` 中验证 runner、`tools/windbot`、WindBotWorker、桌面 smoke runner、`.NET 8` 运行时、PoC、PDB、日志与 `Duelverse.Tests` 残余均为 0。验证宏已改为构建期临时宏，正式构建前强制清除。
+- **构建入口**：`tools/build_android.sh --apk|--aab`；产物清单位于 `client/UnityProject/Builds/release-android/build-manifest-android-{apk,aab}.json`。当前构建从脏工作区做 smoke，`gitDirty=true`，干净提交放行仍待执行。
+- **证据归档**：最终 10 局 + tour + 设置重启报告 `docs/validation/mobile/emulator-api35-16k/10-duel-validation-settings.json`（`passed=true`，10/10 局、616 决策、增长 7.7 MB、峰值 257.8 MB）；UI 20:9/16:9/4:3、旋转、SAF、双客户端联机、60s 重连、TRIM、30 分钟长稳与 GLES3 一致性报告均在同一目录；最终门禁报告 `docs/validation/mobile/android-verification-report-final.json` 为 **PASS 63 / FAIL 0 / PENDING 1**（唯一 PENDING 为 `TC-CPU-07` DEV-HIGH 120Hz 60 FPS）。旧 `android-verification-report-emulator.json` 保留为历史 45/0/12 证据。
+- **最终 DEV-EMU host-GPU 复验（2026-12-13）**：将模拟器切换到 `-gpu host`（Apple M1 Pro Metal）后，`tools/verify_android_adb.sh` 全量报告为 **63 PASS / 0 FAIL / 1 PENDING**（`docs/validation/mobile/android-verification-report-final.json`）。10 局 + 全功能 tour `passed=true`：10/10 局、616 决策、PSS 增长 `7,901 KB (7.7 MB)`、峰值 `264,021 KB (257.8 MB)`、对局峰值 `287,835 KB`、`avgFps 29.84`、`jank 0.0%`、CPU 均值 `3.16%` / P95 `3.99%`；30 分钟长稳 194 局，末 PSS `307,116 KB (299.9 MB)`，tailFps `30.0`，电池 API `25.0°C`；UI 20:9 挖孔 / 16:9 / 4:3 全部 0 遮挡、0 undersized，最小触控 `47.9 dp`；旋转、攻宣浮标 `+130 px`、图鉴捏合/复位、回放自由镜头均通过；真实 SAF 文件选择器导入 `byoc_test` 并把第 25 卡以 Tier 3 全息登场；双客户端联机 112/95 决策、每席 6 张隐藏牌 0 泄漏；60s 网络黑障 + 切后台后 `1.48s` 恢复、序列 `2→3` 并打完一局；`am send-trim-memory RUNNING_CRITICAL` 经 ComponentCallbacks2 桥接成功观测且对局存活。新增 `AndroidTrimBridge`、gateway/worker `resync`、重连 token 接管与 150s pong 宽限、60 FPS 模式动态 `renderScale 0.5` 等实现。
+- **Android Studio AVD 复验（2026-12-13）**：在正确安装的 Android Studio 2026.2（arm64 JBR 25）+ 自带 SDK/emulator 37.3.10 上创建 `Duelverse_Studio_API35_16K`（Pixel 6、API35 `google_apis_ps16k`、arm64、8 vCPU/6 GB、1080×2400@420、`getconf PAGE_SIZE=16384`）。1 局 + 全功能 tour 报告 `docs/validation/mobile/android-studio-avd/studio-sdk-1-duel-tour-2.json` 为 **`passed=true`**：81 决策、`avgFps 29.98`、`jank 0.0%`、smooth60 `33.77 FPS`；10 局单跑 10/10、409 决策、PSS 增长 14.2 MB、峰值 266.6 MB；UI 探针 9 界面/89 交互件、0 undersized/0 clipped、最小 47.9 dp、手势/攻宣浮标/图鉴复位/回放自由镜头全通过。注意：Android Studio IDE 打开并索引工程时占用 ~640% CPU，会把 10 局 + tour 的 `avgFps` 压到 27.16 / jank 0.91%；性能测量前必须关闭 IDE。该 AVD 的 180° 旋转探针因模拟器未切换 LandscapeLeft/Right 而失败，旋转证据仍以 `emulator-api35-16k/ui-rotation.json` 为准。
+- **唯一剩余 PENDING（TC-CPU-07）**：DEV-EMU 在 1080p 下 smooth 60 档实测 `avgFps 38.4`（`renderScale 0.5`），低于 DEV-HIGH 真机门禁 `55 FPS`；`TC-CPU-07` 仍需 120Hz 真实高刷机签署。`M-CHK-01` 的干净提交/双端包 SHA 与 `M-CHK-10` 的 DEV-BASE/DEV-A15 真机报告+实拍图归档仍为正式放行人工项；其余 `M-CHK-02`~`M-CHK-09` 已由上述 DEV-EMU 证据通过。

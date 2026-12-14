@@ -84,7 +84,7 @@ public sealed class AttackPresentationCheckRunner : MonoBehaviour
         var chest = context.Socket("Chest");
         if (controller.State != AttackPresentationState.AbortedDissipate ||
             controller.NegatingCardCode != 90000021 ||
-            chest.GetComponentInChildren<VisualEffect>() == null ||
+            !HasEffect(chest) ||
             !states.Contains(AttackPresentationState.AbortedDissipate))
         { AttackPresentationPlayCheck.Fail("negation branch missing dissipating sparks"); yield break; }
         yield return new WaitForSecondsRealtime(.9f);
@@ -105,7 +105,7 @@ public sealed class AttackPresentationCheckRunner : MonoBehaviour
         controller.CommitImpact();
         yield return new WaitForSecondsRealtime(.4f);
         if (controller.State != AttackPresentationState.CommittingImpact ||
-            context.Socket("Mouth").GetComponentInChildren<VisualEffect>() == null)
+            !HasEffect(context.Socket("Mouth")))
         { AttackPresentationPlayCheck.Fail("confirmed attack did not fire"); yield break; }
         RequireBeamLength(context.Socket("Mouth"),target.transform);
 
@@ -116,6 +116,13 @@ public sealed class AttackPresentationCheckRunner : MonoBehaviour
         { AttackPresentationPlayCheck.Fail("impact completion, console or time scale failed"); yield break; }
         Debug.Log("ATTACK_PRESENTATION_CHECK_PASSED hold, abort by 90000021, impact and cleanup");
         EditorApplication.Exit(0);
+    }
+
+    private static bool HasEffect(Transform socket)
+    {
+        if (socket == null) return false;
+        return socket.GetComponentInChildren<VisualEffect>() != null ||
+            socket.GetComponentInChildren<DuelVfxFallback>() != null;
     }
 
     private static bool FullyDissolved(GameObject root)

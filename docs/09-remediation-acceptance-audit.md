@@ -1,4 +1,9 @@
-# 第九章：整改后二轮实机验收审计与深度优化方案
+# 第九章：整改后二轮实机验收审计与深度优化方案（PC 历史基线归档）
+
+> [!NOTE]
+> **历史阶段归档与移动端战略转向说明（2026-12-12）**：
+> 本章完整保留桌面端二轮独立开盒复验及 T9 整改收口记录（`ae76dc9` → `t9-release-gate`），作为 PC 端 `301.32 FPS / 138 测试全绿` 底座的历史实证档案。
+> **当前项目最终交付目标已统一转向移动端（Android `arm64-v8a` 首发）**，在 100% 复用既有核心玩法的同时执行 **RAM ≤ 512 MB、CPU ≤ 20%、Disk ≤ 1 GB** 极限红线；迁移施工蓝图与移动端测试集请直接参阅 [11-pc-to-mobile-migration-plan.md](11-pc-to-mobile-migration-plan.md) 与 [12-mobile-verification-test-cases.md](12-mobile-verification-test-cases.md)。
 
 > **文档定位**：
 > 本文档针对 [08-acceptance-audit-and-remediation.md](08-acceptance-audit-and-remediation.md) 提出 19 项审计问题后完成的三轮源码整改（提交 `8bf1a2b` → `a57fdb4` → `ae76dc9`）与 [t8-release-gate.md](validation/t8-release-gate.md) 发版结论，展开**第二轮独立实机开盒复验**。

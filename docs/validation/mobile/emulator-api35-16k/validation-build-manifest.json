@@ -1,0 +1,19 @@
+{
+    "schemaVersion": 1,
+    "target": "android-apk",
+    "gitSha": "399f5caa08b4d45cc81dd1939a97529337412a9e",
+    "gitDirty": true,
+    "builtAtUtc": "2026-12-12T19:43:26.8830170Z",
+    "applicationId": "com.duelverse.game",
+    "artifact": "DuelverseValidation.apk",
+    "artifactBytes": 55844583,
+    "apkSizeBytes": 55844583,
+    "aabSizeBytes": 0,
+    "contentBundleSha256": "9d1f97da4a570f7a37dbfdfd4792303208200fb80ca1777416ff82473e4d04de",
+    "contentBundleBytes": 186403,
+    "soAlignment16KB": true,
+    "soFiles": [
+        "lib/arm64-v8a/libocgcore.so",
+        "lib/arm64-v8a/libsqlite3.so"
+    ]
+}

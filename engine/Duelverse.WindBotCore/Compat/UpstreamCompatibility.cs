@@ -16,7 +16,7 @@ namespace WindBot.Game
 {
     public sealed class Dialogs
     {
-        public Dialogs(string _, Action<string, bool> __, string ___) { }
+        public Dialogs(string _, System.Action<string, bool> __, string ___) { }
         public void SendSorry() { }
         public void SendDeckSorry(string _) { }
         public void SendWelcome() { }

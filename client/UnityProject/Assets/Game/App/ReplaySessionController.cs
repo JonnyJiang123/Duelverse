@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using Duelverse.Core;
 using Duelverse.EngineAdapter;
+using Duelverse.Input;
 using Duelverse.Presentation;
 using Duelverse.UI;
 using UnityEngine;
@@ -58,34 +59,36 @@ namespace Duelverse.App
             font = UiFontProvider.Create(22);
             var root = new GameObject("Replay Controls",typeof(RectTransform),typeof(Canvas),typeof(CanvasScaler),typeof(GraphicRaycaster));
             root.transform.SetParent(transform,false);
+            root.AddComponent<SafeAreaFitter>();
             canvas = root.GetComponent<RectTransform>();
             var canvasComponent = root.GetComponent<Canvas>();
             canvasComponent.renderMode = RenderMode.ScreenSpaceOverlay; canvasComponent.sortingOrder = 40;
             var scaler = root.GetComponent<CanvasScaler>();
-            scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize; scaler.referenceResolution = new Vector2(1920,1080);
+            scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize; scaler.referenceResolution = new Vector2(1024,576);
             scaler.matchWidthOrHeight = 0.5f;
             // Keep the replay bar in the empty top strip above the phase bar so
             // it never covers the opponent's field row, own LP strip, or hand fan.
-            var bar = Panel("Replay Bar",canvas,new Vector2(820,86),Vector2.zero,new Color(.02f,.04f,.08f,.94f));
-            bar.anchorMin=bar.anchorMax=new Vector2(.5f,1);
-            bar.pivot=new Vector2(.5f,1);
-            bar.anchoredPosition=new Vector2(0,-12);
-            Button(bar,"重头",new Vector2(-370,17),new Vector2(56,32),Reset);
-            Button(bar,"播放/暂停",new Vector2(-294,17),new Vector2(84,32),()=>{playing=!playing;UpdateText();});
-            Button(bar,"单步",new Vector2(-222,17),new Vector2(48,32),Step);
-            Button(bar,"倍速",new Vector2(-168,17),new Vector2(48,32),CycleSpeed);
-            Button(bar,"自由摄影机",new Vector2(-90,17),new Vector2(96,32),ToggleFreeCamera);
-            Button(bar,"返回大厅",new Vector2(374,17),new Vector2(72,32),()=>exit?.Invoke());
-            status = Label(bar,"",new Vector2(130,17),new Vector2(280,32),17);
+            var bar = Panel("Replay Bar",canvas,new Vector2(560,110),Vector2.zero,new Color(.02f,.04f,.08f,.94f));
+            bar.anchorMin=bar.anchorMax=new Vector2(1,1);
+            bar.pivot=new Vector2(1,1);
+            bar.anchoredPosition=new Vector2(-8,-8);
+            Button(bar,"重头",new Vector2(-240,20),new Vector2(60,60),Reset);
+            Button(bar,"播放/暂停",new Vector2(-159,20),new Vector2(90,60),()=>{playing=!playing;UpdateText();});
+            Button(bar,"单步",new Vector2(-78,20),new Vector2(60,60),Step);
+            Button(bar,"倍速",new Vector2(-12,20),new Vector2(60,60),CycleSpeed);
+            Button(bar,"自由摄影机",new Vector2(69,20),new Vector2(90,60),ToggleFreeCamera);
+            Button(bar,"复位视角",new Vector2(155,20),new Vector2(70,60),()=>{freeCamera?.ResetView();UpdateText();});
+            Button(bar,"返回大厅",new Vector2(231,20),new Vector2(70,60),()=>exit?.Invoke());
+            status = Label(bar,"",new Vector2(0,-32),new Vector2(540,22),11);
             status.alignment=TextAnchor.MiddleCenter;
             status.resizeTextForBestFit=true;
-            status.resizeTextMinSize=10;
-            status.resizeTextMaxSize=17;
-            hands = Label(bar,"",new Vector2(0,-22),new Vector2(760,20),15);
+            status.resizeTextMinSize=7;
+            status.resizeTextMaxSize=12;
+            hands = Label(bar,"",new Vector2(0,-50),new Vector2(540,18),9);
             hands.alignment=TextAnchor.MiddleCenter;
             hands.resizeTextForBestFit=true;
-            hands.resizeTextMinSize=9;
-            hands.resizeTextMaxSize=15;
+            hands.resizeTextMinSize=6;
+            hands.resizeTextMaxSize=10;
         }
 
         private void Reset()
@@ -112,6 +115,12 @@ namespace Duelverse.App
             if (freeCamera == null) return;
             freeCamera.Enabled = !freeCamera.Enabled;
             UpdateText();
+        }
+
+        public bool ToggleFreeCameraForProbe()
+        {
+            ToggleFreeCamera();
+            return freeCamera != null && freeCamera.Enabled;
         }
 
         private void UpdateText()
@@ -151,7 +160,7 @@ namespace Duelverse.App
         {
             var rect=Panel(value,parent,size,position,new Color(.08f,.32f,.44f,.98f));
             rect.gameObject.AddComponent<Button>().onClick.AddListener(()=>action());
-            var label=Label(rect,value,Vector2.zero,size,17);
+            var label=Label(rect,value,Vector2.zero,size,14);
             label.alignment=TextAnchor.MiddleCenter;
             label.horizontalOverflow=HorizontalWrapMode.Overflow;
         }
@@ -222,16 +231,35 @@ namespace Duelverse.App
 
         private void Update()
         {
-            if (Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame) Enabled = false;
-            if (!Enabled || Mouse.current == null) return;
-            if (Mouse.current.rightButton.isPressed)
+            if (MobilePointerInput.BackPressed) { Enabled = false; return; }
+            if (!Enabled) return;
+            if (MobilePointerInput.TryPinch(out float pinch, out _))
             {
-                Vector2 delta = Mouse.current.delta.ReadValue();
-                yaw += delta.x * .18f;
-                pitch = Mathf.Clamp(pitch - delta.y * .14f,12f,78f);
+                distance = Mathf.Clamp(distance - pinch * .02f, 6f, 30f);
+                Apply();
+                return;
             }
-            float scroll = Mouse.current.scroll.ReadValue().y;
-            if (Mathf.Abs(scroll) > .01f) distance = Mathf.Clamp(distance - scroll * .01f,6f,30f);
+            if (MobilePointerInput.TouchCount >= 2 && MobilePointerInput.TryTwoFingerPan(out Vector2 pan))
+            {
+                pivot += (-transform.right * pan.x - transform.up * pan.y) * (distance * .0016f);
+                Apply();
+                return;
+            }
+            bool overUi = EventSystem.current != null &&
+                (EventSystem.current.IsPointerOverGameObject() ||
+                 (Touchscreen.current != null && EventSystem.current.IsPointerOverGameObject(
+                     Touchscreen.current.primaryTouch.touchId.ReadValue())));
+            if (MobilePointerInput.PrimaryPressed && !overUi)
+            {
+                Vector2 delta = MobilePointerInput.Delta;
+                yaw += delta.x * .18f;
+                pitch = Mathf.Clamp(pitch - delta.y * .14f, 12f, 78f);
+            }
+            if (Mouse.current != null)
+            {
+                float scroll = Mouse.current.scroll.ReadValue().y;
+                if (Mathf.Abs(scroll) > .01f) distance = Mathf.Clamp(distance - scroll * .01f, 6f, 30f);
+            }
             if (Keyboard.current != null)
             {
                 Vector3 move = Vector3.zero;
@@ -241,6 +269,15 @@ namespace Duelverse.App
                 if (Keyboard.current.dKey.isPressed) move += Vector3.right;
                 if (move.sqrMagnitude > 0) pivot += Quaternion.Euler(0,yaw,0) * move.normalized * (Time.unscaledDeltaTime * 6f);
             }
+            Apply();
+        }
+
+        public void ResetView()
+        {
+            pivot = new Vector3(0, 0, -1.5f);
+            yaw = 20f;
+            pitch = 42f;
+            distance = 17f;
             Apply();
         }
 

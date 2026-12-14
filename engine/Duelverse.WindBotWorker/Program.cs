@@ -1,4 +1,6 @@
 #nullable enable
+using Duelverse.WindBotCore;
+
 namespace Duelverse.WindBotWorker;
 
 internal static class Program

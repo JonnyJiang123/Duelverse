@@ -1,0 +1,8 @@
+{
+  "name": "Duelverse.WindBotCompat",
+  "rootNamespace": "YGOSharp.OCGWrapper",
+  "references": [],
+  "allowUnsafeCode": false,
+  "autoReferenced": true,
+  "noEngineReferences": true
+}

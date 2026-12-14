@@ -1,0 +1,11 @@
+{
+  "name": "Duelverse.WindBotExecutor",
+  "rootNamespace": "WindBot.Game",
+  "references": [
+    "Duelverse.WindBotCompat",
+    "Duelverse.WindBotEnums"
+  ],
+  "allowUnsafeCode": false,
+  "autoReferenced": true,
+  "noEngineReferences": true
+}

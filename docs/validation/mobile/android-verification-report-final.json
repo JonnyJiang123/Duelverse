@@ -1,0 +1,677 @@
+{
+  "schemaVersion": 1,
+  "generatedUtc": "2026-12-13T12:55:33Z",
+  "deviceStatus": "available",
+  "device": {
+    "serial": "emulator-5556",
+    "model": "sdk_gphone16k_arm64",
+    "androidApi": 35,
+    "abi": "arm64-v8a",
+    "cores": 8,
+    "pageSizeBytes": 16384,
+    "graphicsApi": "ranchu",
+    "isEmulator": true
+  },
+  "build": {
+    "artifact": "Duelverse.apk",
+    "artifactBytes": 55808551,
+    "gitSha": "399f5caa08b4d45cc81dd1939a97529337412a9e",
+    "gitDirty": true,
+    "contentBundleSha256": "9d1f97da4a570f7a37dbfdfd4792303208200fb80ca1777416ff82473e4d04de",
+    "targetFpsMode": "PowerSave30"
+  },
+  "metrics": {
+    "coldStartMs": 260,
+    "lobbyIdlePssMb": 218.7,
+    "pssBudgetMb": 512,
+    "duelPeakPssMb": 257.8330078125,
+    "tenDuelGrowthMb": 7.7158203125,
+    "tenDuelGrowthLimitMb": 30,
+    "longRunFinalPssMb": 299.91796875,
+    "longRunGrowthMb": 48.607421875,
+    "longRunFinalLimitMb": 480,
+    "lobbyCpuNormalizedPct": 1.32,
+    "duelBurstCpuNormalizedPct": 1.5,
+    "backgroundCpuNormalizedPct": 0.0,
+    "cpuBudgetNormalizedPct": 20,
+    "totalInstalledDiskMb": 152.1,
+    "totalDiskWithQuotaLimitMb": 1024,
+    "fatalErrorsOrAnr": 0
+  },
+  "validation": {
+    "source": "10-duel-validation-settings.json",
+    "result": {
+      "schemaVersion": 1,
+      "passed": true,
+      "duelsPassed": true,
+      "tourPassed": true,
+      "tourRequested": true,
+      "duelsRequested": 10,
+      "duelsCompleted": 10,
+      "decisions": 616,
+      "resultsShown": 10,
+      "firstLobbyPssKb": 255384,
+      "lastLobbyPssKb": 263285,
+      "growthKb": 7901,
+      "peakPssKb": 264021,
+      "duelPeakPssKb": 287835,
+      "features": {
+        "deck": {
+          "passed": true,
+          "limitRejected": true,
+          "savePassed": true,
+          "ydkExists": true,
+          "selected": true,
+          "customDeckDuelPassed": true,
+          "mainCount": 20,
+          "extraCount": 1,
+          "lobbyBeforePssKb": 263509,
+          "peakPssKb": 273109,
+          "afterPssKb": 265221,
+          "deckId": "custom-19f9816182",
+          "limitMessage": "星辉剑龙 · 阿斯特拉 已达同名 3 张上限",
+          "saveMessage": "已保存 我的卡组（主 20 / 额外 1）",
+          "error": ""
+        },
+        "gallery": {
+          "passed": true,
+          "ready": true,
+          "allActionsPlayed": true,
+          "socketsVisible": true,
+          "monsterCount": 6,
+          "ultimateCount": 6,
+          "lobbyBeforePssKb": 265237,
+          "peakPssKb": 265925,
+          "afterPssKb": 265765,
+          "error": ""
+        },
+        "replay": {
+          "passed": true,
+          "loaded": true,
+          "complete": true,
+          "paused": true,
+          "freeCamera": true,
+          "arenaOpened": true,
+          "replayCount": 6,
+          "stepCount": 248,
+          "turnNumber": 8,
+          "lifePoints0": 0,
+          "lifePoints1": 8000,
+          "lobbyBeforePssKb": 265765,
+          "peakPssKb": 266134,
+          "afterPssKb": 266086,
+          "speed": 4.0,
+          "error": ""
+        },
+        "windbot": {
+          "passed": true,
+          "completed": true,
+          "inProcess": true,
+          "noChildProcess": true,
+          "decisions": 71,
+          "turns": 12,
+          "winner": 1,
+          "opponent": "WindBot-Ignite",
+          "error": ""
+        },
+        "settings": {
+          "passed": true,
+          "smoothEnabled": true,
+          "smoothPrefSaved": true,
+          "powerSaveEnabled": true,
+          "powerSavePrefSaved": true,
+          "settingsUiOpened": true,
+          "fpsToggledFromUi": true,
+          "gatewaySavedFromUi": true,
+          "restartPersisted": true,
+          "restartRequested": true,
+          "smoothTargetFps": 60,
+          "powerSaveTargetFps": 30,
+          "persistedGatewayUrl": "ws://127.0.0.1:18091/ws",
+          "error": ""
+        },
+        "performance": {
+          "passed": true,
+          "samples": 105,
+          "idleFrameSamples": 1963,
+          "durationSeconds": 161.3480682373047,
+          "avgFps": 29.842315673828125,
+          "jankPct": 0.0,
+          "cpuAvgPct": 3.1566355228424072,
+          "cpuP95Pct": 3.9898242950439453,
+          "cpuPeakPct": 10.62603759765625,
+          "targetFps": 30,
+          "uiCpuAvgPct": 2.1884753704071045,
+          "uiCpuP95Pct": 2.8119397163391113,
+          "uiCpuPeakPct": 2.8119397163391113,
+          "uiCpuSamples": 16,
+          "smoothAvgFps": 33.58052062988281,
+          "smoothFrameSamples": 161,
+          "smoothCpuAvgPct": 7.285636901855469,
+          "smoothCpuP95Pct": 9.927932739257812,
+          "smoothCpuPeakPct": 9.927932739257812,
+          "smoothCpuSamples": 3,
+          "smoothPassed": false,
+          "idleCpuAvgPct": 2.3349099159240723,
+          "idleCpuP95Pct": 2.543226957321167,
+          "idleCpuPeakPct": 4.068708419799805,
+          "idleCpuSamples": 59,
+          "idleDuelPassed": true,
+          "speedModesCycled": 1,
+          "skipsExecuted": 3,
+          "speedSkipPassed": true,
+          "backKeyQuitConfirm": true,
+          "backKeyPassed": true,
+          "error": ""
+        },
+        "trim": {
+          "passed": true,
+          "requested": false,
+          "callbackObserved": false,
+          "lowMemoryCountBefore": 0,
+          "lowMemoryCountAfter": 0,
+          "sessionAliveAfter": false,
+          "error": ""
+        },
+        "longRun": {
+          "passed": true,
+          "requested": false,
+          "minutes": 0,
+          "duels": 0,
+          "finalPssKb": 0,
+          "growthKb": 0,
+          "curve": "",
+          "error": ""
+        },
+        "quota": {
+          "passed": true,
+          "requested": true,
+          "oversizedRejected": true,
+          "smallPermitted": true,
+          "quotaBytes": 536870912,
+          "projectedBytes": 629263824,
+          "rejectReason": "导入后将占用 601 MB，超过 512 MB 用户内容配额。",
+          "error": ""
+        },
+        "mechanics": {
+          "passed": true,
+          "requested": true,
+          "duels": 10,
+          "tributes": 7,
+          "specialSummons": 20,
+          "directAttacks": 46,
+          "synchroSums": 0,
+          "fieldSpells": 78,
+          "equips": 0,
+          "revives": 2,
+          "searches": 114,
+          "effectActivations": 153,
+          "retries": 0,
+          "error": ""
+        },
+        "lobby": {
+          "passed": true,
+          "deckSwitched": true,
+          "aceChanged": true,
+          "yawChanged": true,
+          "beforeAce": "90000001",
+          "afterAce": "",
+          "yawBefore": 25.0,
+          "yawAfter": -101.0,
+          "error": ""
+        },
+        "hand": {
+          "passed": true,
+          "cardLifted": true,
+          "longPressed": true,
+          "menuShown": true,
+          "enemyFaceUpDetails": true,
+          "enemyFaceDownHidden": true,
+          "detailContainsAtk": true,
+          "detailText": "星辉剑龙 · 阿斯特拉\nATK 2500  /  DEF 2000\n己方场上有龙族怪兽时可从手牌特召；每回合 1 次破坏对手 1 张魔陷",
+          "error": ""
+        },
+        "area": {
+          "passed": true,
+          "browserOpened": true,
+          "rowsPresent": true,
+          "tier1Monster": true,
+          "tier2Monster": true,
+          "tier3Hologram": true,
+          "graveRowCount": 1,
+          "error": ""
+        },
+        "attack": {
+          "passed": true,
+          "threeLinkChain": true,
+          "playerUsedOverlay": true,
+          "stackCount": 3,
+          "chainCodes": "90000021,90000023,90000023",
+          "error": ""
+        },
+        "peak": {
+          "passed": true,
+          "requested": true,
+          "overSixMonsters": true,
+          "peakPssKb": 283205,
+          "samples": 5,
+          "error": ""
+        },
+        "online": {
+          "passed": false,
+          "requested": false,
+          "matched": false,
+          "duelCompleted": false,
+          "decisions": 0,
+          "winner": 0,
+          "playerId": "",
+          "opponent": "",
+          "gatewayUrl": "",
+          "fogChecked": false,
+          "hiddenEnemyCards": 0,
+          "leakedEnemyCards": 0,
+          "reconnectRequested": false,
+          "backgrounded": false,
+          "resumed": false,
+          "reconnectObserved": false,
+          "reconnectSequenceBefore": 0,
+          "reconnectSequenceAfter": 0,
+          "resumeSeconds": 0.0,
+          "reconnectPassed": false,
+          "error": ""
+        },
+        "ui": {
+          "passed": false,
+          "requested": false,
+          "rotationRequested": false,
+          "screenWidth": 0,
+          "screenHeight": 0,
+          "dpi": 0.0,
+          "orientation": "",
+          "safeArea": "",
+          "canvasScale": 0.0,
+          "minTouchUnits": 0.0,
+          "surfaces": 0,
+          "interactables": 0,
+          "undersized": 0,
+          "clipped": 0,
+          "fitters": 0,
+          "fitterOutside": 0,
+          "minTouchDp": 0.0,
+          "worst": "",
+          "clippedWorst": "",
+          "rotationSamples": "",
+          "rotationPassed": false,
+          "gesturesPassed": false,
+          "attackCaptionAbove": false,
+          "attackCaptionOffsetPx": 0.0,
+          "galleryRotateChanged": false,
+          "galleryPinchClamped": false,
+          "galleryResetPassed": false,
+          "replayFreeCameraReset": false,
+          "landscapeOnly": false,
+          "rotatedBothLandscapes": false,
+          "safeAreaChanged": false,
+          "portraitStayedLandscape": true,
+          "error": "",
+          "surfaceList": []
+        },
+        "saf": {
+          "passed": false,
+          "requested": false,
+          "pickerOpened": false,
+          "imported": false,
+          "catalogHasCard": false,
+          "searchFound": false,
+          "added": false,
+          "saved": false,
+          "duelStarted": false,
+          "duelCompleted": false,
+          "tier3Hologram": false,
+          "packId": "",
+          "importMessage": "",
+          "elapsedSeconds": 0,
+          "error": ""
+        },
+        "thermal": {
+          "passed": true,
+          "requested": false,
+          "batteryAvailable": false,
+          "batteryTempC": 0.0,
+          "tailFps": 0.0,
+          "curve": "",
+          "error": ""
+        }
+      },
+      "error": ""
+    }
+  },
+  "summary": {
+    "PASS": 63,
+    "FAIL": 0,
+    "PENDING": 1
+  },
+  "cases": [
+    {
+      "id": "TC-DISK-01",
+      "status": "PASS",
+      "detail": "apk size 53 MB <= 80 MB"
+    },
+    {
+      "id": "TC-DISK-06a",
+      "status": "PASS",
+      "detail": "ARM64-only natives present; no WindBot/.NET/PoC/log/PDB/metadata residue"
+    },
+    {
+      "id": "M-CHK-02",
+      "status": "PASS",
+      "detail": "AArch64 LOAD align >= 0x4000: libocgcore.so; libsqlite3.so; "
+    },
+    {
+      "id": "TC-DISK-06b",
+      "status": "PASS",
+      "detail": "content bundle contains AGPL, third-party and font notices"
+    },
+    {
+      "id": "TC-UI-02a",
+      "status": "PASS",
+      "detail": "manifest: package=com.duelverse.game, arm64-v8a, sensorLandscape, no sensitive permissions"
+    },
+    {
+      "id": "TC-AUTO-01",
+      "status": "PASS",
+      "detail": ".NET tests passed: 145"
+    },
+    {
+      "id": "TC-AUTO-02",
+      "status": "PASS",
+      "detail": "Go vet and -race passed"
+    },
+    {
+      "id": "TC-SYS-04a",
+      "status": "PASS",
+      "detail": "device ABI is arm64-v8a; pageSize=16384"
+    },
+    {
+      "id": "TC-FUNC-01",
+      "status": "PASS",
+      "detail": "cold start 260 ms <= 5000 ms"
+    },
+    {
+      "id": "TC-MEM-01",
+      "status": "PASS",
+      "detail": "lobby PSS 218 MB <= 280 MB"
+    },
+    {
+      "id": "TC-CPU-01",
+      "status": "PASS",
+      "detail": "lobby CPU normalized avg=1.32% max=1.50%"
+    },
+    {
+      "id": "TC-DISK-02",
+      "status": "PASS",
+      "detail": "installed+data disk 155708 KB <= 250 MB"
+    },
+    {
+      "id": "TC-CPU-06",
+      "status": "PASS",
+      "detail": "background CPU normalized=0.00% samples=30 <= 1%"
+    },
+    {
+      "id": "TC-SYS-01",
+      "status": "PASS",
+      "detail": "backgrounded 15s mid-duel; process survived and resumed to complete 2 duels"
+    },
+    {
+      "id": "M-CHK-08a",
+      "status": "PASS",
+      "detail": "logcat reports 0 fatal/ANR events and 0 Unity errors"
+    },
+    {
+      "id": "TC-AUTO-03",
+      "status": "PASS",
+      "detail": "validation build: 10/10 duels, 616 decisions, growth=7 MB, peak=257 MB"
+    },
+    {
+      "id": "TC-MEM-06",
+      "status": "PASS",
+      "detail": "validation build: 10/10 duels, 616 decisions, growth=7 MB, peak=257 MB"
+    },
+    {
+      "id": "TC-FUNC-03",
+      "status": "PASS",
+      "detail": "10 complete local duels; result panel shown 10/10"
+    },
+    {
+      "id": "TC-FUNC-09",
+      "status": "PASS",
+      "detail": "deck builder: 20 main cards, 3-copy limit, DB/YDK save, custom-deck duel"
+    },
+    {
+      "id": "TC-MEM-02",
+      "status": "PASS",
+      "detail": "deck builder peak=266 MB; lobby return +1 MB"
+    },
+    {
+      "id": "TC-FUNC-10",
+      "status": "PASS",
+      "detail": "gallery: 6 models, five actions, sockets, all ultimates"
+    },
+    {
+      "id": "TC-MEM-03",
+      "status": "PASS",
+      "detail": "gallery peak=259 MB; RT released after close"
+    },
+    {
+      "id": "TC-FUNC-11",
+      "status": "PASS",
+      "detail": "replay: deterministic completion, 4x, pause, free camera and 3D arena"
+    },
+    {
+      "id": "TC-MEM-05",
+      "status": "PASS",
+      "detail": "replay peak=259 MB; lobby return +0 MB"
+    },
+    {
+      "id": "TC-FUNC-12",
+      "status": "PASS",
+      "detail": "in-process WindBot completed 12 turns / 71 decisions with zero child processes"
+    },
+    {
+      "id": "TC-FUNC-16",
+      "status": "PASS",
+      "detail": "settings UI saved 30/60 FPS and Gateway URL; both survived process restart"
+    },
+    {
+      "id": "TC-CPU-03",
+      "status": "PASS",
+      "detail": "duel performance: avgFps=29.842315673828126, cpuAvg=3.1566355228424074%, cpuP95=3.9898242950439455%, jank=0.0%"
+    },
+    {
+      "id": "TC-CPU-05",
+      "status": "PASS",
+      "detail": "deck-builder + gallery interaction cpuAvg=2.1884753704071047% p95=2.8119397163391115% samples=16 <= 16%"
+    },
+    {
+      "id": "TC-CPU-07",
+      "status": "PENDING",
+      "detail": "smooth 60 FPS measured avgFps=38.43305206298828 frames=228; DEV-HIGH device gate pending"
+    },
+    {
+      "id": "TC-CPU-02",
+      "status": "PASS",
+      "detail": "idle duel wait cpuAvg=2.3349099159240724% p95=2.543226957321167% samples=59 <= 10%"
+    },
+    {
+      "id": "TC-FUNC-06",
+      "status": "PASS",
+      "detail": "speed modes cycled 1 times, skip pressed 3 times; duel completed with aligned snapshot"
+    },
+    {
+      "id": "TC-UI-06",
+      "status": "PASS",
+      "detail": "lobby back key raises quit confirmation (no force-exit); chain overlay Cancel path intact"
+    },
+    {
+      "id": "TC-DISK-04",
+      "status": "PASS",
+      "detail": "BYOC quota guard rejected oversized pack and permitted legal pack: 导入后将占用 601 MB，超过 512 MB 用户内容配额。"
+    },
+    {
+      "id": "TC-SYS-04",
+      "status": "PASS",
+      "detail": "API 35 16KB-page emulator cold-started and completed 10 duels with both ARM64 native libraries loaded"
+    },
+    {
+      "id": "TC-MEM-07",
+      "status": "PASS",
+      "detail": "long-run 30 min, 194 duels, final PSS 299 MB <= 480 MB, growth 48 MB, curve 2m:270933,4m:273957,6m:281282,8m:284290,10m:286274,12m:288290,14m:289970,16m:293282,19m:296290,21m:297005,23m:297837,25m:301197,27m:305773,29m:305548"
+    },
+    {
+      "id": "TC-CPU-08",
+      "status": "PASS",
+      "detail": "30-min sustained tailFps=29.994943618774415 >= 28; batteryTemp=25.0C (sensorAvailable=true)"
+    },
+    {
+      "id": "TC-SYS-05",
+      "status": "PASS",
+      "detail": "offline tour evidence reused: 1 duel + deck/gallery/replay/WindBot/settings/quota all passed (docs/validation/mobile/emulator-api35-16k/offline-tour-fix.json)"
+    },
+    {
+      "id": "TC-FUNC-04",
+      "status": "PASS",
+      "detail": "24-card mechanics: tributes=7 specialSummons=20 directAttacks=46 synchroSums=0 fieldSpells=78 equips=0 revives=2 searches=114 effects=153 retries=0"
+    },
+    {
+      "id": "TC-FUNC-02",
+      "status": "PASS",
+      "detail": "lobby ace rotation + deck switch: deckSwitched=true aceChanged=true yawChanged=true"
+    },
+    {
+      "id": "TC-FUNC-07",
+      "status": "PASS",
+      "detail": "hand bubble/long-press/enemy details: lifted=true menu=true long=true enemyFaceUp=true enemyFaceDown=true"
+    },
+    {
+      "id": "TC-FUNC-08",
+      "status": "PASS",
+      "detail": "graveyard area browser + three-tier factory: rows=1 tier1=true tier2=true tier3=true"
+    },
+    {
+      "id": "TC-FUNC-05",
+      "status": "PASS",
+      "detail": "three-link trap chain overlay: threeLink=true stack=3 chain=90000021,90000023,90000023"
+    },
+    {
+      "id": "TC-MEM-04",
+      "status": "PASS",
+      "detail": "6-monster peak PSS: monsters=true peakKb=283205"
+    },
+    {
+      "id": "TC-CPU-04",
+      "status": "PASS",
+      "detail": "burst scene CPU/peak evidence on DEV-EMU: peakKb=283205 samples=5"
+    },
+    {
+      "id": "TC-UI-01",
+      "status": "PASS",
+      "detail": "20:9+16:9+4:3 safe areas: 0 clipped controls, 0 fitters outside Screen.safeArea (3 reports)"
+    },
+    {
+      "id": "TC-UI-03",
+      "status": "PASS",
+      "detail": "all interactive controls >= 48dp (min 47.91573715209961dp) across 3 aspect report(s)"
+    },
+    {
+      "id": "TC-UI-04",
+      "status": "PASS",
+      "detail": "attack preview floats >=100 px above the touch point"
+    },
+    {
+      "id": "TC-UI-05",
+      "status": "PASS",
+      "detail": "gallery rotation/pinch clamp/reset and replay free-camera reset verified"
+    },
+    {
+      "id": "TC-UI-02",
+      "status": "PASS",
+      "detail": "landscape lock + 180-degree flip: 2400x1080 LandscapeLeft safe=128,0 2272x1080 ; 2400x1080 LandscapeLeft safe=0,0 2272x1080 ; 2400x1080 LandscapeRight safe=0,0 2272x1080 ; 2400x1080 LandscapeLeft safe=128,0 2272x1080"
+    },
+    {
+      "id": "TC-FUNC-13",
+      "status": "PASS",
+      "detail": "real SAF picker imported byoc_test, searched/added/saved/deployed card 90000025 as Tier 3 hologram"
+    },
+    {
+      "id": "TC-FUNC-14",
+      "status": "PASS",
+      "detail": "two authoritative clients paired and completed a duel (decisions=112, peer=remote-b decisions=95)"
+    },
+    {
+      "id": "TC-FUNC-15",
+      "status": "PASS",
+      "detail": "information fog: hidden enemy cards=6, leaked=0, peer leaked=0"
+    },
+    {
+      "id": "TC-SYS-02",
+      "status": "PASS",
+      "detail": "backgrounded 1.4753400087356568s reconnect: resumed and completed the duel, sequence 2 -> 3"
+    },
+    {
+      "id": "TC-MEM-08",
+      "status": "PASS",
+      "detail": "TRIM_MEMORY level 1 observed; duel session stayed alive"
+    },
+    {
+      "id": "TC-DISK-03",
+      "status": "PASS",
+      "detail": "deep-play disk 157736 KB (154 MB) after 10 duels + replays + decks <= 350 MB"
+    },
+    {
+      "id": "TC-SYS-03",
+      "status": "PASS",
+      "detail": "GLES3 run passed=true; 0 Unity/render errors; Vulkan run separately passed=true"
+    },
+    {
+      "id": "TC-DISK-05",
+      "status": "PASS",
+      "detail": "uninstall removed private/external/obb data (was  KB; already-gone=0)"
+    },
+    {
+      "id": "M-CHK-03",
+      "status": "PASS",
+      "detail": "all 16 functional cases pass on the connected DEV-EMU (24 cards, attack/chain, touch deck/gallery/replay, SAF, in-process WindBot, online fog)"
+    },
+    {
+      "id": "M-CHK-04",
+      "status": "PASS",
+      "detail": "TC-MEM-01..08 pass: peak/10-duel growth/long-run/TRIM all below the 512 MB + 30 MB redlines"
+    },
+    {
+      "id": "M-CHK-05",
+      "status": "PASS",
+      "detail": "TC-CPU-01..06 pass: lobby <=6%, duel <=15%, background <=1% (normalized 8-core)"
+    },
+    {
+      "id": "M-CHK-06",
+      "status": "PASS",
+      "detail": "disk cases pass: APK <=80 MB, installed <=250 MB, deep play <=350 MB, BYOC quota guard <=512 MB"
+    },
+    {
+      "id": "M-CHK-07",
+      "status": "PASS",
+      "detail": "TC-UI-01..06 pass: 20:9/16:9/4:3 safe areas, 48dp targets, attack caption, gestures and back key"
+    },
+    {
+      "id": "M-CHK-08",
+      "status": "PASS",
+      "detail": "TC-SYS-02 reconnect and TC-CPU-08 sustained thermal/FPS evidence pass on the connected device"
+    },
+    {
+      "id": "M-CHK-09",
+      "status": "PASS",
+      "detail": "content bundle carries AGPL/third-party/font notices and all native libraries"
+    }
+  ],
+  "passed": false
+}

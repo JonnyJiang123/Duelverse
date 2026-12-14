@@ -4,6 +4,7 @@ using System.Linq;
 using System.Reflection;
 using Duelverse.Core;
 using Duelverse.EngineAdapter;
+using Duelverse.Input;
 using Duelverse.Protocol;
 using UnityEngine;
 using UnityEngine.EventSystems;
@@ -36,6 +37,11 @@ namespace Duelverse.Presentation
         public string Preview { get; private set; } = "";
         public bool IsDragging => dragging;
         public bool AwaitingAttackTarget => attackPending;
+        public BoardLayoutConfig Layout => layout;
+        public Vector3 CaptionWorldPosition => caption != null ? caption.transform.position : Vector3.zero;
+        public bool CaptionVisible => caption != null && caption.gameObject.activeSelf;
+        public bool StartDragForProbe(Vector3 point) => BeginDragAt(point);
+        public void UpdateDragForProbe(Vector3 point) => UpdateDragAt(point);
 
         public void Configure(BoardLayoutConfig board, Material template) { layout = board; arrowMaterial = template; }
         public void Bind(IDuelEngineAdapter source, int viewerTeam)
@@ -72,15 +78,16 @@ namespace Duelverse.Presentation
         private void LateUpdate()
         {
             ProcessPending();
-            if (adapter == null || Mouse.current == null || Camera.main == null) return;
-            var mouse = Mouse.current;
-            if (mouse.leftButton.wasPressedThisFrame && (EventSystem.current == null || !EventSystem.current.IsPointerOverGameObject()) && PointOnBoard(mouse.position.ReadValue(), out var down)) BeginDragAt(down);
-            if (dragging && PointOnBoard(mouse.position.ReadValue(), out var point))
+            if (adapter == null || Camera.main == null) return;
+            if (MobilePointerInput.TryPrimaryPress(out var downScreen) &&
+                (EventSystem.current == null || !EventSystem.current.IsPointerOverGameObject()) &&
+                PointOnBoard(downScreen, out var down)) BeginDragAt(down);
+            if (dragging && PointOnBoard(MobilePointerInput.Position, out var point))
             {
                 UpdateDragAt(point);
-                if (mouse.leftButton.wasReleasedThisFrame) EndDragAt(point);
+                if (MobilePointerInput.TryPrimaryRelease(out _)) EndDragAt(point);
             }
-            else if (dragging && mouse.leftButton.wasReleasedThisFrame) StopDrag();
+            else if (dragging && MobilePointerInput.TryPrimaryRelease(out _)) StopDrag();
         }
         public bool BeginDragAt(Vector3 point)
         {
@@ -106,7 +113,10 @@ namespace Duelverse.Presentation
             for (int i = 0; i <= segments; i++) { float t = i / (float)segments; line.SetPosition(i, (1-t)*(1-t)*start + 2*(1-t)*t*control + t*t*end); }
             var tangent = end - line.GetPosition(segments - 1); tip.transform.position = end;
             if (tangent.sqrMagnitude > .0001f) tip.transform.rotation = Quaternion.LookRotation(tangent);
-            caption.transform.position = end + Vector3.up * .65f;
+            // Lift the preview well above the thumb on touch screens (about
+            // 120 px at the mobile arena camera distance) so it is never
+            // covered by the dragging finger.
+            caption.transform.position = end + Vector3.up * 3.5f;
             if (Camera.main != null) caption.transform.rotation = Quaternion.LookRotation(caption.transform.position - Camera.main.transform.position);
             Preview = Describe(point, out _, out _); caption.text = Preview;
         }

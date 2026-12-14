@@ -46,6 +46,7 @@ while ((line = Console.In.ReadLine()) != null)
         IReadOnlyList<WorkerEventBatch> batches = command.Type switch
         {
             "start" => session.Start(command),
+            "resync" => session.Resync(command),
             "submit_response" => session.Submit(command),
             "stop" => Array.Empty<WorkerEventBatch>(),
             _ => throw new InvalidDataException($"Unsupported worker command type {command.Type}.")

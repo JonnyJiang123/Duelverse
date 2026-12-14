@@ -6,6 +6,7 @@
     "Duelverse.Core",
     "Duelverse.Protocol",
     "Duelverse.EngineAdapter",
+    "Duelverse.Input",
     "Duelverse.Presentation",
     "Unity.InputSystem",
     "Unity.InputSystem.ForUI",

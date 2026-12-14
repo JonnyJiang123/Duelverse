@@ -1,0 +1,30 @@
+22:00:54 | INFO: Data are loaded, start creating Blender stuff
+22:00:54 | INFO: Blender create Mesh node _ncl1_29.006
+22:00:54 | INFO: Blender create Mesh node _ncl1_29.005
+22:00:54 | INFO: Blender create Mesh node _ncl1_29.002
+22:00:54 | INFO: Blender create Mesh node Cylinder.000
+22:00:54 | INFO: Blender create Mesh node _ncl1_29.004
+22:00:54 | INFO: Blender create Mesh node _ncl1_29.001
+22:00:54 | INFO: glTF import finished in 0.13s
+INFO Draco is available, use library at /Applications/Blender.app/Contents/Resources/5.2/scripts/addons_core/io_scene_gltf2/libbf_intern_draco_bridge.dylib
+INFO MeshOptimizer is available, use library at /Applications/Blender.app/Contents/Resources/5.2/scripts/addons_core/io_scene_gltf2/libbf_intern_meshopt_bridge.dylib
+22:00:54 | INFO: Starting glTF 2.0 export
+22:00:54 | INFO: Extracting primitive: _ncl1_29.006
+22:00:54 | INFO: Primitives created: 1
+22:00:55 | INFO: Finished glTF 2.0 export in 1.3102703094482422 s
+
+22:00:55 | INFO: Data are loaded, start creating Blender stuff
+22:00:55 | INFO: Blender create Mesh node _ncl1_29.006
+22:00:55 | INFO: glTF import finished in 0.12s
+22:00:55 | INFO: Starting glTF 2.0 export
+22:00:55 | INFO: Extracting primitive: _ncl1_29.006
+22:00:55 | INFO: Primitives created: 1
+22:00:57 | INFO: Finished glTF 2.0 export in 1.359020709991455 s
+
+22:00:57 | INFO: Data are loaded, start creating Blender stuff
+22:00:57 | INFO: Blender create Mesh node _ncl1_29.006
+22:00:57 | INFO: glTF import finished in 0.13s
+{"schemaVersion": 1, "input": "/Users/frankjiang/dev/projects/Duelverse/client/UnityProject/Assets/Game/Monsters/AstralGenesis/90000002.glb", "output": "/Users/frankjiang/dev/projects/Duelverse/asset-pipeline/reports/mobile-validation/90000002.mobile.glb", "tier": 1, "mobile": true, "targetHeight": 2.6, "limits": {"triangles": 12000, "bones": 48, "textureSize": 1024}, "passed": true, "errors": [], "trisBefore": 1242, "bones": 44, "sourceAnimations": 15, "prunedBones": [], "textures": [{"name": "Wizard_Staff_Texture", "width": 512, "height": 512}, {"name": "Wizard_Texture", "width": 1024, "height": 1024}], "scaleFactor": 1.0287420177795152, "trisAfter": 1242, "height": 2.600000142699166, "minZ": 3.5198155501348083e-10, "centerXY": [2.9802322387695312e-08, -1.4901161193847656e-08], "autoCreatedSockets": [], "sockets": ["Socket_Root", "Socket_Chest", "Socket_Mouth", "Socket_Weapon", "Socket_Hit"], "exportVerification": {"triangles": 1242, "bones": 44, "height": 2.6000000630711355, "minZ": -1.584385671549171e-07, "animations": 15, "missingSockets": []}, "lod": {"output": "/Users/frankjiang/dev/projects/Duelverse/asset-pipeline/reports/mobile-validation/90000002.mobile_lod1.glb", "triangles": 1242, "bones": 44, "missingSockets": [], "height": 2.599999907074647}}
+Blender 5.2.5 LTS (hash 5f2fd03c4701 built 2026-11-24 01:31:25)
+
+Blender quit

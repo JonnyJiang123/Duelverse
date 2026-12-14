@@ -61,24 +61,31 @@ namespace Duelverse.Core
             var packs=new List<CardPack>();
             foreach(string directory in Directory.GetDirectories(root).OrderBy(p=>p,StringComparer.Ordinal))
             {
-                string path=Path.Combine(directory,"pack.json"); if(!File.Exists(path)) continue;
-                CardPackManifest m;
-                using(var stream=File.OpenRead(path))
-                    m=(CardPackManifest?)new DataContractJsonSerializer(typeof(CardPackManifest)).ReadObject(stream)
-                        ?? throw new InvalidDataException("Empty pack manifest: "+path);
-                if(m.SchemaVersion!=1 || string.IsNullOrWhiteSpace(m.PackId) || string.IsNullOrWhiteSpace(m.DisplayName) || string.IsNullOrWhiteSpace(m.Version))
-                    throw new InvalidDataException("Invalid pack manifest: "+path);
-                string database=Resolve(directory,m.Database), decksPath=Resolve(directory,m.DecksDir);
-                string scripts=Resolve(directory,m.ScriptsDir); Resolve(directory,m.PresentationsDir);
-                if(!File.Exists(database) || !Directory.Exists(scripts) || !Directory.Exists(decksPath))
-                    throw new InvalidDataException("Pack database, scripts or decks directory is missing: "+directory);
-                Dictionary<uint,SqliteCard> cards;
-                using(var db=new SqliteRepository(database)) cards=db.ReadAllCards().ToDictionary(c=>checked((uint)c.Id));
-                var decks=new List<CardDeck>();
-                foreach(string deck in Directory.GetFiles(decksPath,"*.ydk").OrderBy(p=>p,StringComparer.Ordinal)) decks.Add(ReadDeck(deck,cards));
-                packs.Add(new CardPack(directory,m,decks));
+                if(!File.Exists(Path.Combine(directory,"pack.json"))) continue;
+                packs.Add(Load(directory));
             }
             return packs.AsReadOnly();
+        }
+        public CardPack Load(string directory)
+        {
+            if(!Directory.Exists(directory)) throw new DirectoryNotFoundException(directory);
+            string path=Path.Combine(directory,"pack.json");
+            if(!File.Exists(path)) throw new FileNotFoundException("Pack manifest is missing.",path);
+            CardPackManifest m;
+            using(var stream=File.OpenRead(path))
+                m=(CardPackManifest?)new DataContractJsonSerializer(typeof(CardPackManifest)).ReadObject(stream)
+                    ?? throw new InvalidDataException("Empty pack manifest: "+path);
+            if(m.SchemaVersion!=1 || string.IsNullOrWhiteSpace(m.PackId) || string.IsNullOrWhiteSpace(m.DisplayName) || string.IsNullOrWhiteSpace(m.Version))
+                throw new InvalidDataException("Invalid pack manifest: "+path);
+            string database=Resolve(directory,m.Database), decksPath=Resolve(directory,m.DecksDir);
+            string scripts=Resolve(directory,m.ScriptsDir); Resolve(directory,m.PresentationsDir);
+            if(!File.Exists(database) || !Directory.Exists(scripts) || !Directory.Exists(decksPath))
+                throw new InvalidDataException("Pack database, scripts or decks directory is missing: "+directory);
+            Dictionary<uint,SqliteCard> cards;
+            using(var db=new SqliteRepository(database)) cards=db.ReadAllCards().ToDictionary(c=>checked((uint)c.Id));
+            var decks=new List<CardDeck>();
+            foreach(string deck in Directory.GetFiles(decksPath,"*.ydk").OrderBy(p=>p,StringComparer.Ordinal)) decks.Add(ReadDeck(deck,cards));
+            return new CardPack(directory,m,decks);
         }
         private static string Resolve(string root,string relative)
         {

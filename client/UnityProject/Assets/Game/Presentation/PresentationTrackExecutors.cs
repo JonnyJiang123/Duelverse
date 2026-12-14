@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using Unity.Cinemachine;
 using UnityEngine;
 
@@ -158,7 +159,7 @@ namespace Duelverse.Presentation
                 var graph = fx.GetComponent<UnityEngine.VFX.VisualEffect>();
                 if (graph != null && graph.HasFloat("BeamLength")) graph.SetFloat("BeamLength", distance);
             }
-            return new TrackLease(() => { if (fx != null) { DuelVfx.Stop(fx, true); UnityEngine.Object.Destroy(fx); } });
+            return new TrackLease(() => { if (fx != null) { DuelVfx.Stop(fx, true); DuelVfx.Release(fx); } });
         }
     }
     public sealed class AudioTrackExecutor : ITrackExecutor
@@ -167,11 +168,20 @@ namespace Duelverse.Presentation
         public IDisposable Begin(PresentationTrack track, PresentationContext context)
         {
             if (context.Actor == null) return null;
-            var clip = Synthesize(track.action);
+            var clip = GetCached(track.action);
             if (clip == null) return null;
             var obj = new GameObject("Presentation Audio"); obj.transform.SetParent(context.Actor, false);
             var source = obj.AddComponent<AudioSource>(); source.clip = clip; source.spatialBlend = 0; source.Play();
-            return new TrackLease(() => { if (obj != null) UnityEngine.Object.Destroy(obj); if (clip != null) UnityEngine.Object.Destroy(clip); });
+            return new TrackLease(() => { if (obj != null) UnityEngine.Object.Destroy(obj); });
+        }
+
+        private static readonly Dictionary<string,AudioClip> Cache = new Dictionary<string,AudioClip>();
+        private static AudioClip GetCached(string action)
+        {
+            if (Cache.TryGetValue(action, out var cached) && cached != null) return cached;
+            var clip = Synthesize(action);
+            if (clip != null) Cache[action] = clip;
+            return clip;
         }
 
         /// <summary>Actions authored by content/packs/astral_genesis/presentations.</summary>
@@ -297,9 +307,9 @@ namespace Duelverse.Presentation
                 float scale = 0.98f / peak;
                 for (int i = 0; i < length; i++) { left[i] *= scale; right[i] *= scale; }
             }
-            var clip = AudioClip.Create("Duelverse " + action, left.Length, 2, rate, false);
-            var data = new float[left.Length * 2];
-            for (int i = 0; i < left.Length; i++) { data[i * 2] = left[i]; data[i * 2 + 1] = right[i]; }
+            var clip = AudioClip.Create("Duelverse " + action, left.Length, 1, rate, false);
+            var data = new float[left.Length];
+            for (int i = 0; i < left.Length; i++) data[i] = (left[i] + right[i]) * .5f;
             clip.SetData(data, 0);
             return clip;
         }

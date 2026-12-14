@@ -68,6 +68,7 @@ namespace Duelverse.UI
         public void Render(AuthoritativeDuelState snapshot, IdleCommandPrompt prompt)
         {
             if (snapshot == null) throw new ArgumentNullException(nameof(snapshot));
+            pendingPrompt = prompt;
             EnsureUi(); Clear();
             var own = snapshot.ForViewer(viewer).Cards.Where(c => c.Controller == viewer && c.Location == 2).OrderBy(c => c.Sequence).ToArray();
             if (prompt != null && prompt.Player == viewer)
@@ -76,7 +77,7 @@ namespace Duelverse.UI
                 Add(prompt.MonsterSet, 3, "盖放怪兽"); Add(prompt.SpellSet, 4, "盖放");
                 for (int i = 0; i < prompt.Effects.Count; i++) AddOne(prompt.Effects[i].Card, 5, (ushort)i, "发动 " + (i + 1), true);
             }
-            float width = Mathf.Min(88, 1550f / Mathf.Max(1, own.Length) - 16);
+            float width = Mathf.Min(88, 720f / Mathf.Max(1, own.Length) - 8);
             float height = width * 1.42f, spacing = width + height * .11f + 5;
             for (int i = 0; i < own.Length; i++)
             {
@@ -93,9 +94,18 @@ namespace Duelverse.UI
                 string identity = names.TryGetValue(own[i].CardCode, out string name) ? name : own[i].CardCode == 0 ? "?" : own[i].CardCode.ToString();
                 var text = Text("Identity", inner, identity, 14); text.rectTransform.sizeDelta = new Vector2(width - 8, height - 8);
                 var view = obj.GetComponent<HandFanCard>(); view.Initialize(own[i].Sequence, rect, border); view.Clicked = ShowMenu;
+                view.LongPressed = card => { if (hud != null) hud.HoverHand(card.Sequence); };
                 view.Hovered = (card, entered) => { if (hud != null) { if (entered) hud.HoverHand(card.Sequence); else hud.EndHandHover(); } };
                 views.Add(view);
             }
+        }
+        // Validation-only: render with a probe prompt and suppress the next
+        // LateUpdate refresh (which would re-render with a null prompt and
+        // clear the hand actions the probe needs to exercise).
+        public void RenderProbe(AuthoritativeDuelState snapshot, IdleCommandPrompt prompt)
+        {
+            refresh = false;
+            Render(snapshot, prompt);
         }
         private void Add(IReadOnlyList<PromptCard> list, ushort operation, string label)
         { for (int i = 0; i < list.Count; i++) AddOne(list[i], operation, checked((ushort)i), label, false); }
@@ -109,13 +119,13 @@ namespace Duelverse.UI
         {
             CloseMenu();
             if (!actions.TryGetValue(card.Sequence, out var options)) return;
-            menu = Panel("Actions", canvas, new Color(.04f, .07f, .13f, .97f), card.Rect.anchoredPosition + Vector2.up * 230, new Vector2(180, options.Count * 42 + 12));
+            menu = Panel("Actions", canvas, new Color(.04f, .07f, .13f, .97f), card.Rect.anchoredPosition + Vector2.up * 180, new Vector2(200, options.Count * 60 + 12));
             menu.anchorMin = menu.anchorMax = new Vector2(.5f, 0);
             for (int i = 0; i < options.Count; i++)
             {
                 var option = options[i];
-                var button = Panel("Action " + option.Operation + ":" + option.Index, menu, new Color(.16f, .28f, .38f), new Vector2(0, (options.Count - 1) * 21 - i * 42), new Vector2(168, 36));
-                Text("Text", button, option.Label, 18).rectTransform.sizeDelta = new Vector2(165, 34);
+                var button = Panel("Action " + option.Operation + ":" + option.Index, menu, new Color(.16f, .28f, .38f), new Vector2(0, (options.Count - 1) * 30 - i * 60), new Vector2(188, 56));
+                Text("Text", button, option.Label, 16).rectTransform.sizeDelta = new Vector2(184, 54);
                 var b = button.gameObject.AddComponent<Button>(); b.targetGraphic = button.GetComponent<Image>();
                 b.onClick.AddListener(() => Choose(option));
             }
@@ -124,9 +134,9 @@ namespace Duelverse.UI
         private void Choose(ActionOption option)
         {
             if (adapter == null) return;
-            CloseMenu(); pendingPrompt = null;
-            adapter.SubmitResponse(DuelResponseDto.Command(option.Operation, option.Index));
-            adapter.StepUntilAwaitingOrEnd(); refresh = true;
+            var prompt = pendingPrompt; CloseMenu(); pendingPrompt = null;
+            DuelPromptResponder.TrySubmit(adapter, prompt, DuelResponseDto.Command(option.Operation, option.Index));
+            refresh = true;
         }
         private void EnsureUi()
         {
@@ -134,8 +144,9 @@ namespace Duelverse.UI
             font = UiFontProvider.Create(24);
             var root = new GameObject("Hand Canvas", typeof(RectTransform), typeof(Canvas), typeof(CanvasScaler), typeof(GraphicRaycaster));
             root.transform.SetParent(transform, false); canvas = root.GetComponent<RectTransform>();
+            root.AddComponent<SafeAreaFitter>();
             root.GetComponent<Canvas>().renderMode = RenderMode.ScreenSpaceOverlay;
-            var scaler = root.GetComponent<CanvasScaler>(); scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize; scaler.referenceResolution = new Vector2(1920, 1080);
+            var scaler = root.GetComponent<CanvasScaler>(); scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize; scaler.referenceResolution = new Vector2(1024, 576);
             scaler.matchWidthOrHeight = 0.5f;
             fan = new GameObject("Hand Fan", typeof(RectTransform)).GetComponent<RectTransform>(); fan.SetParent(canvas, false);
             fan.anchorMin = fan.anchorMax = new Vector2(.5f, 0); fan.anchoredPosition = Vector2.zero;

@@ -1,9 +1,13 @@
 #nullable enable
+using System;
+using System.Collections.Generic;
 using System.Globalization;
+using System.IO;
+using System.Linq;
 
-namespace Duelverse.WindBotWorker;
-
-internal sealed record CardSnapshot(
+namespace Duelverse.WindBotCore
+{
+public sealed record CardSnapshot(
     uint Code,
     byte Controller,
     byte Location,
@@ -12,7 +16,7 @@ internal sealed record CardSnapshot(
     int Attack,
     int Defense);
 
-internal sealed record DuelSnapshot(
+public sealed record DuelSnapshot(
     uint[] LifePoints,
     uint[] DeckCounts,
     int Turn,
@@ -20,13 +24,13 @@ internal sealed record DuelSnapshot(
     ushort Phase,
     IReadOnlyList<CardSnapshot> Cards);
 
-internal abstract record PromptModel(byte Type);
+public abstract record PromptModel(byte Type);
 
-internal sealed record PromptCard(uint Code, byte Controller, byte Location, uint Sequence);
-internal sealed record PromptEffect(PromptCard Card, ulong Description);
-internal sealed record PromptAttack(PromptCard Card, bool DirectAttackable);
+public sealed record PromptCard(uint Code, byte Controller, byte Location, uint Sequence);
+public sealed record PromptEffect(PromptCard Card, ulong Description);
+public sealed record PromptAttack(PromptCard Card, bool DirectAttackable);
 
-internal sealed record IdlePrompt(
+public sealed record IdlePrompt(
     byte Player,
     IReadOnlyList<PromptCard> Summon,
     IReadOnlyList<PromptCard> SpecialSummon,
@@ -38,40 +42,40 @@ internal sealed record IdlePrompt(
     bool ToEnd,
     bool Shuffle) : PromptModel(11);
 
-internal sealed record BattlePrompt(
+public sealed record BattlePrompt(
     byte Player,
     IReadOnlyList<PromptEffect> Effects,
     IReadOnlyList<PromptAttack> Attackers,
     bool ToMain2,
     bool ToEnd) : PromptModel(10);
 
-internal sealed record EffectYesNoPrompt(byte Player, uint Code, byte Controller, byte Location, uint Sequence, ulong Description) : PromptModel(12);
-internal sealed record YesNoPrompt(byte Player, ulong Description) : PromptModel(13);
-internal sealed record SelectionOption(uint Code, byte Controller, byte Location, uint Sequence);
-internal sealed record CardPrompt(
+public sealed record EffectYesNoPrompt(byte Player, uint Code, byte Controller, byte Location, uint Sequence, ulong Description) : PromptModel(12);
+public sealed record YesNoPrompt(byte Player, ulong Description) : PromptModel(13);
+public sealed record SelectionOption(uint Code, byte Controller, byte Location, uint Sequence);
+public sealed record CardPrompt(
     byte Player,
     bool Cancelable,
     uint Min,
     uint Max,
     IReadOnlyList<SelectionOption> Cards) : PromptModel(15);
-internal sealed record ChainOption(uint Code, byte Controller, byte Location, uint Sequence, ulong Description);
-internal sealed record ChainPrompt(
+public sealed record ChainOption(uint Code, byte Controller, byte Location, uint Sequence, ulong Description);
+public sealed record ChainPrompt(
     byte Player,
     bool Forced,
     uint Timing,
     uint OtherTiming,
     IReadOnlyList<ChainOption> Options) : PromptModel(16);
-internal sealed record PlacePrompt(byte Player, byte Count, uint UnavailableMask) : PromptModel(18);
-internal sealed record PositionPrompt(byte Player, uint Code, byte Positions) : PromptModel(19);
-internal sealed record TributeOption(PromptCard Card, byte ReleaseValue);
-internal sealed record TributePrompt(
+public sealed record PlacePrompt(byte Player, byte Count, uint UnavailableMask) : PromptModel(18);
+public sealed record PositionPrompt(byte Player, uint Code, byte Positions) : PromptModel(19);
+public sealed record TributeOption(PromptCard Card, byte ReleaseValue);
+public sealed record TributePrompt(
     byte Player,
     bool Cancelable,
     uint Min,
     uint Max,
     IReadOnlyList<TributeOption> Cards) : PromptModel(20);
-internal sealed record OptionPrompt(byte Player, IReadOnlyList<ulong> Options) : PromptModel(14);
-internal sealed record SelectUnselectPrompt(
+public sealed record OptionPrompt(byte Player, IReadOnlyList<ulong> Options) : PromptModel(14);
+public sealed record SelectUnselectPrompt(
     byte Player,
     bool Finishable,
     bool Cancelable,
@@ -79,8 +83,8 @@ internal sealed record SelectUnselectPrompt(
     uint Max,
     IReadOnlyList<SelectionOption> Selectable,
     IReadOnlyList<SelectionOption> Selected) : PromptModel(26);
-internal sealed record SumOption(uint Code, byte Controller, byte Location, uint Sequence, uint Value);
-internal sealed record SumPrompt(
+public sealed record SumOption(uint Code, byte Controller, byte Location, uint Sequence, uint Value);
+public sealed record SumPrompt(
     byte Player,
     byte Mode,
     uint Target,
@@ -88,12 +92,12 @@ internal sealed record SumPrompt(
     uint Max,
     IReadOnlyList<SumOption> Required,
     IReadOnlyList<SumOption> Choices) : PromptModel(23);
-internal sealed record RetryPrompt : PromptModel
+public sealed record RetryPrompt : PromptModel
 {
     public RetryPrompt() : base(1) { }
 }
 
-internal sealed record DecisionResponse(string Kind, int Value = 0, IReadOnlyList<uint>? Indices = null, IReadOnlyList<(byte Controller, byte Location, byte Sequence)>? Places = null)
+public sealed record DecisionResponse(string Kind, int Value = 0, IReadOnlyList<uint>? Indices = null, IReadOnlyList<(byte Controller, byte Location, byte Sequence)>? Places = null)
 {
     public static DecisionResponse Integer(int value) => new("INT", value);
     public static DecisionResponse Select(IReadOnlyList<uint> indices) => new("SELECT", Indices: indices);
@@ -112,12 +116,15 @@ internal sealed record DecisionResponse(string Kind, int Value = 0, IReadOnlyLis
     }
 }
 
-internal sealed record WireRequest(DuelSnapshot Snapshot, PromptModel Prompt)
+public sealed record WireRequest(DuelSnapshot Snapshot, PromptModel Prompt)
 {
     public static WireRequest Parse(string payload)
     {
         var lines = payload.Replace("\r", "", StringComparison.Ordinal)
-            .Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+            .Split('\n', StringSplitOptions.RemoveEmptyEntries)
+            .Select(line => line.Trim())
+            .Where(line => line.Length > 0)
+            .ToArray();
         int index = 0;
         var state = Fields(Next(lines, ref index), "STATE", 8);
         var cards = new List<CardSnapshot>();
@@ -338,4 +345,5 @@ internal sealed record WireRequest(DuelSnapshot Snapshot, PromptModel Prompt)
     private static byte B(string value) => byte.Parse(value, CultureInfo.InvariantCulture);
     private static uint U(string value) => uint.Parse(value, CultureInfo.InvariantCulture);
     private static int I(string value) => int.Parse(value, CultureInfo.InvariantCulture);
+}
 }

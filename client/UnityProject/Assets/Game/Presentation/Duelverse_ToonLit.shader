@@ -36,28 +36,27 @@ Shader "Duelverse/ToonLit"
             #pragma target 3.0
             #pragma multi_compile _ _MAIN_LIGHT_SHADOWS _MAIN_LIGHT_SHADOWS_CASCADE
             #pragma multi_compile _ _SHADOWS_SOFT
-            #pragma multi_compile _ _ADDITIONAL_LIGHTS_VERTEX _ADDITIONAL_LIGHTS
             #pragma multi_compile_fog
 
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
 
             CBUFFER_START(UnityPerMaterial)
-                float4 _BaseMap_ST;
-                float4 _BaseColor;
-                float4 _BumpMap_ST;
-                float _BumpScale;
-                float4 _EmissionMap_ST;
-                float4 _EmissionColor;
-                float4 _OcclusionMap_ST;
-                float _OcclusionStrength;
-                float _Metallic;
-                float _Smoothness;
-                float _Dissolve;
-                float _EdgeWidth;
-                float4 _EdgeColor;
-                float _RimStrength;
-                float _NoiseScale;
+                half4 _BaseMap_ST;
+                half4 _BaseColor;
+                half4 _BumpMap_ST;
+                half _BumpScale;
+                half4 _EmissionMap_ST;
+                half4 _EmissionColor;
+                half4 _OcclusionMap_ST;
+                half _OcclusionStrength;
+                half _Metallic;
+                half _Smoothness;
+                half _Dissolve;
+                half _EdgeWidth;
+                half4 _EdgeColor;
+                half _RimStrength;
+                half _NoiseScale;
             CBUFFER_END
 
             TEXTURE2D(_BaseMap); SAMPLER(sampler_BaseMap);
@@ -76,12 +75,12 @@ Shader "Duelverse/ToonLit"
             struct Varyings
             {
                 float4 positionCS : SV_POSITION;
-                float2 uv : TEXCOORD0;
+                half2 uv : TEXCOORD0;
                 float3 positionWS : TEXCOORD1;
-                float3 normalWS : TEXCOORD2;
-                float4 tangentWS : TEXCOORD3;
-                float3 viewDirWS : TEXCOORD4;
-                float fogFactor : TEXCOORD5;
+                half3 normalWS : TEXCOORD2;
+                half4 tangentWS : TEXCOORD3;
+                half3 viewDirWS : TEXCOORD4;
+                half fogFactor : TEXCOORD5;
             };
 
             float Hash13(float3 p)
@@ -130,41 +129,41 @@ Shader "Duelverse/ToonLit"
 
             half4 Frag(Varyings input) : SV_Target
             {
-                float dissolve = saturate(_Dissolve);
-                float noise = 1.0;
-                float threshold = 1.0;
+                half dissolve = saturate(_Dissolve);
+                half noise = 1.0;
+                half threshold = 1.0;
                 if (dissolve > 0.001)
                 {
                     float3 objectPos = mul(unity_WorldToObject, float4(input.positionWS, 1.0)).xyz;
-                    noise = Noise3(objectPos * max(0.01, _NoiseScale));
+                    noise = (half)Noise3(objectPos * max(0.01, _NoiseScale));
                     threshold = dissolve * (1.0 + max(0.0, _EdgeWidth));
                     clip(noise - threshold);
                 }
 
-                float3 normalTS = UnpackNormalScale(SAMPLE_TEXTURE2D(_BumpMap, sampler_BumpMap, input.uv), _BumpScale);
-                float3 bitangent = cross(input.normalWS, input.tangentWS.xyz) * input.tangentWS.w;
-                float3x3 tbn = float3x3(input.tangentWS.xyz, bitangent, input.normalWS);
-                float3 normalWS = normalize(mul(normalTS, tbn));
+                half3 normalTS = UnpackNormalScale(SAMPLE_TEXTURE2D(_BumpMap, sampler_BumpMap, input.uv), _BumpScale);
+                half3 bitangent = cross(input.normalWS, input.tangentWS.xyz) * input.tangentWS.w;
+                half3x3 tbn = half3x3(input.tangentWS.xyz, bitangent, input.normalWS);
+                half3 normalWS = normalize(mul(normalTS, tbn));
 
-                float4 albedo = SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, input.uv) * _BaseColor;
-                float occlusion = lerp(1.0, SAMPLE_TEXTURE2D(_OcclusionMap, sampler_OcclusionMap, input.uv).r, _OcclusionStrength);
+                half4 albedo = SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, input.uv) * _BaseColor;
+                half occlusion = lerp(1.0, SAMPLE_TEXTURE2D(_OcclusionMap, sampler_OcclusionMap, input.uv).r, _OcclusionStrength);
 
                 Light mainLight = GetMainLight(TransformWorldToShadowCoord(input.positionWS));
-                float ndl = saturate(dot(normalWS, mainLight.direction));
-                float toon = floor(ndl * 4.0) / 4.0;
+                half ndl = saturate(dot(normalWS, mainLight.direction));
+                half toon = floor(ndl * 4.0) / 4.0;
                 toon = lerp(0.28, 1.0, toon);
-                float shadow = lerp(1.0, mainLight.shadowAttenuation, 0.85);
-                float3 color = albedo.rgb * (0.18 * occlusion + toon * mainLight.color * shadow);
+                half shadow = lerp(1.0, mainLight.shadowAttenuation, 0.85);
+                half3 color = albedo.rgb * (0.18 * occlusion + toon * mainLight.color * shadow);
 
-                float3 viewDir = normalize(input.viewDirWS);
-                float rim = pow(1.0 - saturate(dot(normalWS, viewDir)), 2.0) * _RimStrength;
+                half3 viewDir = normalize(input.viewDirWS);
+                half rim = pow(1.0 - saturate(dot(normalWS, viewDir)), 2.0) * _RimStrength;
                 color += _EdgeColor.rgb * rim;
 
-                float3 emission = SAMPLE_TEXTURE2D(_EmissionMap, sampler_EmissionMap, input.uv).rgb * _EmissionColor.rgb;
+                half3 emission = SAMPLE_TEXTURE2D(_EmissionMap, sampler_EmissionMap, input.uv).rgb * _EmissionColor.rgb;
                 if (dissolve > 0.001 && _EdgeWidth > 0.0001 && noise < threshold + _EdgeWidth)
                 {
-                    float edge = 1.0 - saturate((noise - threshold) / _EdgeWidth);
-                    float ramp = smoothstep(0.0, 0.05, dissolve);
+                    half edge = 1.0 - saturate((noise - threshold) / _EdgeWidth);
+                    half ramp = smoothstep(0.0, 0.05, dissolve);
                     emission += _EdgeColor.rgb * edge * 4.0 * ramp;
                 }
                 color += emission;

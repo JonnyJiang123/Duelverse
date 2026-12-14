@@ -1,0 +1,20 @@
+12-13 03:43:40.293 26971 26986 I Unity   : DUELVERSE_SETTINGS_RESTART_PHASE1 opened=True saved=True gateway=ws://127.0.0.1:18091/ws
+12-13 03:43:40.293 26971 26986 I Unity   : UnityEngine.DebugLogHandler:Internal_Log(LogType, LogOption, String, Object)
+12-13 03:43:40.293 26971 26986 I Unity   : Duelverse.App.<StageSettingsRestartProbe>d__62:MoveNext()
+12-13 03:43:40.293 26971 26986 I Unity   : UnityEngine.SetupCoroutine:InvokeMoveNext(IEnumerator, IntPtr)
+12-13 03:43:40.293 26971 26986 I Unity   : 
+12-13 03:43:40.828 26971 26986 I Unity   : Quit requested
+12-13 03:43:40.828 26971 26986 I Unity   : UnityApplication::DestroyInstance
+12-13 03:43:41.183 26971 26986 I Unity   : Starting Idle Loop
+12-13 03:43:41.953 26971 26986 I Unity   : UnityApplication::FinalDestroyInstance
+12-13 03:43:42.224 26971 26986 I Unity   : Quitting process
+12-13 03:43:48.278 27112 27112 V Unity   : Context Type: GameActivity
+12-13 03:43:48.282 27112 27126 I Unity   : UnityApplication::CreateInstance
+12-13 03:43:48.282 27112 27126 I Unity   : GameActivity Package Version '4.4.0'
+12-13 03:43:48.282 27112 27126 I Unity   : Starting Game Loop
+12-13 03:43:48.293 27112 27126 I Unity   : Handle cmd APP_CMD_START(11)
+12-13 03:43:48.295 27112 27126 I Unity   : Handle cmd APP_CMD_RESUME(12)
+12-13 03:43:48.305 27112 27126 I Unity   : Handle cmd APP_CMD_WINDOW_INSETS_CHANGED(17)
+12-13 03:43:48.313 27112 27126 I Unity   : Handle cmd APP_CMD_WINDOW_INSETS_CHANGED(17)
+12-13 03:43:48.314 27112 27126 I Unity   : Handle cmd APP_CMD_CONTENT_RECT_CHANGED(5)
+12-13 03:43:48.315 27112 27126 I Unity   : Handle cmd APP_CMD_INIT_WINDOW(1)

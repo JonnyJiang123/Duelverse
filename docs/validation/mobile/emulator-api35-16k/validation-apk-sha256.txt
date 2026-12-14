@@ -1,0 +1,1 @@
+fa6f76f22c72205af09258ecdb944f1fa87cc3a64bc3bc5d0fd6e72eb62d1792  client/UnityProject/Builds/validation-android/DuelverseValidation.apk

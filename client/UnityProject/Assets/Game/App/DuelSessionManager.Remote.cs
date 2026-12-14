@@ -19,11 +19,16 @@ namespace Duelverse.App
         private IDuelBot CreateBot(ICardRepository repository)
         {
             if(aiDifficulty!=WindBotAi)return new HeuristicDuelBot(repository);
-            string worker=FindWindBotWorker();
             string cardsDatabase=Path.Combine(pack.DirectoryPath,"cards.cdb");
+#if UNITY_ANDROID && !UNITY_EDITOR
+            return new InProcessWindBotAdapter(cardsDatabase);
+#else
+            string worker=FindWindBotWorker();
             string dotnet=worker.EndsWith(".dll",StringComparison.OrdinalIgnoreCase)?FindDotnet():null;
             return new WindBotAdapter(dotnet,worker,cardsDatabase,Path.GetDirectoryName(worker),Debug.LogWarning);
+#endif
         }
+#if !UNITY_ANDROID || UNITY_EDITOR
         private static string FindWindBotWorker()
         {
             string streaming=Path.Combine(Application.streamingAssetsPath,"Duelverse","tools","windbot");
@@ -55,6 +60,7 @@ namespace Duelverse.App
             if(executable==null)throw new FileNotFoundException(".NET 8 runtime is required for advanced AI. Run the matching tools/build_windbot_<platform>.sh script once.");
             return executable;
         }
+#endif
         private void CancelRemoteMatch()
         {
             if (remoteMatchRoutine != null) { StopCoroutine(remoteMatchRoutine); remoteMatchRoutine = null; }

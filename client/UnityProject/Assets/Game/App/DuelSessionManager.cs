@@ -46,8 +46,12 @@ namespace Duelverse.App
         private Coroutine remoteMatchRoutine;
         private float remoteFailureSince = -1f;
         private int humanSeat;
+        private bool contentReady;
         private const string BeginnerAi = "beginner";
         private const string WindBotAi = "windbot";
+        public const string DefaultGatewayUrl = "ws://127.0.0.1:8080/ws";
+        private const string GatewayUrlPreference = "Duelverse.RemoteUrl";
+        private const float RemoteReconnectGraceSeconds = 120f;
         public IDuelEngineAdapter Adapter => adapter;
         /// <summary>Main-deck codes passed to the native engine for the current duel.</summary>
         public IReadOnlyList<uint> LastSubmittedPlayerDeck { get; private set; } = Array.Empty<uint>();
@@ -72,6 +76,7 @@ namespace Duelverse.App
         public string AiDifficulty => aiDifficulty;
         public string AiDisplayName => aiDifficulty == WindBotAi ? "进阶 WindBot AI" : "入门 AI";
         public string ActiveOpponentName => bot?.BotName ?? "";
+        public string GatewayUrl => PlayerPrefs.GetString(GatewayUrlPreference, DefaultGatewayUrl);
         public IReadOnlyList<uint> CatalogCardCodes => cardCatalog?.Select(card=>checked((uint)card.Id)).ToArray() ?? Array.Empty<uint>();
 
         public static DuelSessionManager GetOrCreate()
@@ -83,7 +88,10 @@ namespace Duelverse.App
         {
             if (Instance != null && Instance != this) { Destroy(gameObject); return; }
             Instance = this; DontDestroyOnLoad(gameObject); SceneManager.sceneLoaded += SceneLoaded;
+            MobilePowerGovernance.Ensure();
+            MobilePowerGovernance.PauseChanged += OnPowerPauseChanged;
             flow = gameObject.AddComponent<SessionFlowUi>();
+#if !UNITY_ANDROID || UNITY_EDITOR
             // Shipped as well as development builds: tools/verify_windows_wine.sh
             // must be able to run a complete OCGCore duel against the release player.
             if (Environment.GetCommandLineArgs().Contains("-duelverseSmoke")) gameObject.AddComponent<PlayerSmokeRunner>();
@@ -92,15 +100,76 @@ namespace Duelverse.App
             // recovery and the persisted reconnect credential end to end.
             if (Array.IndexOf(Environment.GetCommandLineArgs(), "-duelverseRemoteSmoke") >= 0)
                 gameObject.AddComponent<PlayerRemoteSmokeRunner>();
+#endif
         }
-        private void Start()
+        private IEnumerator Start()
         {
+            if (AndroidContentUnpacker.IsAndroid)
+                flow.ShowMatching("资源校验中…", null);
+            bool installed = false;
+            string installError = null;
+            yield return AndroidContentUnpacker.EnsureInstalled((ok, error) => { installed = ok; installError = error; });
+            if (!installed)
+            {
+                flow.ShowError("内置资源初始化失败：" + (installError ?? "未知错误"), () => { });
+                yield break;
+            }
+            contentReady = true;
             if (SceneManager.GetActiveScene().name == "Lobby") ShowLobbyHome();
         }
         private void OnDestroy()
         {
             if (Instance != this) return;
+            MobilePowerGovernance.PauseChanged -= OnPowerPauseChanged;
             SceneManager.sceneLoaded -= SceneLoaded; StopDuel(); Instance = null;
+        }
+        private void OnPowerPauseChanged(bool paused)
+        {
+            if (!(adapter is RemoteWebSocketAdapter remote) || !remoteSessionActive) return;
+            if (paused)
+            {
+                SaveOnlineSession(remote);
+                return;
+            }
+            remoteFailureSince = -1f;
+            remote.ForceReconnect();
+            flow.ShowBanner("网络重连中…");
+        }
+        public bool SmoothFpsEnabled => MobilePowerGovernance.Instance != null && MobilePowerGovernance.Instance.SmoothMode;
+        public string SmoothFpsLabel => SmoothFpsEnabled ? "性能模式：60 FPS" : "省电模式：30 FPS";
+        public void ToggleSmoothFps()
+        {
+            SetSmoothFps(!SmoothFpsEnabled);
+        }
+        public void SetSmoothFps(bool smooth)
+        {
+            MobilePowerGovernance.Ensure().SetSmoothMode(smooth);
+            if (contentReady && SceneManager.GetActiveScene().name == "Lobby" &&
+                flow != null && !flow.SettingsOpen)
+                ShowLobbyHome();
+        }
+        public bool SetGatewayUrl(string url,out string error)
+        {
+            string candidate=(url ?? "").Trim();
+            if(!Uri.TryCreate(candidate,UriKind.Absolute,out Uri parsed) ||
+                (parsed.Scheme!="ws" && parsed.Scheme!="wss") ||
+                string.IsNullOrWhiteSpace(parsed.Host))
+            {
+                error="连接地址必须是有效的 ws:// 或 wss:// URL";
+                return false;
+            }
+            PlayerPrefs.SetString(GatewayUrlPreference,candidate);
+            PlayerPrefs.Save();
+            error="";
+            return true;
+        }
+        public bool OpenSettings()
+        {
+            if(contentReady==false || SceneManager.GetActiveScene().name!="Lobby" || flow==null) return false;
+            flow.ShowSettings(GatewayUrl,SmoothFpsEnabled,SetSmoothFps,
+                value=>SetGatewayUrl(value,out string error)?"已保存连接地址":error,
+                () => { if(flow.View=="Lobby") ShowLobbyHome(); });
+            return true;
         }
         public void QuickDuel()
         {
@@ -127,6 +196,24 @@ namespace Duelverse.App
             if(replayTheatre!=null){Destroy(replayTheatre.gameObject);replayTheatre=null;}
             StartReplay(replayPath);
         }
+        /// <summary>Returns the exact main/extra payload for a deck choice so
+        /// online rooms and the authoritative worker can resolve user-made
+        /// decks that are not present in the shipped pack.</summary>
+        public bool TryGetDeckPayload(string deckId, out uint[] main, out uint[] extra)
+        {
+            EnsureLobbyData();
+            var deck = deckChoices.FirstOrDefault(candidate => candidate.DeckId == deckId);
+            if (deck == null)
+            {
+                main = Array.Empty<uint>();
+                extra = Array.Empty<uint>();
+                return false;
+            }
+            main = deck.Expanded(DeckSection.Main).ToArray();
+            extra = deck.Expanded(DeckSection.Extra).ToArray();
+            return true;
+        }
+
         public void StartRemoteDuel(string url,string playerId,string displayName,string deckId,
             uint[] deckMain=null,uint[] deckExtra=null)
         {
@@ -145,7 +232,7 @@ namespace Duelverse.App
         }
         private void SceneLoaded(Scene scene, LoadSceneMode mode)
         {
-            if (scene.name == "Lobby") { ShowLobbyHome(); return; }
+            if (scene.name == "Lobby") { if (contentReady) ShowLobbyHome(); return; }
             if (scene.name != "DuelArena" || !launchPending) return;
             launchPending = false;
             try { Initialize(); }
@@ -263,7 +350,7 @@ namespace Duelverse.App
                             Fail(new InvalidOperationException("与服务器的连接已断开：" + (remote.LastError ?? "连接中断")));
                             return;
                         }
-                        if (Time.realtimeSinceStartup - remoteFailureSince > 15f)
+                        if (Time.realtimeSinceStartup - remoteFailureSince > RemoteReconnectGraceSeconds)
                         {
                             Fail(new InvalidOperationException("与服务器的连接已断开：" + (remote.LastError ?? "连接中断")));
                             return;
@@ -273,7 +360,7 @@ namespace Duelverse.App
                     {
                         if (remoteFailureSince < 0f) remoteFailureSince = Time.realtimeSinceStartup;
                         flow.ShowBanner("网络重连中…");
-                        if (Time.realtimeSinceStartup - remoteFailureSince > 15f)
+                        if (Time.realtimeSinceStartup - remoteFailureSince > RemoteReconnectGraceSeconds)
                         {
                             Fail(new InvalidOperationException("与服务器的连接已断开：重连超时"));
                             return;

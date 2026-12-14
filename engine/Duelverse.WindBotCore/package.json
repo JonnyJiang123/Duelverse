@@ -1,0 +1,12 @@
+{
+  "name": "com.duelverse.windbotcore",
+  "version": "0.1.0",
+  "description": "Pure C# in-process WindBot-Ignite policy engine (no UnityEngine dependency).",
+  "displayName": "Duelverse WindBot Core",
+  "author": { "name": "Duelverse" },
+  "schemaVersion": 1,
+  "unity": "6000.3",
+  "dependencies": {
+    "com.duelverse.core": "0.1.0"
+  }
+}

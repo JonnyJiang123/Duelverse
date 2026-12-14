@@ -2,12 +2,12 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using Duelverse.Core;
+using Duelverse.Input;
 using Duelverse.EngineAdapter;
 using Duelverse.Protocol;
 using Duelverse.Presentation;
 using UnityEngine;
 using UnityEngine.EventSystems;
-using UnityEngine.InputSystem;
 using UnityEngine.InputSystem.UI;
 using UnityEngine.UI;
 
@@ -75,7 +75,7 @@ namespace Duelverse.UI
             Synchronize();
             if (current == null) return;
             TickCountdown(Time.unscaledDeltaTime);
-            if (current != null && Mouse.current != null && Mouse.current.rightButton.wasPressedThisFrame) Cancel();
+            if (current != null && MobilePointerInput.BackPressed) Cancel();
         }
         public void Synchronize()
         {
@@ -119,39 +119,48 @@ namespace Duelverse.UI
         private void Respond(int index)
         {
             if (adapter == null || current == null) return;
-            current = null; Close(); adapter.SubmitResponse(DuelResponseDto.Integer(index)); adapter.StepUntilAwaitingOrEnd();
+            var prompt = current; current = null; Close();
+            DuelPromptResponder.TrySubmit(adapter, prompt, DuelResponseDto.Integer(index));
         }
         private void EnsureUi()
         {
             if (canvas != null) return;
             font = UiFontProvider.Create(24);
             var root = new GameObject("Chain Canvas", typeof(RectTransform), typeof(Canvas), typeof(CanvasScaler), typeof(GraphicRaycaster)); root.transform.SetParent(transform, false);
+            root.AddComponent<SafeAreaFitter>();
             canvas = root.GetComponent<RectTransform>(); var c = root.GetComponent<Canvas>(); c.renderMode = RenderMode.ScreenSpaceOverlay; c.sortingOrder = 20;
-            var scaler = root.GetComponent<CanvasScaler>(); scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize; scaler.referenceResolution = new Vector2(1920, 1080);
+            var scaler = root.GetComponent<CanvasScaler>(); scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize; scaler.referenceResolution = new Vector2(1024, 576);
             scaler.matchWidthOrHeight = 0.5f;
             if (EventSystem.current == null) new GameObject("EventSystem", typeof(EventSystem), typeof(InputSystemUIInputModule));
         }
         private void Render()
         {
             ClosePanels(); if (current == null) return;
-            float height = Mathf.Min(800, 280 + ((current.Options.Count + 4) / 5) * 86);
-            expanded = Panel("Chain Response", canvas, new Vector2(900, height));
-            Label(expanded, "是否发动连锁效果？", new Vector2(0, height / 2 - 32), new Vector2(750, 45), 26);
-            stackLabel = Label(expanded, "", new Vector2(0, height / 2 - 105), new Vector2(800, 92), 18);
+            float height = Mathf.Min(470, 240 + ((current.Options.Count + 3) / 4) * 76);
+            expanded = Panel("Chain Response", canvas, new Vector2(800, height));
+            expanded.GetComponent<Image>().enabled = false;
+            var header = Panel("Chain Header", expanded, new Vector2(800, 84));
+            header.anchoredPosition = new Vector2(0, height / 2 - 48);
+            header.GetComponent<Image>().color = new Color(.04f, .07f, .12f, .9f);
+            Label(expanded, "是否发动连锁效果？", new Vector2(0, height / 2 - 28), new Vector2(700, 40), 20);
+            stackLabel = Label(expanded, "", new Vector2(0, height / 2 - 90), new Vector2(740, 70), 14);
             for (int i = 0; i < current.Options.Count; i++)
             {
                 int index = i; var option = current.Options[i];
-                var pos = new Vector2((i % 5 - 2) * 165, height / 2 - 180 - (i / 5) * 86);
-                Button(expanded, NameOf(option.Code) + "\n发动效果 " + (i + 1), pos, new Vector2(156, 70), () => Choose(index));
+                var pos = new Vector2((i % 4 - 1.5f) * 180, height / 2 - 160 - (i / 4) * 76);
+                Button(expanded, NameOf(option.Code) + "\n发动效果 " + (i + 1), pos, new Vector2(160, 70), () => Choose(index));
             }
-            status = Label(expanded, "", new Vector2(0, -height / 2 + 65), new Vector2(300, 36), 20);
-            Button(expanded, "隐藏窗口查看盘面", new Vector2(-220, -height / 2 + 25), new Vector2(220, 42), () => SetHidden(true));
-            if (!current.Forced) Button(expanded, "不发动（右键）", new Vector2(220, -height / 2 + 25), new Vector2(220, 42), Cancel);
-            collapsed = Panel("Chain Minimized", canvas, new Vector2(480, 65));
-            collapsed.anchorMin = collapsed.anchorMax = new Vector2(0, .5f); collapsed.anchoredPosition = new Vector2(240, 0);
-            miniature = Label(collapsed, "", new Vector2(-100, 0), new Vector2(210, 42), 18);
-            Button(collapsed, "恢复", new Vector2(80, 0), new Vector2(105, 42), () => SetHidden(false));
-            if (!current.Forced) Button(collapsed, "不发动", new Vector2(190, 0), new Vector2(100, 42), Cancel);
+            var footer = Panel("Chain Footer", expanded, new Vector2(800, 74));
+            footer.anchoredPosition = new Vector2(0, -height / 2 + 32);
+            footer.GetComponent<Image>().color = new Color(.04f, .07f, .12f, .9f);
+            status = Label(expanded, "", new Vector2(0, -height / 2 + 58), new Vector2(300, 34), 16);
+            Button(expanded, "隐藏窗口查看盘面", new Vector2(-205, -height / 2 + 26), new Vector2(240, 60), () => SetHidden(true));
+            if (!current.Forced) Button(expanded, "不发动（返回键）", new Vector2(205, -height / 2 + 26), new Vector2(240, 60), Cancel);
+            collapsed = Panel("Chain Minimized", canvas, new Vector2(560, 80));
+            collapsed.anchorMin = collapsed.anchorMax = new Vector2(0, .5f); collapsed.anchoredPosition = new Vector2(280, 0);
+            miniature = Label(collapsed, "", new Vector2(-130, 0), new Vector2(240, 60), 15);
+            Button(collapsed, "恢复", new Vector2(70, 0), new Vector2(120, 64), () => SetHidden(false));
+            if (!current.Forced) Button(collapsed, "不发动", new Vector2(200, 0), new Vector2(120, 64), Cancel);
             SetHidden(hidden); UpdateLabels();
         }
         private void UpdateLabels()
@@ -176,7 +185,7 @@ namespace Duelverse.UI
         private void Button(Transform parent, string title, Vector2 position, Vector2 size, Action action)
         {
             var rect = Panel(title, parent, size); rect.anchoredPosition = position; rect.GetComponent<Image>().color = new Color(.16f, .28f, .38f);
-            var button = rect.gameObject.AddComponent<Button>(); button.onClick.AddListener(() => action()); Label(rect, title, Vector2.zero, size, 17);
+            var button = rect.gameObject.AddComponent<Button>(); button.onClick.AddListener(() => action()); Label(rect, title, Vector2.zero, size, 16);
         }
         private void Close() { ClosePanels(); hidden = false; }
         private void ClosePanels()

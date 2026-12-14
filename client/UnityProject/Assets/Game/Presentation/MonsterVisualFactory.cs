@@ -9,8 +9,8 @@ namespace Duelverse.Presentation
     /// <summary>Creates presentation objects only; card identity and visibility are supplied by the caller.</summary>
     public sealed class MonsterVisualFactory : MonoBehaviour
     {
-        private static readonly Dictionary<(int Source, uint CardId), Material> gpuCompatibleMaterials =
-            new Dictionary<(int Source, uint CardId), Material>();
+        private static readonly Dictionary<(string Source, uint CardId), Material> gpuCompatibleMaterials =
+            new Dictionary<(string Source, uint CardId), Material>();
         private static Material toonTemplate;
         private static MonsterGalleryCatalog galleryCatalog;
         private readonly Dictionary<GameObject,AsyncOperationHandle<GameObject>> addressableInstances =
@@ -207,7 +207,11 @@ namespace Duelverse.Presentation
         }
         private static Material GetGpuCompatibleMaterial(Material source, uint cardId)
         {
-            var key = (source.GetInstanceID(), cardId);
+            // Cache by stable source-material name instead of instance ID:
+            // every Instantiate of a catalog prefab creates a fresh material
+            // instance ID, so instance-ID keys would grow the process-wide
+            // cache on every lobby preview rebuild.
+            var key = (source.name, cardId);
             if (gpuCompatibleMaterials.TryGetValue(key, out Material cached) && cached != null)
                 return cached;
             if (toonTemplate == null) toonTemplate = Resources.Load<Material>("DuelverseToon");

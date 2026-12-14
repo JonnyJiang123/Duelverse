@@ -19,6 +19,11 @@ namespace Duelverse.App
     {
         public static string FindContentRoot()
         {
+#if UNITY_ANDROID && !UNITY_EDITOR
+            string unpacked = AndroidContentUnpacker.Root;
+            if (Directory.Exists(Path.Combine(unpacked, "packs"))) return unpacked;
+            throw new DirectoryNotFoundException("Android content bundle has not been unpacked yet.");
+#else
             string packaged = Path.Combine(Application.streamingAssetsPath, "Duelverse");
             if (Directory.Exists(Path.Combine(packaged, "packs"))) return packaged;
 #if UNITY_EDITOR
@@ -26,6 +31,7 @@ namespace Duelverse.App
             if (Directory.Exists(Path.Combine(local, "packs"))) return local;
 #endif
             throw new DirectoryNotFoundException("Duelverse card pack is missing.");
+#endif
         }
 
         public static DuelDeckDefinition ToDefinition(CardDeck deck)

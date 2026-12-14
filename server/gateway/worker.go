@@ -217,6 +217,26 @@ func (s *workerSupervisor) submit(
 	})
 }
 
+func (s *workerSupervisor) resync(roomID string) error {
+	s.mu.Lock()
+	process := s.rooms[roomID]
+	s.mu.Unlock()
+	if process == nil {
+		return errors.New("duel worker is not running")
+	}
+	return process.send(struct {
+		SchemaVersion int    `json:"schemaVersion"`
+		CommandID     string `json:"commandId"`
+		Type          string `json:"type"`
+		RoomID        string `json:"roomId"`
+	}{
+		SchemaVersion: proto.SchemaVersion,
+		CommandID:     "worker-resync-" + roomID + "-" + fmt.Sprint(time.Now().UnixNano()),
+		Type:          "resync",
+		RoomID:        roomID,
+	})
+}
+
 func (s *workerSupervisor) hasRoom(roomID string) bool {
 	s.mu.Lock()
 	defer s.mu.Unlock()

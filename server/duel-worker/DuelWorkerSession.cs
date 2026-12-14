@@ -83,6 +83,17 @@ public sealed partial class DuelWorkerSession : IDisposable
         return EmitSnapshots(command.RoomId, start.Players);
     }
 
+    public IReadOnlyList<WorkerEventBatch> Resync(WorkerCommand command)
+    {
+        if (adapter == null) throw new InvalidOperationException("Duel has not started.");
+        // Re-emit the current authoritative snapshot and pending prompt so a
+        // reconnecting viewer can resume without waiting for the next action.
+        var batches = EmitSnapshots(command.RoomId, players);
+        Console.Error.WriteLine("DUEL_WORKER_RESYNC prompt=" + (prompt == null ? "none" : PromptPlayer(prompt).ToString()) +
+            " sequence=" + sequence + " batches=" + batches.Count);
+        return batches;
+    }
+
     public IReadOnlyList<WorkerEventBatch> Submit(WorkerCommand command)
     {
         if (adapter == null) throw new InvalidOperationException("Duel has not started.");

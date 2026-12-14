@@ -1,171 +1,151 @@
-# Duelverse — 开源全 3D 电影级演出卡牌决斗游戏（从 0 到 1 设计与实施全书）
+# Duelverse — 开源全 3D 电影级演出移动端卡牌决斗游戏（从 0 到 1 设计、实施与迁移全书）
 
 > **用一句话讲清楚我们要做什么：**
-> 复用已经过上万张卡牌验证的开源决斗规则引擎（Project Ignis `OCGCore`），用 **Unity 6 LTS + URP（Metal）** 从零打造一个**全 3D 怪兽实体化登场 + 《斗罗大陆：魂师对决》级别电影运镜技能演出**的策略卡牌游戏。
-> **本仓库的所有设计、代码脚手架规范、命令与资产流水线，均严格按最低硬件门槛 —— MacBook Pro M1 Pro（16GB 统一内存 + 512GB SSD）验证可行，零基础开发者（小白）按本手册照着做即可从 0 到 1 跑通完整可玩作品。**
+> 复用经过上万张卡牌验证的开源决斗规则引擎（Project Ignis `OCGCore` v11.0），用 **Unity 6 LTS + URP Mobile（Vulkan / OpenGL ES 3.2）+ Android `arm64-v8a` IL2CPP** 打造一款**全 3D 怪兽实体化登场 + 电影级运镜必杀演出**的开源移动端策略卡牌游戏（**Android 首发，预留 iOS 扩展**）。
+> **本仓库文档覆盖从 0 到 1 的全套架构，以及基于当前 PC 可运行基线（`9ebf6bc`）向 Android 移动端 100% 功能复用迁移的完整方案与验证数据集；全部开发与交叉编译仍严格可在个人 MacBook Pro M1 Pro（16GB+512GB）上免费跑通。**
 
 ---
 
-## 1. 为什么做 Duelverse？（与原初步设想的核心差异）
+## 1. 为什么做 Duelverse？（移动端核心竞争力与极简架构）
 
-市面上已有的开源决斗模拟器（如 EDOPro、YGOPro）规则极全，但视觉还停留在"2D 平面卡片贴图碰碰车"；而《Master Duel》虽有精致特效，却依旧以 2D 立绘卡图为主且完全闭源。我们希望打破这一局限：
+市面上成熟的开源决斗模拟器虽然规则极全，但移动端普遍仍以“2D 贴图碰撞”或老旧协议为主；而商业大作完全闭源且包体动辄数 GB。Duelverse 面向中端手机实现了四大突破：
 
-1. **硬核规则不重造轮子**：站在 `edo9300/ygopro-core`（OCGCore v11.0）和 Lua 卡牌脚本生态的肩膀上，避免用 3 年时间从头踩游戏王几千条连锁、时点、诱发、伤害步骤的规则深坑。
-2. **全 3D 实体化与电影级战斗演出**：怪兽召唤不再是一张纸片拍在桌上，而是 3D 模型破阵降临；发动必杀技时自动切入 Cinemachine 特写镜头、VFX Graph GPU 粒子光束、音效与顿帧冲击。
-3. **不搞重资产死胡同**：不幻想第一天就给 10,000 张卡全做独立 3D 模型，而是设计**三级视觉降级呈现（英雄专属 3D → 通用骨架模板 3D → 3D 立体全息投影卡）**，保证卡池 100% 永远可玩，核心王牌怪兽拥有顶级演出。
-4. **全面适配 MacBook M1 Pro (16+512) 个人开发与 AI Coding**：我们通过深度源码验证，修正了原调研中 5 个会让小白在 M1 Pro 上直接卡死的工程暗坑（详见 [01-research-and-adr.md](docs/01-research-and-adr.md)）。
+1. **硬核规则 100% 开源复用**：站在 `edo9300/ygopro-core`（OCGCore v11.0）与 `WindBot-Ignite` 的肩膀上，用 NDK 编译的 `libocgcore.so` 与进程内纯 C# `Duelverse.WindBotCore` 直接编入移动端原生包，零删减保留 MR5 全部复杂规则与高智商 AI。
+2. **全 3D 实体化与可中断电影演出**：怪兽召唤破阵降临，必杀技带运镜、粒子爆发、音效与顿帧；攻宣蓄力支持被对手陷阱即时连锁打断消散，并配触控三档倍速与一键跳过。
+3. **三级降级保底 100% 卡池可玩**：`Tier 1 英雄专属 3D` → `Tier 2 骨架模板 3D` → `Tier 3 3D 全息立体卡`，同时支持 Android SAF 导入外部卡包（BYOC）而不内置侵权资源。
+4. **极限轻量化手游级优化（512MB / 20% / 1GB）**：从 PC 的通用高配冗余做彻底瘦身——消灭 70MB WindBot 子进程、全量池化 Shuriken 特效替代 VFX Compute、SDR+ASTC+半精度 Toon Shader、`30 FPS` 默认省电与静态 `OnDemandRendering`，让重度 3D 卡牌决斗在中端手机上也能保持超低功耗与极小体积。
 
 ---
 
 ## 2. 完整文档导航（建议按顺序阅读）
 
-| 文档路径 | 核心内容 | 适合谁/何时读 | 预计阅读 |
-| :--- | :--- | :--- | :--- |
-| [AGENTS.md](AGENTS.md) | **AI Coding 助手协作铁律**：模块依赖禁令、协议版本红线、M1 Pro 性能红线与单任务推进规范 | 使用 Cursor / Claude / Codex / Antigravity 辅助编码前必读 | 10 分钟 |
-| [docs/01-research-and-adr.md](docs/01-research-and-adr.md) | **前期深度调研与架构决策 (ADR)**：上游开源项目实测评估、原方案 5 大工程暗坑与根治方案、6 份 ADR、个人预算模型 | 立项开工前必读，彻底理解"为什么这样选型" | 25 分钟 |
-| [docs/02-product-and-prototype.md](docs/02-product-and-prototype.md) | **产品功能设计与逐屏原型**：MVP~V2.0 功能矩阵、决斗主循环、6 大页面 ASCII 线框图、**原创 24 张开源新手卡包《星界起源》及 2 套演示卡组** | 产品策划、做 UI 和配演示卡组前必读 | 30 分钟 |
-| [docs/03-macro-architecture.md](docs/03-macro-architecture.md) | **宏观技术架构与扩展设计**：6 层系统架构、单机→联机两阶段演进、规则态与演出态双轨解耦、`.asmdef` 隔离图、5 大扩展插槽、信息迷雾防作弊 | 搭仓库骨架、写核心接口前必读 | 25 分钟 |
-| [docs/04-micro-implementation-engine.md](docs/04-micro-implementation-engine.md) | **微观实现（上）：规则引擎、协议与数据层**：M1 Pro 环境搭建、`libocgcore.dylib` arm64 编译脚本、C# P/Invoke 生产级桥接代码、v11.0 二进制解包、SQLite DDL 与 Lua 卡脚本示例 | Phase 0 ~ Phase 1 编码核心参考书 | 45 分钟 |
-| [docs/05-micro-implementation-3d-presentation.md](docs/05-micro-implementation-3d-presentation.md) | **微观实现（下）：3D 场景、演出引擎、资产管线与联机**：决斗盘空间坐标、URP Metal 配置、`PresentationDirector` 攻宣中断状态机、Blender CLI 自动质检脚本、AI 对战与 Go 联机 | Phase 2 ~ Phase 5 编码与做 3D 资产核心参考书 | 45 分钟 |
-| [docs/06-qa-and-acceptance.md](docs/06-qa-and-acceptance.md) | **质量保障与验收标准**：四层测试金字塔、M1 Pro 量化性能红线（60FPS / <3GB 内存）、Phase 0~5 逐阶段 Gate 准出清单、开源合规审查表 | 每个阶段收尾与验收时逐条打勾 | 20 分钟 |
-| [docs/07-implementation-todolist.md](docs/07-implementation-todolist.md) | **从 0 到 1 保姆级 TodoList**：涵盖 Phase 0 ~ Phase 5 共 42 条精细可执行任务（含前置条件、完成标志、小白避坑与 AI Prompt 模板） | **日常施工总台账**，每做完一条勾一条 | 按天执行 |
+| 文档路径 | 核心内容 | 适合谁/何时读 |
+| :--- | :--- | :--- |
+| [AGENTS.md](AGENTS.md) | **AI Coding 助手与开发者铁律**：`.asmdef` 单向隔离、v11.0 协议、Android P/Invoke 与 16KB 页规范、**512MB/20%/1GB 移动端红线** | 使用 AI 编程或改动任何代码前必读 |
+| [docs/01-research-and-adr.md](docs/01-research-and-adr.md) | **前期深度调研与架构决策 (ADR-001~007)**：上游开源评估、移动端 6 大工程暗坑排雷、手机端低占用极限决策 | 立项开工、理解移动端技术选型原因 |
+| [docs/02-product-and-prototype.md](docs/02-product-and-prototype.md) | **移动端产品功能与横屏触控原型**：MVP~V2.0 矩阵、决斗主循环、**6 大移动端横屏（含刘海/安全区）交互线框图**、24 张原创卡《星界起源》 | 做 UI 交互重构与手势适配前必读 |
+| [docs/03-macro-architecture.md](docs/03-macro-architecture.md) | **宏观技术架构与扩展设计**：移动端六层架构、单机→联机演进、双轨防中断解耦、`.asmdef` 隔离图、5 大扩展插槽、信息迷雾 | 搭模块边界、核对依赖方向前必读 |
+| [docs/04-micro-implementation-engine.md](docs/04-micro-implementation-engine.md) | **微观实现（上）：Android NDK 编译、P/Invoke、协议与数据库**：M1 Pro 开发环境、NDK 编译 `libocgcore.so` & `libsqlite3.so`（16KB 页对齐）、IL2CPP 桥接、v11.0 二进制表、DDL 与 Lua 脚本 | 编译底层 `.so` 与接入引擎/协议必读 |
+| [docs/05-micro-implementation-3d-presentation.md](docs/05-micro-implementation-3d-presentation.md) | **微观实现（下）：URP Mobile 决斗场、演出状态机、低面资产管线与进程内 AI**：720p–900p URP SDR 参数、池化 Shuriken VFX、Blender CLI 移动端减面、进程内 WindBot、手机弱网联机 | 调优画面、特效、模型与 AI 联机必读 |
+| [docs/06-qa-and-acceptance.md](docs/06-qa-and-acceptance.md) | **质量保障与移动端验收标准**：五层测试金字塔、**RAM ≤ 512MB / CPU ≤ 20% / Disk ≤ 1GB 量化红线**、Phase 0–5 与 Phase M Gate 准出清单、APK/AAB 合规审查 | 阶段收尾与真机 ADB 验收打勾 |
+| [docs/07-implementation-todolist.md](docs/07-implementation-todolist.md) | **从 0 到 1 及移动端迁移 TodoList**：涵盖已完成的跨平台基座 `T-0.1~T-5.5`（42 项）与移动端迁移冲刺 **`T-M.1~T-M.12`（12 项）** | 日常施工总台账 |
+| [docs/11-pc-to-mobile-migration-plan.md](docs/11-pc-to-mobile-migration-plan.md) | **⭐ PC 到移动端 100% 功能复用迁移方案**：现有 16,848 行代码盘点、20 项功能对等方案、8 大技术模块逐文件改动蓝图、内存/CPU/磁盘三账精确拆解与四阶段里程碑 | **当前 PC→Android 落地施工唯一核心蓝图** |
+| [docs/12-mobile-verification-test-cases.md](docs/12-mobile-verification-test-cases.md) | **⭐ 移动端迁移验证数据与 52 条可执行测试用例集**：测试机矩阵、ADB 遥测口径、功能/内存/CPU/磁盘/触控/生命周期 7 大套件、PC vs Mobile 量化对比与发版门禁 `M-CHK-01~10` | **移动端真机测试与压测放行执行手册** |
+| [docs/08-acceptance-audit-and-remediation.md](docs/08-acceptance-audit-and-remediation.md) / [09](docs/09-remediation-acceptance-audit.md) / [10](docs/10-r3-acceptance-audit.md) | **PC 基线阶段历史验收与整改归档**：记录本仓库底层引擎、规则、3D 演出与联机基座演进过程的历史实测报告 | 仅作历史演变参考 |
 
 ---
 
-## 3. 最低硬件基准与资源总预算（MacBook Pro M1 Pro 16+512）
+## 3. 运行时极低资源预算与个人开发主机基准
 
-本方案把 **MacBook Pro 14"/16" M1 Pro（16GB 统一内存 + 512GB SSD，macOS Apple Silicon `arm64`）** 定为硬性下限验证环境。只要你的电脑不低于这个配置，就能完整走完所有开发、调试、打包流程：
+### 3.1 手机端（Android 首发）硬性运行指标
+
+以 **主流中端 Android 手机（骁龙 778G 同级、6GB RAM、Android 11–15、64 位 `arm64-v8a`）** 为基准验证目标：
+
+| 指标项 | 硬性不可突破上限 | 推荐日常目标 | 核心实现保障 |
+| :--- | :--- | :--- | :--- |
+| **运行内存 (Total PSS)** | **≤ 512 MB** | **320–400 MB**（峰值 ≤ 460 MB） | URP SDR、ASTC 6x6/8x8 贴图、OS 字体优先、单层池化 Shuriken、进程内 WindBot、退大厅即刻释放 Addressables；10 局增长 **≤ +30 MB** |
+| **CPU 占用（8 核归一化）** | **≤ 20%**（`Raw% / Cores`） | 静止 ≤ 6%，对局 10%–15% | 默认 **30 FPS 省电模式**（设置可切 60 FPS）、静态 UI 启用 `OnDemandRendering`、禁用自动物理步进与 VFX Compute、切后台 **≤ 1%** |
+| **总磁盘占用** | **≤ 1 GB (1,024 MB)** | APK ≤ 80 MB；装机+运行 ≤ 350 MB | 剥离 70MB WindBot 独立运行时与 `PoC/` 资产，Android NDK `.so` 裁剪；内置 BYOC + 回放 + 缓存强制 **≤ 512 MB 硬配额** |
+| **渲染批次与加载** | **Batches ≤ 90**；冷启 ≤ 5 秒 | Batches 45–75 | URP `StoreActions=Discard`、Shader 变体裁剪、SRP Batcher 启用 |
+
+### 3.2 个人开发与编译工作站基准（MacBook Pro M1 Pro 16+512）
 
 | 资源项 | 预算上限 | 说明与防爆盘策略 |
 | :--- | :--- | :--- |
-| **开发工具链总磁盘** | **约 28 GB ~ 35 GB** | Unity Hub + Unity 6 LTS (~11GB) + Xcode Command Line Tools (~2.5GB，**切勿安装 35GB 完整版 Xcode**) + Blender LTS (~0.9GB) + VS Code & .NET SDK (~2GB) + 仓库与 Unity `Library/` 缓存 (~10–15GB) |
-| **16GB 统一内存分配** | **运行时留足 2.5GB 安全余量** | macOS 系统 (~4.5GB) + Unity 6 Editor (~4.5GB) + VS Code & 终端 (~2.0GB) + 浏览器/文档 (~2.5GB)。**不在本地部署 24GB 显存需求的 AI 3D 大模型** |
-| **3D 客户端运行指标** | **1080p 60 FPS / 内存 < 3 GB** | 独立包运行时内存控制 < 3GB，Draw Calls < 200，场上单只英雄级怪兽 ≤ 25,000 三角面，贴图上限 1024×1024 ASTC/DXT 压缩 |
-| **前期资金预算** | **¥0 起（可选 ¥500~¥3,000）** | Phase 0~1 全程使用免费开源软件与 CC0 3D 资源（¥0）；Phase 3 引入独创高精怪兽时可使用云端 AI 3D 免费额度或按小时租卡 |
+| **开发工具链总磁盘** | **约 34 GB ~ 38 GB** | Unity Hub + Unity 6 LTS + **`Android Build Support (OpenJDK + SDK + NDK)`** (~14GB) + `xcode-select` (~2.5GB，**严禁装 35GB Xcode**) + `android-platform-tools` (`adb`) + Blender LTS (~0.9GB) + VS Code & .NET 8 SDK (~2GB) + 仓库与 `Library/` 缓存 (~10GB) |
+| **16GB 统一内存分配** | **留足 ≥ 2GB 余量** | macOS (~4.5GB) + Unity 6 Editor (~4.5GB) + VS Code & 终端 (~2.0GB)；不在本地运行重型 AI 3D 模型 |
+| **前期资金预算** | **¥0 起（可选 ¥500~¥3,000）** | 开源工具链 + CC0 资产 + 本地 APK 真机调试全程 ¥0；仅 Phase 3 云端生模或 Phase 5 云测服按需付费 |
 
 ---
 
-## 4. 最终收敛技术栈总表（附 5 大核心修正对照）
+## 4. 技术栈总表（PC 基线 → Android 移动端收敛）
 
-相比原调研对话中的初步草稿，我们在查验上游源码与 macOS Apple Silicon 实情后做了以下 **5 项关键修正**：
-
-| 模块 | 原调研草案 | **Duelverse 最终实操方案（修正后）** | 为什么必须这样改？ |
+| 模块 | 已验证 PC 基线组件 | **移动端（Android 优先）最终落地方案** | 复用率 & 收益 |
 | :--- | :--- | :--- | :--- |
-| **规则引擎编译与加载** | `OCGCore.dll`（Windows 视角） | `edo9300/ygopro-core` v11.0 + **Premake5 编译 `libocgcore.dylib` (`arm64`) + `codesign` 自签名** | 原方案没写 Premake5 构建链路和 macOS arm64 的 `MonoPInvokeCallback` / `GCHandle` 规范，M1 Pro 上直接加载 `.dll` 会直接报错崩溃 |
-| **决斗协议版本** | 混提 MDPro3 / YGOProUnity 与 EDOPro | **严格锁定 `edo9300` v11.0 协议**（定长分帧、`uint32` count、`uint64` race/desc） | 老 YGOPro（Fluorohydride，如 YGOProUnity）使用 8-bit 协议且结构体布局不同，照抄其 C# 解包代码会内存错位 |
-| **3D 怪兽 AI 生成** | 本地跑 TRELLIS.2（要求 24GB NVIDIA GPU） | **Phase 0–1 用 CC0 模型；Phase 2–3 用云端 API（混元 3D/Tripo/Replicate UniRig）+ M1 Pro 本地 Blender CLI 自动化质检** | 16GB 统一内存的 Mac M1 Pro 没有 CUDA，本地硬跑 24GB 模型必定 OOM 内存溢出卡死 |
-| **版权与开源合规** | 仅提示注意游戏王 IP，未配开源卡池 | **内置 100% 原创开源 24 卡包《星界起源》 + BYOC 外挂卡包加载 + `IDuelEngineAdapter` 抽象层** | 既保证仓库克隆即可合法运行不侵权，又明确标注 `edo9300/ygopro-core` 为 **AGPL-3.0-or-later**（而非 MIT） |
-| **IDE 与构建环境** | 默认 Windows 开发习惯 | **VS Code + C# Dev Kit + .NET 8/9 SDK (`osx-arm64`) + `xcode-select --install`** | 比完整版 Xcode 省出 32GB 固态空间，对 16GB 内存更加友好 |
+| **规则引擎与数据** | `libocgcore.dylib` + 系统 `sqlite3` + `OcgNative.cs` | NDK 编译 `arm64-v8a` **`libocgcore.so` + `libsqlite3.so`**（含 **16KB 页对齐**） | **P/Invoke 桥接与 139+ 单元测试 100% 复用** |
+| **协议与权威状态** | `Duelverse.Protocol` / `Duelverse.Core` | 纯 C# 代码 **零改直接编入 IL2CPP**；新增首启 `content-bundle.zip` 热解压 | **98%–100% 复用**，绕开 Android `jar://` 只读限制 |
+| **高智商人机 AI** | 70MB 外部进程 `Duelverse.WindBotWorker` | 重构为纯 C# 进程内库 **`Duelverse.WindBotCore` (`InProcessWindBotAdapter`)** | **100% 复用 ExecutorBase，立省 70MB 包体与 ~60MB 内存** |
+| **3D 渲染与特效** | URP PC HDR + VFX Graph Compute + 双层粒子 | **URP Mobile SDR + `Mobile_RPAsset`** + 半精度 `ToonLit` + **单层对象池化 Shuriken (≤ 600 粒子)** | 保留全部演出语义与中断机制，**省去 40–65MB 内存与高 GPU 功耗** |
+| **交互与屏幕适配** | 键鼠 (`Mouse.current` / 右键 / WASD / Hover) | **统一触控层 `MobilePointerInput` + `SafeAreaFitter` + 横屏锁定** + 长按/点击详情、双指捏合与环绕 | **保留 100% 6 大界面与交互功能** |
+| **字体与音视频** | 7.9MB 整包字体 + 1280×800 RT + 每次现算销毁立体声 Clip | **Android 系统 CJK 字体优先**（+ 可选 1.4MB 子集）+ 按需低分 RT + **22kHz 单声道缓存音效** | 字体内存与音频内存及 GC 大幅下降 75%+ |
+| **省电与网络治理** | 无上限 FPS / 固定桌面物理 / 桌面断线逻辑 | **`MobilePowerGovernance`**：默认 30 FPS（可选 60）、静态降渲染、禁用自动 PhysX、切后台休眠 & 120s 重连 | **将整机归一化 CPU 牢牢压在 ≤ 20% 红线内** |
 
 ---
 
-## 5. 从 0 到 1 实施路线图（24 周渐进式闭环）
+## 5. 从 0 到 1 与移动端迁移总路线图
 
 ```mermaid
 flowchart LR
-    P0["Phase 0: 环境通电与三项 PoC<br/>(第1-3周: dylib + C#控制台 + 1只3D演出)"] --> P1["Phase 1: 纯逻辑引擎闭环<br/>(第4-7周: 协议解包 + 24张原创卡 + 100局单测)"]
-    P1 --> P2["Phase 2: 3D决斗场可玩版<br/>(第8-12周: URP盘面 + 交互 + 完整打完1局)"]
-    P2 --> P3["Phase 3: 电影演出与资产管线<br/>(第13-17周: 攻宣中断状态机 + Blender CLI)"]
-    P3 --> P4["Phase 4: 卡组/回放/WindBot<br/>(第18-21周: 卡组编辑 + .dvr回放 + BYOC卡包)"]
-    P4 --> P5["Phase 5: 联机与开源发版<br/>(第22-24周: Go网关 + DuelWorker + 60FPS调优)"]
+    P04["Phase 0~4 (已完成基座)\nOCGCore v11 + 24原创卡 + 3D演出 + 图鉴/构筑/回放/BYOC/WindBot"] --> P5["Phase 5 (已完成联机底座)\nGo Gateway + DuelWorker + 信息迷雾 + 139单测"]
+    P5 --> M1["Phase M-1: 原生与AI基座\n(.so 16KB对齐 + 进程内WindBot + APK解压)"]
+    M1 --> M2["Phase M-2: 触控交互与UI\n(SafeArea + 9处键鼠→全触控适配)"]
+    M2 --> M3["Phase M-3: 极限低占用调优\n(URP Mobile/ASTC/池化VFX/字体/30FPS降耗)"]
+    M3 --> M4["Phase M-4: 真机ADB验证放行\n(512MB / 20%CPU / 1GB盘 52项用例通关)"]
 ```
 
 ---
 
 ## 6. 开源合规与版权红线声明
 
-1. **规则引擎与脚本许可证**：`edo9300/ygopro-core`（OCGCore）与 `ProjectIgnis/CardScripts` 采用 **GNU Affero General Public License v3.0 or later (AGPL-3.0-or-later)**。若项目直接分发或通过网络服务向用户提供基于该引擎的对战功能，需履行 AGPL-3.0 源码公开义务（如需商业闭源，详见 [01-research-and-adr.md](docs/01-research-and-adr.md) 中的 `IDuelEngineAdapter` 替换方案）。
-2. **严禁打包受版权保护的第三方资产**：本开源仓库**绝不包含**任何 Konami 官方卡牌卡图、Master Duel 抽取模型/贴图/音效或任何闭源商业游戏资源。
-3. **内置演示内容完全原创**：内置《星界起源 / Astral Genesis》24 张卡牌数据、Lua 效果脚本及搭配 CC0 3D 资产均可供任何开发者自由学习、修改和再分发。
+1. **规则引擎与 AI 许可证**：`edo9300/ygopro-core`（OCGCore）与 `ProjectIgnis/CardScripts` / `WindBot-Ignite` 采用 **AGPL-3.0-or-later**。Android APK/AAB 与服务端向用户提供对局时，须完整保留 `THIRD_PARTY_NOTICES.md`、`notices/` 清单及源码获取声明。
+2. **原生 SQLite 许可证**：Android 随包分发的 `libsqlite3.so` 由 SQLite 3.54.1 Public Domain 源码编译，无额外专利/传染约束。
+3. **严禁打包侵权资产**：仓库与安装包**绝不包含** Konami 官方卡图、Master Duel 模型/音效；外部第三方卡池仅通过用户本地 BYOC 导入，不随 APK 分发。
 
 ---
 
-## 7. 现在从哪里开始？（小白第一天行动指南）
+## 7. 现在从哪里开始？
 
-1. 打开 [docs/01-research-and-adr.md](docs/01-research-and-adr.md) 花 20 分钟搞懂技术底座与避坑原理。
-2. 翻开 [docs/04-micro-implementation-engine.md](docs/04-micro-implementation-engine.md) 第 4.1 节，在你的 MacBook M1 Pro 上安装工具链。
-3. 打开 [docs/07-implementation-todolist.md](docs/07-implementation-todolist.md)，从 **`T-0.1`** 开始，一步一个脚印把第一块里程碑敲出来！
+1. **若你要理解为什么这样设计与移动端预算拆解**：先读 [docs/01-research-and-adr.md](docs/01-research-and-adr.md) 与 [docs/11-pc-to-mobile-migration-plan.md](docs/11-pc-to-mobile-migration-plan.md)。
+2. **若你要在 MacBook M1 Pro 上准备 Android 构建与真机调试环境**：按 [docs/04-micro-implementation-engine.md](docs/04-micro-implementation-engine.md) 第 4.1–4.2 节安装 Android 工具链与编译 `.so`。
+3. **若你要立即动手推进当前仓库的 PC→Android 迁移**：打开 [docs/07-implementation-todolist.md](docs/07-implementation-todolist.md)，从 **`T-M.1`** 开始按序执行，并用 [docs/12-mobile-verification-test-cases.md](docs/12-mobile-verification-test-cases.md) 逐项真机验证！
 
-## 8. 从 Clean Clone 构建与验证
+---
 
-以下步骤以 Apple Silicon macOS 为构建主机。Unity 必须安装 **6000.3.30f1**、**Mac Build Support (Mono/IL2CPP)** 和 **Windows Build Support (Mono)**。仓库锁定两个 Git 子模块，因此首次克隆必须递归拉取。
+## 8. 从 Clean Clone 构建与验证（Android 首选 + 本地回归）
+
+以下以 Apple Silicon macOS（M1 Pro）作为构建主机，目标设备为 **Android `arm64-v8a` 手机**（推荐同时安装 Android Build Support、NDK 与 `adb`）：
 
 ```sh
-# 第一次准备开发机
-brew install premake mingw-w64 python@3.12
+# 1. 准备开发与交叉编译环境（切勿装 35GB Xcode）
 xcode-select --install
-~/.unity/bin/unity preflight
+brew install premake git git-lfs sqlite python@3.12 mingw-w64 android-platform-tools
+# 通过 Unity Hub 为 6000.3.30f1 安装: Android Build Support (OpenJDK + Android SDK & NDK)
 
-# 从全新目录取得完整源码
+# 2. 克隆完整源码（含 ocgcore 与 windbot-ignite 子模块）并检查环境
 git clone --recurse-submodules <repository-url> Duelverse-clean
 cd Duelverse-clean
-tools/check_env_macos.sh
-```
+tools/check_env_android_macos.sh
 
-`.NET 8 SDK`、Go 1.24+、Unity CLI 与 Unity 6000.3.30f1 应先由各自主安装器安装。`.NET` 和 Go 各自只用于对应项目，不要求把 Unity Editor 加入 `PATH`。
-
-先构建本机原生决斗内核与两个自包含 worker，再运行源码层回归：
-
-```sh
+# 3. 编译纯 C# 回归所需的宿主原生库并运行 139+ 单元测试 & Go 服务端测试
 tools/build_ocgcore_macos.sh
-tools/build_windbot_macos.sh
-tools/build_duel_worker_macos.sh
 dotnet test engine/Duelverse.sln
 (
   cd server
   go test -race ./...
   go vet ./...
 )
-```
 
-构建正式 macOS Apple Silicon 玩家包：
+# 4. 交叉编译 Android arm64-v8a 双原生库（含 16KB 页对齐校验）
+tools/build_ocgcore_android.sh
+tools/build_sqlite_android.sh
+readelf -h client/UnityProject/Assets/Plugins/Android/arm64-v8a/libocgcore.so | grep AArch64
 
-```sh
-export DUELVERSE_PLAYER_TARGET=macos-arm64
-export DUELVERSE_PLAYER_OUTPUT="$PWD/client/UnityProject/Builds/release-macos-arm64/Duelverse.app"
+# 5. 构建 Android 正式 Release APK（IL2CPP ARM64）并装机遥测验证
+export DUELVERSE_PLAYER_TARGET=android-arm64
+export DUELVERSE_PLAYER_OUTPUT="$PWD/client/UnityProject/Builds/release-android-arm64/Duelverse.apk"
 ~/.unity/bin/unity build client/UnityProject \
-  --target StandaloneOSX \
-  --execute-method DuelversePlayerBuilder.Build \
+  --target Android \
+  --execute-method DuelversePlayerBuilder.BuildAndroid \
   --output "$DUELVERSE_PLAYER_OUTPUT" \
-  --allow-dirty-build \
-  --no-provenance \
   --timeout 1800
+
+adb install -r "$DUELVERSE_PLAYER_OUTPUT"
+tools/verify_android_adb.sh com.duelverse.game 180
 ```
 
-跨主机构建 Windows x64 原生模块和 worker：
-
-```sh
-tools/build_ocgcore_windows.sh
-tools/build_windbot_windows.sh
-tools/build_duel_worker_windows.sh
-export DUELVERSE_PLAYER_TARGET=windows-x64
-export DUELVERSE_PLAYER_OUTPUT="$PWD/client/UnityProject/Builds/release-windows-x64/Duelverse.exe"
-~/.unity/bin/unity build client/UnityProject \
-  --target StandaloneWindows64 \
-  --execute-method DuelversePlayerBuilder.Build \
-  --output "$DUELVERSE_PLAYER_OUTPUT" \
-  --allow-dirty-build \
-  --no-provenance \
-  --timeout 1800
-```
-
-Player Builder 使用非 Development 模式。macOS 包会运行 `lipo -thin arm64` 与 ad-hoc `codesign --verify --deep --strict`；Windows 包会附带 `UnityPlayer.dll`、`ocgcore.dll` 和 `sqlite3.dll`。正式构建完成后应检查：
-
-```sh
-lipo -archs "client/UnityProject/Builds/release-macos-arm64/Duelverse.app/Contents/MacOS/Duelverse"
-codesign --verify --deep --strict client/UnityProject/Builds/release-macos-arm64/Duelverse.app
-file client/UnityProject/Builds/release-windows-x64/Duelverse.exe
-file client/UnityProject/Builds/release-windows-x64/ocgcore.dll
-file client/UnityProject/Builds/release-windows-x64/sqlite3.dll
-```
-
-在线服务在单独终端启动：
-
-```sh
-(
-  cd server
-  go run ./cmd/gateway
-)
-```
-
-Asset pipeline 仍按 [docs/05-micro-implementation-3d-presentation.md](docs/05-micro-implementation-3d-presentation.md) 使用 Blender CLI 执行。生成目录、Unity `Library/`、原生 DLL/Dylib、worker publish 与本机玩家包均由 `.gitignore` 排除，不能作为 Clean Clone 的隐式依赖。
+> **本地网关联机调试补充**：若用手机通过 USB 线直连 M1 Pro 本地 Go Gateway，在单独终端启动服务端并执行端口转发即可：
+> ```sh
+> (cd server && go run ./cmd/gateway -addr 127.0.0.1:8080)
+> adb reverse tcp:8080 tcp:8080
+> ```
+> 若需临时验证桌面编辑器（PlayMode），可沿用 `tools/build_ocgcore_macos.sh`；构建前请确保工作区为干净 Git 提交。

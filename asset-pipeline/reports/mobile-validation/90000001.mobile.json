@@ -1,0 +1,51 @@
+{
+  "schemaVersion": 1,
+  "input": "/Users/frankjiang/dev/projects/Duelverse/client/UnityProject/Assets/Game/Monsters/AstralGenesis/90000001.glb",
+  "output": "/Users/frankjiang/dev/projects/Duelverse/asset-pipeline/reports/mobile-validation/90000001.mobile.glb",
+  "tier": 1,
+  "mobile": true,
+  "targetHeight": 2.6,
+  "limits": {
+    "triangles": 12000,
+    "bones": 48,
+    "textureSize": 1024
+  },
+  "passed": true,
+  "errors": [],
+  "trisBefore": 1104,
+  "bones": 33,
+  "sourceAnimations": 5,
+  "prunedBones": [],
+  "textures": [],
+  "scaleFactor": 1.0000001138321055,
+  "trisAfter": 1104,
+  "height": 2.6000001436208118,
+  "minZ": -5.696643157193648e-10,
+  "centerXY": [
+    -5.960464477539063e-08,
+    0.0
+  ],
+  "autoCreatedSockets": [],
+  "sockets": [
+    "Socket_Root",
+    "Socket_Chest",
+    "Socket_Mouth",
+    "Socket_Weapon",
+    "Socket_Hit"
+  ],
+  "exportVerification": {
+    "triangles": 1104,
+    "bones": 33,
+    "height": 2.59999901113261,
+    "minZ": -2.9859293704248557e-07,
+    "animations": 5,
+    "missingSockets": []
+  },
+  "lod": {
+    "output": "/Users/frankjiang/dev/projects/Duelverse/asset-pipeline/reports/mobile-validation/90000001.mobile_lod1.glb",
+    "triangles": 1104,
+    "bones": 33,
+    "missingSockets": [],
+    "height": 2.599996880265799
+  }
+}

@@ -3,7 +3,8 @@
   "rootNamespace": "Duelverse.EngineAdapter",
   "references": [
     "Duelverse.Core",
-    "Duelverse.Protocol"
+    "Duelverse.Protocol",
+    "Duelverse.WindBotCore"
   ],
   "allowUnsafeCode": true,
   "autoReferenced": true,

@@ -8,7 +8,16 @@ public static partial class DuelversePlayerBuilder
 {
     private static void WriteManifest(string directory, string target, string repository, bool gitDirty)
     {
-        var manifest = new BuildManifest
+        var manifest = CreateManifest(target, repository, gitDirty);
+        File.WriteAllText(Path.Combine(directory, "build-manifest.json"), JsonUtility.ToJson(manifest, true));
+    }
+
+    private static BuildManifest CreateManifest(
+        string target,
+        string repository,
+        bool gitDirty)
+    {
+        return new BuildManifest
         {
             schemaVersion = 1,
             target = target,
@@ -16,7 +25,6 @@ public static partial class DuelversePlayerBuilder
             gitDirty = gitDirty,
             builtAtUtc = DateTime.UtcNow.ToString("O")
         };
-        File.WriteAllText(Path.Combine(directory, "build-manifest.json"), JsonUtility.ToJson(manifest, true));
     }
 
     private static void VerifyNotices(string output, bool windows)
@@ -81,5 +89,14 @@ public static partial class DuelversePlayerBuilder
         public string gitSha;
         public bool gitDirty;
         public string builtAtUtc;
+        public string applicationId;
+        public string artifact;
+        public long artifactBytes;
+        public long apkSizeBytes;
+        public long aabSizeBytes;
+        public string contentBundleSha256;
+        public long contentBundleBytes;
+        public bool soAlignment16KB;
+        public string[] soFiles;
     }
 }

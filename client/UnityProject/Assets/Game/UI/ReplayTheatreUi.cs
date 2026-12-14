@@ -20,6 +20,7 @@ namespace Duelverse.UI
         private Font font;
         private RectTransform canvas;
         private RectTransform listPanel;
+        private RectTransform replayListContent;
         private Text title;
         private Text stateText;
         private Text status;
@@ -157,7 +158,7 @@ namespace Duelverse.UI
                     string label=(string.IsNullOrWhiteSpace(summary.DuelId)?Path.GetFileNameWithoutExtension(path):summary.DuelId)
                         +"\n"+(summary.Winner==0?"红方胜":summary.Winner==1?"蓝方胜":"平局")+" · "+summary.Steps.Count+" 决策";
                     string captured=path;
-                    Button(listPanel,label,new Vector2(0,250-replayButtons.Count*92),new Vector2(340,74),()=>LoadReplay(captured));
+                    Button(replayListContent,label,Vector2.zero,new Vector2(210,64),()=>LoadReplay(captured));
                 }
                 catch(Exception exception){Debug.LogWarning("Skipping invalid replay "+path+": "+exception.Message);}
             }
@@ -194,28 +195,48 @@ namespace Duelverse.UI
             font=UiFontProvider.Create(24);
             var root=new GameObject("Replay Theatre Canvas",typeof(RectTransform),typeof(Canvas),typeof(CanvasScaler),typeof(GraphicRaycaster));
             root.transform.SetParent(transform,false);
+            root.AddComponent<SafeAreaFitter>();
             canvas=root.GetComponent<RectTransform>();var component=root.GetComponent<Canvas>();
             component.renderMode=RenderMode.ScreenSpaceOverlay;component.sortingOrder=65;
             var scaler=root.GetComponent<CanvasScaler>();scaler.uiScaleMode=CanvasScaler.ScaleMode.ScaleWithScreenSize;
-            scaler.referenceResolution=new Vector2(1920,1080);
+            scaler.referenceResolution=new Vector2(1024,576);
             scaler.matchWidthOrHeight = 0.5f;
-            var background=Panel("Background",canvas,new Vector2(1780,980),Vector2.zero,new Color(.018f,.035f,.065f,.985f));
-            Label(background,"决斗回放剧场",new Vector2(-620,430),38,new Vector2(520,70),TextAnchor.MiddleLeft);
-            Button(background,"返回大厅",new Vector2(730,430),new Vector2(220,54),Close);
-            listPanel=Panel("Replay List",background,new Vector2(390,820),new Vector2(-665,0),new Color(.04f,.09f,.13f,.99f));
-            Label(listPanel,"最近回放",new Vector2(0,360),24,new Vector2(330,54),TextAnchor.MiddleLeft);
-            var content=Panel("Authoritative State",background,new Vector2(920,820),new Vector2(-10,0),new Color(.025f,.055f,.09f,.99f));
-            title=Label(content,"请选择一局回放",new Vector2(0,355),22,new Vector2(840,90),TextAnchor.MiddleLeft);
-            stateText=Label(content,"",new Vector2(0,20),21,new Vector2(840,560),TextAnchor.UpperLeft);
-            var controls=Panel("Controls",background,new Vector2(330,820),new Vector2(655,0),new Color(.04f,.09f,.13f,.99f));
-            Button(controls,"播放",new Vector2(0,300),new Vector2(280,58),StartPlayback);
-            Button(controls,"暂停 / 继续",new Vector2(0,225),new Vector2(280,58),TogglePause);
-            Button(controls,"切换速度",new Vector2(0,150),new Vector2(280,58),CycleSpeed);
-            Button(controls,"自由摄影机",new Vector2(0,75),new Vector2(280,58),()=>ToggleFreeCamera());
-            Button(controls,"回到初始状态",new Vector2(0,0),new Vector2(280,58),ReloadCurrent);
-            enterReplayButton=Button(controls,"进入 3D 回放",new Vector2(0,-75),new Vector2(280,58),OpenArena);
+            var background=Panel("Background",canvas,new Vector2(900,480),Vector2.zero,new Color(.018f,.035f,.065f,.985f));
+            Label(background,"决斗回放剧场",new Vector2(-300,195),26,new Vector2(420,50),TextAnchor.MiddleLeft);
+            Button(background,"返回大厅",new Vector2(350,195),new Vector2(160,60),Close);
+            listPanel=Panel("Replay List",background,new Vector2(240,400),new Vector2(-320,-5),new Color(.04f,.09f,.13f,.99f));
+            Label(listPanel,"最近回放",new Vector2(0,170),17,new Vector2(210,40),TextAnchor.MiddleLeft);
+            var listViewportObject=new GameObject("Replay List Viewport",typeof(RectTransform),typeof(Image),typeof(RectMask2D));
+            listViewportObject.transform.SetParent(listPanel,false);
+            var listViewport=listViewportObject.GetComponent<RectTransform>();
+            listViewport.anchorMin=new Vector2(.5f,1);listViewport.anchorMax=new Vector2(.5f,1);listViewport.pivot=new Vector2(.5f,1);
+            listViewport.sizeDelta=new Vector2(210,320);listViewport.anchoredPosition=new Vector2(0,-45);
+            listViewportObject.GetComponent<Image>().color=new Color(0,0,0,0.01f);
+            var listContentObject=new GameObject("Replay List Content",typeof(RectTransform));
+            listContentObject.transform.SetParent(listViewport,false);
+            replayListContent=listContentObject.GetComponent<RectTransform>();
+            replayListContent.anchorMin=new Vector2(0,1);replayListContent.anchorMax=new Vector2(1,1);
+            replayListContent.pivot=new Vector2(.5f,1);replayListContent.sizeDelta=Vector2.zero;replayListContent.anchoredPosition=Vector2.zero;
+            var listLayout=listContentObject.AddComponent<VerticalLayoutGroup>();
+            listLayout.padding=new RectOffset(2,2,0,4);listLayout.spacing=4;
+            listLayout.childControlWidth=true;listLayout.childControlHeight=false;
+            listLayout.childForceExpandWidth=true;listLayout.childForceExpandHeight=false;
+            listContentObject.AddComponent<ContentSizeFitter>().verticalFit=ContentSizeFitter.FitMode.PreferredSize;
+            var listScroll=listViewportObject.AddComponent<ScrollRect>();
+            listScroll.viewport=listViewport;listScroll.content=replayListContent;listScroll.horizontal=false;
+            listScroll.vertical=true;listScroll.movementType=ScrollRect.MovementType.Clamped;listScroll.scrollSensitivity=24;
+            var content=Panel("Authoritative State",background,new Vector2(400,400),new Vector2(5,-5),new Color(.025f,.055f,.09f,.99f));
+            title=Label(content,"请选择一局回放",new Vector2(0,165),16,new Vector2(380,50),TextAnchor.MiddleLeft);
+            stateText=Label(content,"",new Vector2(0,10),12,new Vector2(380,280),TextAnchor.UpperLeft);
+            status=Label(content,"0.5x / 1x / 2x / 4x",new Vector2(0,-180),11,new Vector2(380,24),TextAnchor.MiddleCenter);
+            var controls=Panel("Controls",background,new Vector2(220,400),new Vector2(320,-5),new Color(.04f,.09f,.13f,.99f));
+            Button(controls,"播放",new Vector2(0,160),new Vector2(200,60),StartPlayback);
+            Button(controls,"暂停 / 继续",new Vector2(0,96),new Vector2(200,60),TogglePause);
+            Button(controls,"切换速度",new Vector2(0,32),new Vector2(200,60),CycleSpeed);
+            Button(controls,"自由摄影机",new Vector2(0,-32),new Vector2(200,60),()=>ToggleFreeCamera());
+            Button(controls,"回到初始状态",new Vector2(0,-96),new Vector2(200,60),ReloadCurrent);
+            enterReplayButton=Button(controls,"进入 3D 回放",new Vector2(0,-160),new Vector2(200,60),OpenArena);
             enterReplayButton.interactable=false;
-            status=Label(controls,"0.5x / 1x / 2x / 4x",new Vector2(0,-180),17,new Vector2(290,110),TextAnchor.MiddleCenter);
         }
 
         private string NameOf(uint code)
@@ -278,8 +299,8 @@ namespace Duelverse.UI
             var rect=Panel(value,parent,size,position,new Color(.08f,.31f,.43f,.98f));
             var button=rect.gameObject.AddComponent<Button>();
             button.onClick.AddListener(()=>action());
-            Label(rect,value,Vector2.zero,17,size-new Vector2(12,6),TextAnchor.MiddleCenter);
-            if(parent==listPanel)replayButtons.Add(rect.gameObject);
+            Label(rect,value,Vector2.zero,14,size-new Vector2(10,6),TextAnchor.MiddleCenter);
+            if(parent==replayListContent)replayButtons.Add(rect.gameObject);
             return button;
         }
 

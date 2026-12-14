@@ -1,0 +1,8 @@
+{
+  "name": "Duelverse.WindBotEnums",
+  "rootNamespace": "YGOSharp.OCGWrapper.Enums",
+  "references": [],
+  "allowUnsafeCode": false,
+  "autoReferenced": true,
+  "noEngineReferences": true
+}

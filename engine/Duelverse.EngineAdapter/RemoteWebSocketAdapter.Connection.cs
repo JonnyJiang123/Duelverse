@@ -204,11 +204,34 @@ namespace Duelverse.EngineAdapter
                 {
                     ApplySnapshot(batch.Sequence, item.DuelSnapshot);
                 }
-                else if ((item.Type == "protocol_error" && item.ProtocolError != null) ||
-                         (item.Type == "duel_worker_failed" && item.DuelWorkerFailed != null))
+                else if (item.Type == "protocol_error" && item.ProtocolError != null)
                 {
-                    string message = item.ProtocolError?.Message ?? item.DuelWorkerFailed?.Message ?? "Remote duel failed.";
-                    lock (gate) { lastError = message; failed = true; terminalFailure = true; reconnecting = false; }
+                    bool retryable = item.ProtocolError.Retryable;
+                    lock (gate)
+                    {
+                        lastError = item.ProtocolError.Message;
+                        failed = true;
+                        terminalFailure = !retryable;
+                        reconnecting = retryable;
+                    }
+                    firstSnapshot.Set();
+                    stateChanged.Set();
+                    if (retryable)
+                    {
+                        // Close the half-open socket so the connection loop
+                        // backs off and sends a fresh reconnect command.
+                        try { socket?.Abort(); } catch (Exception) { }
+                    }
+                }
+                else if (item.Type == "duel_worker_failed" && item.DuelWorkerFailed != null)
+                {
+                    lock (gate)
+                    {
+                        lastError = item.DuelWorkerFailed.Message;
+                        failed = true;
+                        terminalFailure = true;
+                        reconnecting = false;
+                    }
                     firstSnapshot.Set();
                     stateChanged.Set();
                 }

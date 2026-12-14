@@ -183,6 +183,7 @@ namespace Duelverse.EngineAdapter
     {
         [DataMember(Name="code")] public string Code { get; set; }="";
         [DataMember(Name="message")] public string Message { get; set; }="";
+        [DataMember(Name="retryable")] public bool Retryable { get; set; }
     }
 
     [DataContract] internal sealed class WorkerErrorWire

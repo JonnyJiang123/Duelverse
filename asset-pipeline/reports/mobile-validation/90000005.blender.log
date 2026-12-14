@@ -1,0 +1,645 @@
+22:01:03 | INFO: Data are loaded, start creating Blender stuff
+22:01:03 | INFO: Blender create Mesh node Wolf
+22:01:03 | INFO: glTF import finished in 0.14s
+Blender 5.2.5 LTS (hash 5f2fd03c4701 built 2026-11-24 01:31:25)
+--------------------------------------------------------------------
+Failed to add relation "Bone Parent"
+Could not find op_from: ComponentKey(OBAnimalArmature, BONE, 'PoleTarget.L')
+
+Trace:
+
+Depth    Type                     Name
+-----    ----                     ----
+1        Object                   PoleTarget.L_end
+
+--------------------------------------------------------------------
+Failed to add relation "Bone Parent"
+Could not find op_from: ComponentKey(OBAnimalArmature, BONE, 'PoleTarget.R')
+
+Trace:
+
+Depth    Type                     Name
+-----    ----                     ----
+1        Object                   PoleTarget.R_end
+
+--------------------------------------------------------------------
+Failed to add relation "Bone Parent"
+Could not find op_from: ComponentKey(OBAnimalArmature, BONE, 'PoleTargetBack.L')
+
+Trace:
+
+Depth    Type                     Name
+-----    ----                     ----
+1        Object                   PoleTargetBack.L_end
+
+--------------------------------------------------------------------
+Failed to add relation "Bone Parent"
+Could not find op_from: ComponentKey(OBAnimalArmature, BONE, 'PoleTargetBack.R')
+
+Trace:
+
+Depth    Type                     Name
+-----    ----                     ----
+1        Object                   PoleTargetBack.R_end
+
+00:00.630  object           | WARNING Parent Bone: 'PoleTargetBack.R' for Object: 'PoleTargetBack.R_end' doesn't exist
+00:00.630  object           | WARNING Parent Bone: 'PoleTargetBack.L' for Object: 'PoleTargetBack.L_end' doesn't exist
+00:00.630  object           | WARNING Parent Bone: 'PoleTarget.R' for Object: 'PoleTarget.R_end' doesn't exist
+00:00.630  object           | WARNING Parent Bone: 'PoleTarget.L' for Object: 'PoleTarget.L_end' doesn't exist
+--------------------------------------------------------------------
+Failed to add relation "Bone Parent"
+Could not find op_from: ComponentKey(OBAnimalArmature, BONE, 'PoleTarget.L')
+
+Trace:
+
+Depth    Type                     Name
+-----    ----                     ----
+1        Object                   PoleTarget.L_end
+
+--------------------------------------------------------------------
+Failed to add relation "Bone Parent"
+Could not find op_from: ComponentKey(OBAnimalArmature, BONE, 'PoleTarget.R')
+
+Trace:
+
+Depth    Type                     Name
+-----    ----                     ----
+1        Object                   PoleTarget.R_end
+
+--------------------------------------------------------------------
+Failed to add relation "Bone Parent"
+Could not find op_from: ComponentKey(OBAnimalArmature, BONE, 'PoleTargetBack.L')
+
+Trace:
+
+Depth    Type                     Name
+-----    ----                     ----
+1        Object                   PoleTargetBack.L_end
+
+--------------------------------------------------------------------
+Failed to add relation "Bone Parent"
+Could not find op_from: ComponentKey(OBAnimalArmature, BONE, 'PoleTargetBack.R')
+
+Trace:
+
+Depth    Type                     Name
+-----    ----                     ----
+1        Object                   PoleTargetBack.R_end
+
+00:00.653  object           | WARNING Parent Bone: 'PoleTargetBack.R' for Object: 'PoleTargetBack.R_end' doesn't exist
+00:00.653  object           | WARNING Parent Bone: 'PoleTargetBack.L' for Object: 'PoleTargetBack.L_end' doesn't exist
+00:00.653  object           | WARNING Parent Bone: 'PoleTarget.R' for Object: 'PoleTarget.R_end' doesn't exist
+00:00.653  object           | WARNING Parent Bone: 'PoleTarget.L' for Object: 'PoleTarget.L_end' doesn't exist
+INFO Draco is available, use library at /Applications/Blender.app/Contents/Resources/5.2/scripts/addons_core/io_scene_gltf2/libbf_intern_draco_bridge.dylib
+INFO MeshOptimizer is available, use library at /Applications/Blender.app/Contents/Resources/5.2/scripts/addons_core/io_scene_gltf2/libbf_intern_meshopt_bridge.dylib
+22:01:03 | INFO: Starting glTF 2.0 export
+22:01:03 | INFO: Extracting primitive: Wolf
+22:01:03 | INFO: Primitives created: 4
+00:00.700  object           | WARNING Parent Bone: 'PoleTargetBack.R' for Object: 'PoleTargetBack.R_end' doesn't exist
+00:00.700  object           | WARNING Parent Bone: 'PoleTargetBack.L' for Object: 'PoleTargetBack.L_end' doesn't exist
+00:00.700  object           | WARNING Parent Bone: 'PoleTarget.R' for Object: 'PoleTarget.R_end' doesn't exist
+00:00.700  object           | WARNING Parent Bone: 'PoleTarget.L' for Object: 'PoleTarget.L_end' doesn't exist
+--------------------------------------------------------------------
+Failed to add relation "Bone Parent"
+Could not find op_from: ComponentKey(OBAnimalArmature, BONE, 'PoleTarget.L')
+
+Trace:
+
+Depth    Type                     Name
+-----    ----                     ----
+1        Object                   PoleTarget.L_end
+
+--------------------------------------------------------------------
+Failed to add relation "Bone Parent"
+Could not find op_from: ComponentKey(OBAnimalArmature, BONE, 'PoleTarget.R')
+
+Trace:
+
+Depth    Type                     Name
+-----    ----                     ----
+1        Object                   PoleTarget.R_end
+
+--------------------------------------------------------------------
+Failed to add relation "Bone Parent"
+Could not find op_from: ComponentKey(OBAnimalArmature, BONE, 'PoleTargetBack.L')
+
+Trace:
+
+Depth    Type                     Name
+-----    ----                     ----
+1        Object                   PoleTargetBack.L_end
+
+--------------------------------------------------------------------
+Failed to add relation "Bone Parent"
+Could not find op_from: ComponentKey(OBAnimalArmature, BONE, 'PoleTargetBack.R')
+
+Trace:
+
+Depth    Type                     Name
+-----    ----                     ----
+1        Object                   PoleTargetBack.R_end
+
+00:00.795  object           | WARNING Parent Bone: 'PoleTargetBack.R' for Object: 'PoleTargetBack.R_end' doesn't exist
+00:00.795  object           | WARNING Parent Bone: 'PoleTarget.L' for Object: 'PoleTarget.L_end' doesn't exist
+00:00.795  object           | WARNING Parent Bone: 'PoleTargetBack.L' for Object: 'PoleTargetBack.L_end' doesn't exist
+00:00.795  object           | WARNING Parent Bone: 'PoleTarget.R' for Object: 'PoleTarget.R_end' doesn't exist
+--------------------------------------------------------------------
+Failed to add relation "Bone Parent"
+Could not find op_from: ComponentKey(OBAnimalArmature, BONE, 'PoleTarget.L')
+
+Trace:
+
+Depth    Type                     Name
+-----    ----                     ----
+1        Object                   PoleTarget.L_end
+
+--------------------------------------------------------------------
+Failed to add relation "Bone Parent"
+Could not find op_from: ComponentKey(OBAnimalArmature, BONE, 'PoleTarget.R')
+
+Trace:
+
+Depth    Type                     Name
+-----    ----                     ----
+1        Object                   PoleTarget.R_end
+
+--------------------------------------------------------------------
+Failed to add relation "Bone Parent"
+Could not find op_from: ComponentKey(OBAnimalArmature, BONE, 'PoleTargetBack.L')
+
+Trace:
+
+Depth    Type                     Name
+-----    ----                     ----
+1        Object                   PoleTargetBack.L_end
+
+--------------------------------------------------------------------
+Failed to add relation "Bone Parent"
+Could not find op_from: ComponentKey(OBAnimalArmature, BONE, 'PoleTargetBack.R')
+
+Trace:
+
+Depth    Type                     Name
+-----    ----                     ----
+1        Object                   PoleTargetBack.R_end
+
+00:00.881  object           | WARNING Parent Bone: 'PoleTarget.L' for Object: 'PoleTarget.L_end' doesn't exist
+00:00.881  object           | WARNING Parent Bone: 'PoleTarget.R' for Object: 'PoleTarget.R_end' doesn't exist
+00:00.881  object           | WARNING Parent Bone: 'PoleTargetBack.L' for Object: 'PoleTargetBack.L_end' doesn't exist
+00:00.881  object           | WARNING Parent Bone: 'PoleTargetBack.R' for Object: 'PoleTargetBack.R_end' doesn't exist
+--------------------------------------------------------------------
+Failed to add relation "Bone Parent"
+Could not find op_from: ComponentKey(OBAnimalArmature, BONE, 'PoleTarget.L')
+
+Trace:
+
+Depth    Type                     Name
+-----    ----                     ----
+1        Object                   PoleTarget.L_end
+
+--------------------------------------------------------------------
+Failed to add relation "Bone Parent"
+Could not find op_from: ComponentKey(OBAnimalArmature, BONE, 'PoleTarget.R')
+
+Trace:
+
+Depth    Type                     Name
+-----    ----                     ----
+1        Object                   PoleTarget.R_end
+
+--------------------------------------------------------------------
+Failed to add relation "Bone Parent"
+Could not find op_from: ComponentKey(OBAnimalArmature, BONE, 'PoleTargetBack.L')
+
+Trace:
+
+Depth    Type                     Name
+-----    ----                     ----
+1        Object                   PoleTargetBack.L_end
+
+--------------------------------------------------------------------
+Failed to add relation "Bone Parent"
+Could not find op_from: ComponentKey(OBAnimalArmature, BONE, 'PoleTargetBack.R')
+
+Trace:
+
+Depth    Type                     Name
+-----    ----                     ----
+1        Object                   PoleTargetBack.R_end
+
+00:00.996  object           | WARNING Parent Bone: 'PoleTargetBack.R' for Object: 'PoleTargetBack.R_end' doesn't exist
+00:00.996  object           | WARNING Parent Bone: 'PoleTarget.L' for Object: 'PoleTarget.L_end' doesn't exist
+00:00.996  object           | WARNING Parent Bone: 'PoleTargetBack.L' for Object: 'PoleTargetBack.L_end' doesn't exist
+00:00.996  object           | WARNING Parent Bone: 'PoleTarget.R' for Object: 'PoleTarget.R_end' doesn't exist
+--------------------------------------------------------------------
+Failed to add relation "Bone Parent"
+Could not find op_from: ComponentKey(OBAnimalArmature, BONE, 'PoleTarget.L')
+
+Trace:
+
+Depth    Type                     Name
+-----    ----                     ----
+1        Object                   PoleTarget.L_end
+
+--------------------------------------------------------------------
+Failed to add relation "Bone Parent"
+Could not find op_from: ComponentKey(OBAnimalArmature, BONE, 'PoleTarget.R')
+
+Trace:
+
+Depth    Type                     Name
+-----    ----                     ----
+1        Object                   PoleTarget.R_end
+
+--------------------------------------------------------------------
+Failed to add relation "Bone Parent"
+Could not find op_from: ComponentKey(OBAnimalArmature, BONE, 'PoleTargetBack.L')
+
+Trace:
+
+Depth    Type                     Name
+-----    ----                     ----
+1        Object                   PoleTargetBack.L_end
+
+--------------------------------------------------------------------
+Failed to add relation "Bone Parent"
+Could not find op_from: ComponentKey(OBAnimalArmature, BONE, 'PoleTargetBack.R')
+
+Trace:
+
+Depth    Type                     Name
+-----    ----                     ----
+1        Object                   PoleTargetBack.R_end
+
+00:01.071  object           | WARNING Parent Bone: 'PoleTargetBack.R' for Object: 'PoleTargetBack.R_end' doesn't exist
+00:01.071  object           | WARNING Parent Bone: 'PoleTargetBack.L' for Object: 'PoleTargetBack.L_end' doesn't exist
+00:01.071  object           | WARNING Parent Bone: 'PoleTarget.R' for Object: 'PoleTarget.R_end' doesn't exist
+00:01.071  object           | WARNING Parent Bone: 'PoleTarget.L' for Object: 'PoleTarget.L_end' doesn't exist
+--------------------------------------------------------------------
+Failed to add relation "Bone Parent"
+Could not find op_from: ComponentKey(OBAnimalArmature, BONE, 'PoleTarget.L')
+
+Trace:
+
+Depth    Type                     Name
+-----    ----                     ----
+1        Object                   PoleTarget.L_end
+
+--------------------------------------------------------------------
+Failed to add relation "Bone Parent"
+Could not find op_from: ComponentKey(OBAnimalArmature, BONE, 'PoleTarget.R')
+
+Trace:
+
+Depth    Type                     Name
+-----    ----                     ----
+1        Object                   PoleTarget.R_end
+
+--------------------------------------------------------------------
+Failed to add relation "Bone Parent"
+Could not find op_from: ComponentKey(OBAnimalArmature, BONE, 'PoleTargetBack.L')
+
+Trace:
+
+Depth    Type                     Name
+-----    ----                     ----
+1        Object                   PoleTargetBack.L_end
+
+--------------------------------------------------------------------
+Failed to add relation "Bone Parent"
+Could not find op_from: ComponentKey(OBAnimalArmature, BONE, 'PoleTargetBack.R')
+
+Trace:
+
+Depth    Type                     Name
+-----    ----                     ----
+1        Object                   PoleTargetBack.R_end
+
+00:01.159  object           | WARNING Parent Bone: 'PoleTargetBack.R' for Object: 'PoleTargetBack.R_end' doesn't exist
+00:01.159  object           | WARNING Parent Bone: 'PoleTarget.L' for Object: 'PoleTarget.L_end' doesn't exist
+00:01.159  object           | WARNING Parent Bone: 'PoleTarget.R' for Object: 'PoleTarget.R_end' doesn't exist
+00:01.159  object           | WARNING Parent Bone: 'PoleTargetBack.L' for Object: 'PoleTargetBack.L_end' doesn't exist
+--------------------------------------------------------------------
+Failed to add relation "Bone Parent"
+Could not find op_from: ComponentKey(OBAnimalArmature, BONE, 'PoleTarget.L')
+
+Trace:
+
+Depth    Type                     Name
+-----    ----                     ----
+1        Object                   PoleTarget.L_end
+
+--------------------------------------------------------------------
+Failed to add relation "Bone Parent"
+Could not find op_from: ComponentKey(OBAnimalArmature, BONE, 'PoleTarget.R')
+
+Trace:
+
+Depth    Type                     Name
+-----    ----                     ----
+1        Object                   PoleTarget.R_end
+
+--------------------------------------------------------------------
+Failed to add relation "Bone Parent"
+Could not find op_from: ComponentKey(OBAnimalArmature, BONE, 'PoleTargetBack.L')
+
+Trace:
+
+Depth    Type                     Name
+-----    ----                     ----
+1        Object                   PoleTargetBack.L_end
+
+--------------------------------------------------------------------
+Failed to add relation "Bone Parent"
+Could not find op_from: ComponentKey(OBAnimalArmature, BONE, 'PoleTargetBack.R')
+
+Trace:
+
+Depth    Type                     Name
+-----    ----                     ----
+1        Object                   PoleTargetBack.R_end
+
+00:01.289  object           | WARNING Parent Bone: 'PoleTarget.L' for Object: 'PoleTarget.L_end' doesn't exist
+00:01.289  object           | WARNING Parent Bone: 'PoleTarget.R' for Object: 'PoleTarget.R_end' doesn't exist
+00:01.289  object           | WARNING Parent Bone: 'PoleTargetBack.L' for Object: 'PoleTargetBack.L_end' doesn't exist
+00:01.289  object           | WARNING Parent Bone: 'PoleTargetBack.R' for Object: 'PoleTargetBack.R_end' doesn't exist
+--------------------------------------------------------------------
+Failed to add relation "Bone Parent"
+Could not find op_from: ComponentKey(OBAnimalArmature, BONE, 'PoleTarget.L')
+
+Trace:
+
+Depth    Type                     Name
+-----    ----                     ----
+1        Object                   PoleTarget.L_end
+
+--------------------------------------------------------------------
+Failed to add relation "Bone Parent"
+Could not find op_from: ComponentKey(OBAnimalArmature, BONE, 'PoleTarget.R')
+
+Trace:
+
+Depth    Type                     Name
+-----    ----                     ----
+1        Object                   PoleTarget.R_end
+
+--------------------------------------------------------------------
+Failed to add relation "Bone Parent"
+Could not find op_from: ComponentKey(OBAnimalArmature, BONE, 'PoleTargetBack.L')
+
+Trace:
+
+Depth    Type                     Name
+-----    ----                     ----
+1        Object                   PoleTargetBack.L_end
+
+--------------------------------------------------------------------
+Failed to add relation "Bone Parent"
+Could not find op_from: ComponentKey(OBAnimalArmature, BONE, 'PoleTargetBack.R')
+
+Trace:
+
+Depth    Type                     Name
+-----    ----                     ----
+1        Object                   PoleTargetBack.R_end
+
+00:01.422  object           | WARNING Parent Bone: 'PoleTarget.R' for Object: 'PoleTarget.R_end' doesn't exist
+00:01.422  object           | WARNING Parent Bone: 'PoleTarget.L' for Object: 'PoleTarget.L_end' doesn't exist
+00:01.422  object           | WARNING Parent Bone: 'PoleTargetBack.R' for Object: 'PoleTargetBack.R_end' doesn't exist
+00:01.422  object           | WARNING Parent Bone: 'PoleTargetBack.L' for Object: 'PoleTargetBack.L_end' doesn't exist
+--------------------------------------------------------------------
+Failed to add relation "Bone Parent"
+Could not find op_from: ComponentKey(OBAnimalArmature, BONE, 'PoleTarget.L')
+
+Trace:
+
+Depth    Type                     Name
+-----    ----                     ----
+1        Object                   PoleTarget.L_end
+
+--------------------------------------------------------------------
+Failed to add relation "Bone Parent"
+Could not find op_from: ComponentKey(OBAnimalArmature, BONE, 'PoleTarget.R')
+
+Trace:
+
+Depth    Type                     Name
+-----    ----                     ----
+1        Object                   PoleTarget.R_end
+
+--------------------------------------------------------------------
+Failed to add relation "Bone Parent"
+Could not find op_from: ComponentKey(OBAnimalArmature, BONE, 'PoleTargetBack.L')
+
+Trace:
+
+Depth    Type                     Name
+-----    ----                     ----
+1        Object                   PoleTargetBack.L_end
+
+--------------------------------------------------------------------
+Failed to add relation "Bone Parent"
+Could not find op_from: ComponentKey(OBAnimalArmature, BONE, 'PoleTargetBack.R')
+
+Trace:
+
+Depth    Type                     Name
+-----    ----                     ----
+1        Object                   PoleTargetBack.R_end
+
+00:01.560  object           | WARNING Parent Bone: 'PoleTargetBack.R' for Object: 'PoleTargetBack.R_end' doesn't exist
+00:01.560  object           | WARNING Parent Bone: 'PoleTarget.L' for Object: 'PoleTarget.L_end' doesn't exist
+00:01.560  object           | WARNING Parent Bone: 'PoleTargetBack.L' for Object: 'PoleTargetBack.L_end' doesn't exist
+00:01.560  object           | WARNING Parent Bone: 'PoleTarget.R' for Object: 'PoleTarget.R_end' doesn't exist
+--------------------------------------------------------------------
+Failed to add relation "Bone Parent"
+Could not find op_from: ComponentKey(OBAnimalArmature, BONE, 'PoleTarget.L')
+
+Trace:
+
+Depth    Type                     Name
+-----    ----                     ----
+1        Object                   PoleTarget.L_end
+
+--------------------------------------------------------------------
+Failed to add relation "Bone Parent"
+Could not find op_from: ComponentKey(OBAnimalArmature, BONE, 'PoleTarget.R')
+
+Trace:
+
+Depth    Type                     Name
+-----    ----                     ----
+1        Object                   PoleTarget.R_end
+
+--------------------------------------------------------------------
+Failed to add relation "Bone Parent"
+Could not find op_from: ComponentKey(OBAnimalArmature, BONE, 'PoleTargetBack.L')
+
+Trace:
+
+Depth    Type                     Name
+-----    ----                     ----
+1        Object                   PoleTargetBack.L_end
+
+--------------------------------------------------------------------
+Failed to add relation "Bone Parent"
+Could not find op_from: ComponentKey(OBAnimalArmature, BONE, 'PoleTargetBack.R')
+
+Trace:
+
+Depth    Type                     Name
+-----    ----                     ----
+1        Object                   PoleTargetBack.R_end
+
+00:01.635  object           | WARNING Parent Bone: 'PoleTargetBack.R' for Object: 'PoleTargetBack.R_end' doesn't exist
+00:01.635  object           | WARNING Parent Bone: 'PoleTarget.L' for Object: 'PoleTarget.L_end' doesn't exist
+00:01.635  object           | WARNING Parent Bone: 'PoleTarget.R' for Object: 'PoleTarget.R_end' doesn't exist
+00:01.635  object           | WARNING Parent Bone: 'PoleTargetBack.L' for Object: 'PoleTargetBack.L_end' doesn't exist
+--------------------------------------------------------------------
+Failed to add relation "Bone Parent"
+Could not find op_from: ComponentKey(OBAnimalArmature, BONE, 'PoleTarget.L')
+
+Trace:
+
+Depth    Type                     Name
+-----    ----                     ----
+1        Object                   PoleTarget.L_end
+
+--------------------------------------------------------------------
+Failed to add relation "Bone Parent"
+Could not find op_from: ComponentKey(OBAnimalArmature, BONE, 'PoleTarget.R')
+
+Trace:
+
+Depth    Type                     Name
+-----    ----                     ----
+1        Object                   PoleTarget.R_end
+
+--------------------------------------------------------------------
+Failed to add relation "Bone Parent"
+Could not find op_from: ComponentKey(OBAnimalArmature, BONE, 'PoleTargetBack.L')
+
+Trace:
+
+Depth    Type                     Name
+-----    ----                     ----
+1        Object                   PoleTargetBack.L_end
+
+--------------------------------------------------------------------
+Failed to add relation "Bone Parent"
+Could not find op_from: ComponentKey(OBAnimalArmature, BONE, 'PoleTargetBack.R')
+
+Trace:
+
+Depth    Type                     Name
+-----    ----                     ----
+1        Object                   PoleTargetBack.R_end
+
+00:01.714  object           | WARNING Parent Bone: 'PoleTargetBack.R' for Object: 'PoleTargetBack.R_end' doesn't exist
+00:01.714  object           | WARNING Parent Bone: 'PoleTarget.L' for Object: 'PoleTarget.L_end' doesn't exist
+00:01.714  object           | WARNING Parent Bone: 'PoleTarget.R' for Object: 'PoleTarget.R_end' doesn't exist
+00:01.714  object           | WARNING Parent Bone: 'PoleTargetBack.L' for Object: 'PoleTargetBack.L_end' doesn't exist
+--------------------------------------------------------------------
+Failed to add relation "Bone Parent"
+Could not find op_from: ComponentKey(OBAnimalArmature, BONE, 'PoleTarget.L')
+
+Trace:
+
+Depth    Type                     Name
+-----    ----                     ----
+1        Object                   PoleTarget.L_end
+
+--------------------------------------------------------------------
+Failed to add relation "Bone Parent"
+Could not find op_from: ComponentKey(OBAnimalArmature, BONE, 'PoleTarget.R')
+
+Trace:
+
+Depth    Type                     Name
+-----    ----                     ----
+1        Object                   PoleTarget.R_end
+
+--------------------------------------------------------------------
+Failed to add relation "Bone Parent"
+Could not find op_from: ComponentKey(OBAnimalArmature, BONE, 'PoleTargetBack.L')
+
+Trace:
+
+Depth    Type                     Name
+-----    ----                     ----
+1        Object                   PoleTargetBack.L_end
+
+--------------------------------------------------------------------
+Failed to add relation "Bone Parent"
+Could not find op_from: ComponentKey(OBAnimalArmature, BONE, 'PoleTargetBack.R')
+
+Trace:
+
+Depth    Type                     Name
+-----    ----                     ----
+1        Object                   PoleTargetBack.R_end
+
+00:01.806  object           | WARNING Parent Bone: 'PoleTarget.L' for Object: 'PoleTarget.L_end' doesn't exist
+00:01.806  object           | WARNING Parent Bone: 'PoleTargetBack.R' for Object: 'PoleTargetBack.R_end' doesn't exist
+00:01.806  object           | WARNING Parent Bone: 'PoleTarget.R' for Object: 'PoleTarget.R_end' doesn't exist
+00:01.806  object           | WARNING Parent Bone: 'PoleTargetBack.L' for Object: 'PoleTargetBack.L_end' doesn't exist
+22:01:04 | INFO: Finished glTF 2.0 export in 1.432572841644287 s
+--------------------------------------------------------------------
+Failed to add relation "Bone Parent"
+Could not find op_from: ComponentKey(OBAnimalArmature, BONE, 'PoleTarget.L')
+
+Trace:
+
+Depth    Type                     Name
+-----    ----                     ----
+1        Object                   PoleTarget.L_end
+
+--------------------------------------------------------------------
+Failed to add relation "Bone Parent"
+Could not find op_from: ComponentKey(OBAnimalArmature, BONE, 'PoleTarget.R')
+
+Trace:
+
+Depth    Type                     Name
+-----    ----                     ----
+1        Object                   PoleTarget.R_end
+
+--------------------------------------------------------------------
+Failed to add relation "Bone Parent"
+Could not find op_from: ComponentKey(OBAnimalArmature, BONE, 'PoleTargetBack.L')
+
+Trace:
+
+Depth    Type                     Name
+-----    ----                     ----
+1        Object                   PoleTargetBack.L_end
+
+--------------------------------------------------------------------
+Failed to add relation "Bone Parent"
+Could not find op_from: ComponentKey(OBAnimalArmature, BONE, 'PoleTargetBack.R')
+
+Trace:
+
+Depth    Type                     Name
+-----    ----                     ----
+1        Object                   PoleTargetBack.R_end
+
+00:02.106  object           | WARNING Parent Bone: 'PoleTargetBack.R' for Object: 'PoleTargetBack.R_end' doesn't exist
+00:02.106  object           | WARNING Parent Bone: 'PoleTarget.R' for Object: 'PoleTarget.R_end' doesn't exist
+00:02.106  object           | WARNING Parent Bone: 'PoleTargetBack.L' for Object: 'PoleTargetBack.L_end' doesn't exist
+00:02.106  object           | WARNING Parent Bone: 'PoleTarget.L' for Object: 'PoleTarget.L_end' doesn't exist
+
+22:01:04 | INFO: Data are loaded, start creating Blender stuff
+22:01:04 | INFO: Blender create Mesh node Wolf
+22:01:05 | INFO: glTF import finished in 0.13s
+22:01:05 | INFO: Starting glTF 2.0 export
+22:01:05 | INFO: Extracting primitive: Wolf
+22:01:05 | INFO: Primitives created: 4
+22:01:06 | INFO: Finished glTF 2.0 export in 1.4329321384429932 s
+
+22:01:06 | INFO: Data are loaded, start creating Blender stuff
+22:01:06 | INFO: Blender create Mesh node Wolf
+22:01:06 | INFO: glTF import finished in 0.12s
+{"schemaVersion": 1, "input": "/Users/frankjiang/dev/projects/Duelverse/client/UnityProject/Assets/Game/Monsters/AstralGenesis/90000005.glb", "output": "/Users/frankjiang/dev/projects/Duelverse/asset-pipeline/reports/mobile-validation/90000005.mobile.glb", "tier": 1, "mobile": true, "targetHeight": 2.6, "limits": {"triangles": 12000, "bones": 48, "textureSize": 1024}, "passed": true, "errors": [], "trisBefore": 1962, "bones": 47, "sourceAnimations": 12, "prunedBones": ["PoleTarget.L", "PoleTarget.R", "PoleTargetBack.L", "PoleTargetBack.R"], "textures": [], "scaleFactor": 0.9999995986882552, "trisAfter": 1962, "height": 2.600000143753263, "minZ": -7.021156989139854e-10, "centerXY": [5.960464477539063e-08, -1.1920928955078125e-07], "autoCreatedSockets": [], "sockets": ["Socket_Root", "Socket_Chest", "Socket_Mouth", "Socket_Weapon", "Socket_Hit"], "exportVerification": {"triangles": 1962, "bones": 47, "height": 2.6000006643627103, "minZ": -2.828929837050964e-07, "animations": 12, "missingSockets": []}, "lod": {"output": "/Users/frankjiang/dev/projects/Duelverse/asset-pipeline/reports/mobile-validation/90000005.mobile_lod1.glb", "triangles": 1962, "bones": 47, "missingSockets": [], "height": 2.599999475063697}}
+
+Blender quit

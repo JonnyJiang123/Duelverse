@@ -1,3 +1,4 @@
+#if !UNITY_ANDROID || UNITY_EDITOR
 using System;
 using System.IO;
 using System.Linq;
@@ -86,3 +87,4 @@ namespace Duelverse.App
         private static void Fail(Exception e) { Debug.LogException(e); Application.Quit(1); }
     }
 }
+#endif

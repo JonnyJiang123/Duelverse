@@ -17,8 +17,11 @@ import (
 
 const (
 	writeTimeout = 10 * time.Second
-	pongTimeout  = 60 * time.Second
-	pingInterval = 45 * time.Second
+	// Mobile clients can legitimately idle for the full 120s reconnect grace
+	// while the peer backgrounds or switches networks. Keep pings frequent
+	// enough for NAT and allow two missed pongs before closing the socket.
+	pongTimeout  = 150 * time.Second
+	pingInterval = 30 * time.Second
 )
 
 type Server struct {
@@ -153,6 +156,7 @@ func (s *Server) handleCommand(current *client, command proto.ClientCommand) {
 				s.sendError(current, command.CommandID, "stale_prompt", "prompt sequence is unknown or expired", true)
 				return
 			}
+			log.Printf("submit room=%s seat=%d promptSeq=%d workerSeq=%d", roomID, current.member.seat, command.Response.PromptSequence, workerSequence)
 			if err := s.workers.submit(
 				roomID,
 				current.member.seat,
@@ -180,11 +184,18 @@ func (s *Server) handleCommand(current *client, command proto.ClientCommand) {
 	case proto.CommandReconnect:
 		batches, err := s.matcher.reconnect(current.member, *command.Reconnect)
 		if err != nil {
-			s.sendError(current, command.CommandID, "reconnect_failed", err.Error(), false)
+			// A client can race its own dead socket: the gateway may not yet
+			// have processed the disconnect when the reconnect arrives. Keep
+			// this retryable so the client backs off and tries again instead
+			// of tearing down the duel.
+			s.sendError(current, command.CommandID, "reconnect_failed", err.Error(), true)
 			return
 		}
 		for _, batch := range batches {
 			s.send(current, batch)
+		}
+		if err := s.workers.resync(command.RoomID); err != nil {
+			log.Printf("worker resync failed for room %s: %v", command.RoomID, err)
 		}
 	}
 }
@@ -209,6 +220,8 @@ func (s *Server) handleWorkerBatch(batch proto.ServerEventBatch) {
 		if !ok {
 			return
 		}
+		log.Printf("worker snapshot room=%s player=%s seat=%d prompt=%v workerSeq=%d serverSeq=%d",
+			batch.RoomID, snapshot.PlayerID, snapshot.ViewerSeat, snapshot.Prompt != nil, batch.Sequence, serverSequence)
 		viewerBatch := batch
 		viewerBatch.Sequence = serverSequence
 		viewerBatch.Events = []proto.ServerEvent{event}

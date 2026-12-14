@@ -21,17 +21,32 @@ public static class MonsterTemplateBuilder
         AssetDatabase.SaveAssets();
         Debug.Log("Built available monster templates");
     }
-    static void Build(string id, string template, string idle, string charge, string attack, string hit, string death)
+    public static void Rebuild90000005()
+    {
+        Build("90000005", "quadruped", "Idle", "Idle_2_HeadLow", "Attack", "Idle_HitReact_Left", "Death", true);
+        AssetDatabase.SaveAssets();
+        Debug.Log("MONSTER_TEMPLATE_REBUILT 90000005");
+    }
+    static void Build(string id, string template, string idle, string charge, string attack, string hit, string death,
+        bool force = false)
     {
         string path = Root + id + ".glb";
         var model = AssetDatabase.LoadAssetAtPath<GameObject>(path);
-        if (model == null) throw new InvalidOperationException("Model unavailable: " + path);
+        if (model == null)
+        {
+            Debug.Log("MONSTER_MODEL_MISSING " + path + " mainType=" +
+                      (AssetDatabase.GetMainAssetTypeAtPath(path)?.FullName ?? "null"));
+            foreach (var asset in AssetDatabase.LoadAllAssetsAtPath(path))
+                Debug.Log("MONSTER_MODEL_ASSET " + asset.GetType().FullName + " " + asset.name);
+            throw new InvalidOperationException("Model unavailable: " + path);
+        }
         var clips = AssetDatabase.LoadAllAssetsAtPath(path).OfType<AnimationClip>().ToArray();
         AnimationClip Find(string suffix) => clips.FirstOrDefault(c => (c.name == suffix || c.name.EndsWith("|" + suffix, StringComparison.Ordinal)))
             ?? throw new InvalidOperationException("Missing " + suffix + " in " + path);
         string controllerPath = Root + template + ".controller";
-        if (AssetDatabase.LoadAssetAtPath<AnimatorController>(controllerPath) != null)
+        if (!force && AssetDatabase.LoadAssetAtPath<AnimatorController>(controllerPath) != null)
             return; // Preserve previously generated or user-edited controllers.
+        if (force) AssetDatabase.DeleteAsset(controllerPath);
         var controller = AnimatorController.CreateAnimatorControllerAtPath(controllerPath);
         foreach (var trigger in new[] { "Summon", "Charge", "ReleaseAttack", "Hit", "Defend", "Destroy" })
             controller.AddParameter(trigger, AnimatorControllerParameterType.Trigger);
@@ -56,6 +71,7 @@ public static class MonsterTemplateBuilder
         var cancel = holdState.AddTransition(idleState); cancel.hasExitTime = false;
         cancel.AddCondition(AnimatorConditionMode.IfNot, 0, "IsHoldingCharge");
         var instance = (GameObject)PrefabUtility.InstantiatePrefab(model);
+        instance.name = id;
         var animator = instance.GetComponent<Animator>() ?? instance.AddComponent<Animator>();
         animator.runtimeAnimatorController = controller;
         PrefabUtility.SaveAsPrefabAsset(instance, Root + id + ".prefab");

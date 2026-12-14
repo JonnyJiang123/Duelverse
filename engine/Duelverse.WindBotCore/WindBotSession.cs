@@ -1,4 +1,6 @@
 #nullable enable
+using System;
+using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
 using Duelverse.Core;
@@ -7,9 +9,9 @@ using WindBot.Game.AI;
 using YGOSharp.OCGWrapper;
 using YGOSharp.OCGWrapper.Enums;
 
-namespace Duelverse.WindBotWorker;
-
-internal sealed class WindBotSession : IDisposable
+namespace Duelverse.WindBotCore
+{
+public sealed class WindBotSession : IDisposable
 {
     private readonly SqliteRepository database;
     private readonly Dictionary<uint, SqliteCard> cards;
@@ -279,8 +281,14 @@ internal sealed class WindBotSession : IDisposable
 
     private static void Patch(object instance, string property, object value)
     {
-        var info = instance.GetType().GetProperty(property, BindingFlags.Instance | BindingFlags.Public)
-            ?? throw new MissingMemberException(instance.GetType().Name, property);
+        var type = instance.GetType();
+        const BindingFlags flags = BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic;
+        var info = type.GetProperty(property, flags);
+        if (info == null)
+        {
+            string available = string.Join(",", type.GetProperties(flags).Select(item => item.Name));
+            throw new MissingMemberException(type.FullName, property + " available=" + available);
+        }
         info.SetValue(instance, value);
     }
 
@@ -299,4 +307,5 @@ internal sealed class DuelverseExecutor : DefaultExecutor
         AddExecutor(ExecutorType.Activate, 90000021);
         AddExecutor(ExecutorType.Activate, 90000023);
     }
+}
 }

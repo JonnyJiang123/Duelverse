@@ -1,4 +1,9 @@
-# 第八章：实机运行验收审计报告与整改优化方案
+# 第八章：实机运行验收审计报告与整改优化方案（PC 历史基线归档）
+
+> [!NOTE]
+> **历史阶段归档与移动端战略转向说明（2026-12-12）**：
+> 本章完整保留项目早先以桌面（macOS / Windows）为基准开展的第一轮验收审计与整改记录（`22bdba7` → `t8-release-gate`），作为底层引擎、规则协议与演出架构可靠性演进的真实历史档案，文中原有的 `"60FPS / <3GB"` 等桌面指标仅代表彼时 PC 阶段口径。
+> **当前项目最新工程方向已全面切换为移动端优先（Android 首发）**，完整复用已有功能并执行更严苛的 **RAM ≤ 512 MB、CPU ≤ 20%、Disk ≤ 1 GB** 红线；最新方案与验证清单请直接参阅 [11-pc-to-mobile-migration-plan.md](11-pc-to-mobile-migration-plan.md) 与 [12-mobile-verification-test-cases.md](12-mobile-verification-test-cases.md)。
 
 > **文档定位**：
 > 本文档是在完成 [07-implementation-todolist.md](07-implementation-todolist.md) 全阶段勾选并出包后，通过**静态代码审计 + 全套自动化复验 + 实机启动独立包与 Unity 图形模式逐帧抓拍**产出的权威质量审计与整改参考说明书。

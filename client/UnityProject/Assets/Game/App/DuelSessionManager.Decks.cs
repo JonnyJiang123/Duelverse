@@ -31,7 +31,8 @@ namespace Duelverse.App
             string deckLabel=DeckDisplayName(selected);
             flow.ShowLobby(QuickDuel,()=>CycleDeck(-1),()=>CycleDeck(1),OpenDeckBuilder,OpenMonsterGallery,
                 OpenReplayTheatre,OpenRemoteDuel,CycleAiDifficulty,deckLabel,AiDisplayName,
-                HasSavedOnlineSession()?new Action(ResumeRemoteDuel):null,AceCardCode(selected));
+                HasSavedOnlineSession()?new Action(ResumeRemoteDuel):null,AceCardCode(selected),OpenUserPackImport,
+                ToggleSmoothFps,SmoothFpsLabel,()=>OpenSettings());
         }
 
         private static string DeckDisplayName(DuelDeckDefinition deck) => deck.DeckId switch
@@ -58,7 +59,7 @@ namespace Duelverse.App
         {
             string url=CommandLineValue("--remote-url")??
                 Environment.GetEnvironmentVariable("DUELVERSE_REMOTE_URL")??
-                PlayerPrefs.GetString("Duelverse.RemoteUrl","ws://127.0.0.1:8080/ws");
+                GatewayUrl;
             string playerId=CommandLineValue("--remote-player")??
                 Environment.GetEnvironmentVariable("DUELVERSE_REMOTE_PLAYER");
             if(string.IsNullOrWhiteSpace(playerId))

@@ -15,6 +15,9 @@ namespace Duelverse.UI
         private GameObject stage;
         private float yaw = 25f;
         private RawImage target;
+        private bool rotating;
+        public float CurrentYaw => yaw;
+        public uint AceCode { get; private set; }
 
         public void Bind(MonsterGalleryCatalog catalog, RawImage rawImage, uint cardCode = 90000001)
         {
@@ -32,6 +35,7 @@ namespace Duelverse.UI
             stage.transform.position = new Vector3(0f, -5000f, 0f);
             model = Instantiate(prefab, stage.transform);
             model.name = "Lobby Ace " + cardCode;
+            AceCode = cardCode;
             MonsterVisualFactory.PreparePreviewModel(model);
             model.transform.localPosition = Vector3.zero;
             model.transform.localRotation = Quaternion.Euler(0f, 180f + yaw, 0f);
@@ -42,9 +46,10 @@ namespace Duelverse.UI
             previewCamera.fieldOfView = 34f;
             previewCamera.farClipPlane = 50f;
             previewCamera.cullingMask = ~0;
-            texture = new RenderTexture(640, 800, 24, RenderTextureFormat.ARGB32) { name = "Lobby Ace RenderTexture" };
+            texture = new RenderTexture(384, 480, 16, RenderTextureFormat.ARGB32) { name = "Lobby Ace RenderTexture" };
             texture.Create();
             previewCamera.targetTexture = texture;
+            previewCamera.enabled = false;
             rawImage.texture = texture;
             rawImage.color = Color.white;
             var lightObject = new GameObject("Lobby Preview Light", typeof(Light));
@@ -65,14 +70,27 @@ namespace Duelverse.UI
                 if (animator.runtimeAnimatorController != null) animator.CrossFade("Idle",0f);
             }
             UpdateCamera();
+            previewCamera.Render();
         }
 
         public void OnPointerDown(PointerEventData eventData) { if (target != null) target.raycastTarget = true; }
         public void OnDrag(PointerEventData eventData)
         {
             if (eventData == null) return;
+            rotating = true;
             yaw = (yaw - eventData.delta.x * .35f) % 360f;
             if (model != null) model.transform.localRotation = Quaternion.Euler(0,180f + yaw, 0);
+        }
+
+        private float idleRenderAt;
+        private void Update()
+        {
+            if (previewCamera == null) return;
+            idleRenderAt -= Time.unscaledDeltaTime;
+            if (!rotating && idleRenderAt > 0f) return;
+            previewCamera.Render();
+            idleRenderAt = rotating ? 0f : 1f / 15f;
+            rotating = false;
         }
 
         private void UpdateCamera()
@@ -87,7 +105,7 @@ namespace Duelverse.UI
             previewCamera.transform.LookAt(pivot);
         }
 
-        private void OnDestroy()
+        public void Release()
         {
             if (previewCamera != null) previewCamera.targetTexture = null;
             if (target != null) target.texture = null;
@@ -95,5 +113,7 @@ namespace Duelverse.UI
             if (stage != null) { Destroy(stage); stage = null; }
             model = null;
         }
+
+        private void OnDestroy() => Release();
     }
 }

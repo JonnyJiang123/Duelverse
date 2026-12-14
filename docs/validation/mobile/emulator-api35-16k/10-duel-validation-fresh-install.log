@@ -1,0 +1,376 @@
+12-13 04:23:33.124 30554 30554 V Unity   : Context Type: GameActivity
+12-13 04:23:33.130 30554 30568 I Unity   : UnityApplication::CreateInstance
+12-13 04:23:33.130 30554 30568 I Unity   : GameActivity Package Version '4.4.0'
+12-13 04:23:33.130 30554 30568 I Unity   : Starting Game Loop
+12-13 04:23:33.137 30554 30568 I Unity   : Handle cmd APP_CMD_START(11)
+12-13 04:23:33.141 30554 30568 I Unity   : Handle cmd APP_CMD_RESUME(12)
+12-13 04:23:33.154 30554 30568 I Unity   : Handle cmd APP_CMD_WINDOW_INSETS_CHANGED(17)
+12-13 04:23:33.169 30554 30568 I Unity   : Handle cmd APP_CMD_WINDOW_INSETS_CHANGED(17)
+12-13 04:23:33.173 30554 30568 I Unity   : Handle cmd APP_CMD_CONTENT_RECT_CHANGED(5)
+12-13 04:23:33.179 30554 30568 I Unity   : Handle cmd APP_CMD_INIT_WINDOW(1)
+12-13 04:23:33.182 30554 30568 I Unity   : MemoryManager: Using 'Dynamic Heap' Allocator.
+12-13 04:23:33.207 30554 30568 I Unity   : SystemInfo CPU = ARM64 FP ASIMD AES, Cores = 8, Memory = 6004mb
+12-13 04:23:33.207 30554 30568 I Unity   : SystemInfo ARM big.LITTLE configuration: 8 big (mask: 0xff), 0 little (mask: 0x0)
+12-13 04:23:33.207 30554 30568 I Unity   : ApplicationInfo 'com.duelverse.game', Version '0.1.0', Min API Level '25', Target API Level '35'
+12-13 04:23:33.207 30554 30568 I Unity   : Built from '6000.3/staging' branch, Version '6000.3.30f1 (2fdaaa454674)', Build type 'Release', Scripting Backend 'il2cpp', CPU 'arm64-v8a', Stripping 'Enabled'
+12-13 04:23:33.207 30554 30568 I Unity   : Device Model 'Google sdk_gphone16k_arm64', OS 'Android OS 15 (API 35)'
+12-13 04:23:33.284 30554 30568 I Unity   : Company Name: Duelverse
+12-13 04:23:33.284 30554 30568 I Unity   : Product Name: Duelverse
+12-13 04:23:33.724 30554 30568 I Unity   :     HasWindow = 1, HasFocus = 0
+12-13 04:23:33.724 30554 30568 I Unity   : Handle cmd APP_CMD_WINDOW_RESIZED(3)
+12-13 04:23:33.724 30554 30568 I Unity   : Handle cmd APP_CMD_WINDOW_REDRAW_NEEDED(4)
+12-13 04:23:33.724 30554 30568 I Unity   : Handle cmd APP_CMD_GAINED_FOCUS(7)
+12-13 04:23:33.724 30554 30568 I Unity   : Handle cmd APP_CMD_WINDOW_INSETS_CHANGED(17)
+12-13 04:23:36.004 30554 30568 I Unity   : DUELVERSE_ANDROID_VALIDATION_ARGS -duelverseAndroidValidation -duelverseAndroidDuels 1 -duelverseAndroidTour -duelverseAndroidSettingsPersistence -force-vulkan
+12-13 04:23:36.004 30554 30568 I Unity   : UnityEngine.DebugLogHandler:Internal_Log(LogType, LogOption, String, Object)
+12-13 04:23:36.004 30554 30568 I Unity   : Duelverse.App.<Start>d__56:MoveNext()
+12-13 04:23:36.004 30554 30568 I Unity   : UnityEngine.SetupCoroutine:InvokeMoveNext(IEnumerator, IntPtr)
+12-13 04:23:36.004 30554 30568 I Unity   : 
+12-13 04:23:36.585 30554 30568 I Unity   : DUELVERSE_SETTINGS_RESTART_PHASE1 opened=True saved=True gateway=ws://127.0.0.1:18091/ws
+12-13 04:23:36.585 30554 30568 I Unity   : UnityEngine.DebugLogHandler:Internal_Log(LogType, LogOption, String, Object)
+12-13 04:23:36.585 30554 30568 I Unity   : Duelverse.App.<StageSettingsRestartProbe>d__62:MoveNext()
+12-13 04:23:36.585 30554 30568 I Unity   : UnityEngine.SetupCoroutine:InvokeMoveNext(IEnumerator, IntPtr)
+12-13 04:23:36.585 30554 30568 I Unity   : 
+12-13 04:23:37.088 30554 30568 I Unity   : Quit requested
+12-13 04:23:37.088 30554 30568 I Unity   : UnityApplication::DestroyInstance
+12-13 04:23:37.448 30554 30568 I Unity   : Starting Idle Loop
+12-13 04:23:38.219 30554 30568 I Unity   : UnityApplication::FinalDestroyInstance
+12-13 04:23:38.491 30554 30568 I Unity   : Quitting process
+12-13 04:23:48.213 30652 30652 V Unity   : Context Type: GameActivity
+12-13 04:23:48.217 30652 30667 I Unity   : UnityApplication::CreateInstance
+12-13 04:23:48.217 30652 30667 I Unity   : GameActivity Package Version '4.4.0'
+12-13 04:23:48.217 30652 30667 I Unity   : Starting Game Loop
+12-13 04:23:48.228 30652 30667 I Unity   : Handle cmd APP_CMD_START(11)
+12-13 04:23:48.229 30652 30667 I Unity   : Handle cmd APP_CMD_RESUME(12)
+12-13 04:23:48.243 30652 30667 I Unity   : Handle cmd APP_CMD_WINDOW_INSETS_CHANGED(17)
+12-13 04:23:48.250 30652 30667 I Unity   : Handle cmd APP_CMD_WINDOW_INSETS_CHANGED(17)
+12-13 04:23:48.251 30652 30667 I Unity   : Handle cmd APP_CMD_CONTENT_RECT_CHANGED(5)
+12-13 04:23:48.254 30652 30667 I Unity   : Handle cmd APP_CMD_INIT_WINDOW(1)
+12-13 04:23:48.257 30652 30667 I Unity   : MemoryManager: Using 'Dynamic Heap' Allocator.
+12-13 04:23:48.277 30652 30667 I Unity   : SystemInfo CPU = ARM64 FP ASIMD AES, Cores = 8, Memory = 6004mb
+12-13 04:23:48.278 30652 30667 I Unity   : SystemInfo ARM big.LITTLE configuration: 8 big (mask: 0xff), 0 little (mask: 0x0)
+12-13 04:23:48.278 30652 30667 I Unity   : ApplicationInfo 'com.duelverse.game', Version '0.1.0', Min API Level '25', Target API Level '35'
+12-13 04:23:48.278 30652 30667 I Unity   : Built from '6000.3/staging' branch, Version '6000.3.30f1 (2fdaaa454674)', Build type 'Release', Scripting Backend 'il2cpp', CPU 'arm64-v8a', Stripping 'Enabled'
+12-13 04:23:48.278 30652 30667 I Unity   : Device Model 'Google sdk_gphone16k_arm64', OS 'Android OS 15 (API 35)'
+12-13 04:23:48.346 30652 30667 I Unity   : Company Name: Duelverse
+12-13 04:23:48.346 30652 30667 I Unity   : Product Name: Duelverse
+12-13 04:23:48.794 30652 30667 I Unity   :     HasWindow = 1, HasFocus = 0
+12-13 04:23:48.795 30652 30667 I Unity   : Handle cmd APP_CMD_WINDOW_RESIZED(3)
+12-13 04:23:48.795 30652 30667 I Unity   : Handle cmd APP_CMD_WINDOW_REDRAW_NEEDED(4)
+12-13 04:23:48.795 30652 30667 I Unity   : Handle cmd APP_CMD_GAINED_FOCUS(7)
+12-13 04:23:48.795 30652 30667 I Unity   : Handle cmd APP_CMD_WINDOW_INSETS_CHANGED(17)
+12-13 04:23:51.019 30652 30667 I Unity   : DUELVERSE_ANDROID_VALIDATION_ARGS -duelverseAndroidValidation -duelverseAndroidDuels 10 -duelverseAndroidTour -duelverseAndroidSettingsPersistence -force-vulkan
+12-13 04:23:51.019 30652 30667 I Unity   : UnityEngine.DebugLogHandler:Internal_Log(LogType, LogOption, String, Object)
+12-13 04:23:51.019 30652 30667 I Unity   : Duelverse.App.<Start>d__56:MoveNext()
+12-13 04:23:51.019 30652 30667 I Unity   : UnityEngine.SetupCoroutine:InvokeMoveNext(IEnumerator, IntPtr)
+12-13 04:23:51.019 30652 30667 I Unity   : 
+12-13 04:23:51.385 30652 30667 I Unity   : DUELVERSE_SETTINGS_RESTART_PHASE2 smooth=True gateway=True url=ws://127.0.0.1:18091/ws
+12-13 04:23:51.385 30652 30667 I Unity   : UnityEngine.DebugLogHandler:Internal_Log(LogType, LogOption, String, Object)
+12-13 04:23:51.385 30652 30667 I Unity   : Duelverse.App.AndroidDuelValidationRunner:VerifySettingsRestartProbe()
+12-13 04:23:51.385 30652 30667 I Unity   : Duelverse.App.<Start>d__56:MoveNext()
+12-13 04:23:51.385 30652 30667 I Unity   : UnityEngine.SetupCoroutine:InvokeMoveNext(IEnumerator, IntPtr)
+12-13 04:23:51.385 30652 30667 I Unity   : 
+12-13 04:23:59.106 30652 30667 I Unity   : DUEL_REPLAY_SAVED /storage/emulated/0/Android/data/com.duelverse.game/files/Replays/duel-20261212-202359-a4a5a2.dvr responses=329
+12-13 04:23:59.106 30652 30667 I Unity   : UnityEngine.DebugLogHandler:Internal_Log(LogType, LogOption, String, Object)
+12-13 04:23:59.106 30652 30667 I Unity   : Duelverse.App.DuelSessionManager:SaveCurrentReplay()
+12-13 04:23:59.106 30652 30667 I Unity   : Duelverse.App.DuelSessionManager:Update()
+12-13 04:23:59.106 30652 30667 I Unity   : 
+12-13 04:24:01.242 30652 30667 I Unity   : DUELVERSE_ANDROID_DUEL index=1 decisions=73 pssKb=245176 winner=0 resultShown=True
+12-13 04:24:01.242 30652 30667 I Unity   : UnityEngine.DebugLogHandler:Internal_Log(LogType, LogOption, String, Object)
+12-13 04:24:01.242 30652 30667 I Unity   : Duelverse.App.<Start>d__56:MoveNext()
+12-13 04:24:01.242 30652 30667 I Unity   : UnityEngine.SetupCoroutine:InvokeMoveNext(IEnumerator, IntPtr)
+12-13 04:24:01.242 30652 30667 I Unity   : 
+12-13 04:24:08.139 30652 30667 I Unity   : DUEL_REPLAY_SAVED /storage/emulated/0/Android/data/com.duelverse.game/files/Replays/duel-20261212-202408-146eaf.dvr responses=354
+12-13 04:24:08.139 30652 30667 I Unity   : UnityEngine.DebugLogHandler:Internal_Log(LogType, LogOption, String, Object)
+12-13 04:24:08.139 30652 30667 I Unity   : Duelverse.App.DuelSessionManager:SaveCurrentReplay()
+12-13 04:24:08.139 30652 30667 I Unity   : Duelverse.App.DuelSessionManager:Update()
+12-13 04:24:08.139 30652 30667 I Unity   : 
+12-13 04:24:10.246 30652 30667 I Unity   : DUELVERSE_ANDROID_DUEL index=2 decisions=63 pssKb=262211 winner=0 resultShown=True
+12-13 04:24:10.246 30652 30667 I Unity   : UnityEngine.DebugLogHandler:Internal_Log(LogType, LogOption, String, Object)
+12-13 04:24:10.246 30652 30667 I Unity   : Duelverse.App.<Start>d__56:MoveNext()
+12-13 04:24:10.246 30652 30667 I Unity   : UnityEngine.SetupCoroutine:InvokeMoveNext(IEnumerator, IntPtr)
+12-13 04:24:10.246 30652 30667 I Unity   : 
+12-13 04:24:15.743 30652 30667 I Unity   : DUEL_REPLAY_SAVED /storage/emulated/0/Android/data/com.duelverse.game/files/Replays/duel-20261212-202415-1375e4.dvr responses=283
+12-13 04:24:15.743 30652 30667 I Unity   : UnityEngine.DebugLogHandler:Internal_Log(LogType, LogOption, String, Object)
+12-13 04:24:15.743 30652 30667 I Unity   : Duelverse.App.DuelSessionManager:SaveCurrentReplay()
+12-13 04:24:15.743 30652 30667 I Unity   : Duelverse.App.DuelSessionManager:Update()
+12-13 04:24:15.743 30652 30667 I Unity   : 
+12-13 04:24:17.843 30652 30667 I Unity   : DUELVERSE_ANDROID_DUEL index=3 decisions=57 pssKb=264067 winner=0 resultShown=True
+12-13 04:24:17.843 30652 30667 I Unity   : UnityEngine.DebugLogHandler:Internal_Log(LogType, LogOption, String, Object)
+12-13 04:24:17.843 30652 30667 I Unity   : Duelverse.App.<Start>d__56:MoveNext()
+12-13 04:24:17.843 30652 30667 I Unity   : UnityEngine.SetupCoroutine:InvokeMoveNext(IEnumerator, IntPtr)
+12-13 04:24:17.843 30652 30667 I Unity   : 
+12-13 04:24:21.673 30652 30667 I Unity   : DUEL_REPLAY_SAVED /storage/emulated/0/Android/data/com.duelverse.game/files/Replays/duel-20261212-202421-5f04b6.dvr responses=197
+12-13 04:24:21.673 30652 30667 I Unity   : UnityEngine.DebugLogHandler:Internal_Log(LogType, LogOption, String, Object)
+12-13 04:24:21.673 30652 30667 I Unity   : Duelverse.App.DuelSessionManager:SaveCurrentReplay()
+12-13 04:24:21.673 30652 30667 I Unity   : Duelverse.App.DuelSessionManager:Update()
+12-13 04:24:21.673 30652 30667 I Unity   : 
+12-13 04:24:23.811 30652 30667 I Unity   : DUELVERSE_ANDROID_DUEL index=4 decisions=19 pssKb=263907 winner=1 resultShown=True
+12-13 04:24:23.811 30652 30667 I Unity   : UnityEngine.DebugLogHandler:Internal_Log(LogType, LogOption, String, Object)
+12-13 04:24:23.811 30652 30667 I Unity   : Duelverse.App.<Start>d__56:MoveNext()
+12-13 04:24:23.811 30652 30667 I Unity   : UnityEngine.SetupCoroutine:InvokeMoveNext(IEnumerator, IntPtr)
+12-13 04:24:23.811 30652 30667 I Unity   : 
+12-13 04:24:31.873 30652 30667 I Unity   : DUEL_REPLAY_SAVED /storage/emulated/0/Android/data/com.duelverse.game/files/Replays/duel-20261212-202431-cd7c15.dvr responses=416
+12-13 04:24:31.873 30652 30667 I Unity   : UnityEngine.DebugLogHandler:Internal_Log(LogType, LogOption, String, Object)
+12-13 04:24:31.873 30652 30667 I Unity   : Duelverse.App.DuelSessionManager:SaveCurrentReplay()
+12-13 04:24:31.873 30652 30667 I Unity   : Duelverse.App.DuelSessionManager:Update()
+12-13 04:24:31.873 30652 30667 I Unity   : 
+12-13 04:24:34.009 30652 30667 I Unity   : DUELVERSE_ANDROID_DUEL index=5 decisions=65 pssKb=264675 winner=0 resultShown=True
+12-13 04:24:34.009 30652 30667 I Unity   : UnityEngine.DebugLogHandler:Internal_Log(LogType, LogOption, String, Object)
+12-13 04:24:34.009 30652 30667 I Unity   : Duelverse.App.<Start>d__56:MoveNext()
+12-13 04:24:34.009 30652 30667 I Unity   : UnityEngine.SetupCoroutine:InvokeMoveNext(IEnumerator, IntPtr)
+12-13 04:24:34.009 30652 30667 I Unity   : 
+12-13 04:24:45.506 30652 30667 I Unity   : DUEL_REPLAY_SAVED /storage/emulated/0/Android/data/com.duelverse.game/files/Replays/duel-20261212-202445-1443d0.dvr responses=596
+12-13 04:24:45.506 30652 30667 I Unity   : UnityEngine.DebugLogHandler:Internal_Log(LogType, LogOption, String, Object)
+12-13 04:24:45.506 30652 30667 I Unity   : Duelverse.App.DuelSessionManager:SaveCurrentReplay()
+12-13 04:24:45.506 30652 30667 I Unity   : Duelverse.App.DuelSessionManager:Update()
+12-13 04:24:45.506 30652 30667 I Unity   : 
+12-13 04:24:47.607 30652 30667 I Unity   : DUELVERSE_ANDROID_DUEL index=6 decisions=98 pssKb=265299 winner=0 resultShown=True
+12-13 04:24:47.607 30652 30667 I Unity   : UnityEngine.DebugLogHandler:Internal_Log(LogType, LogOption, String, Object)
+12-13 04:24:47.607 30652 30667 I Unity   : Duelverse.App.<Start>d__56:MoveNext()
+12-13 04:24:47.607 30652 30667 I Unity   : UnityEngine.SetupCoroutine:InvokeMoveNext(IEnumerator, IntPtr)
+12-13 04:24:47.607 30652 30667 I Unity   : 
+12-13 04:24:57.040 30652 30667 I Unity   : DUEL_REPLAY_SAVED /storage/emulated/0/Android/data/com.duelverse.game/files/Replays/duel-20261212-202457-98047f.dvr responses=479
+12-13 04:24:57.040 30652 30667 I Unity   : UnityEngine.DebugLogHandler:Internal_Log(LogType, LogOption, String, Object)
+12-13 04:24:57.040 30652 30667 I Unity   : Duelverse.App.DuelSessionManager:SaveCurrentReplay()
+12-13 04:24:57.040 30652 30667 I Unity   : Duelverse.App.DuelSessionManager:Update()
+12-13 04:24:57.040 30652 30667 I Unity   : 
+12-13 04:24:59.140 30652 30667 I Unity   : DUELVERSE_ANDROID_DUEL index=7 decisions=89 pssKb=265603 winner=0 resultShown=True
+12-13 04:24:59.140 30652 30667 I Unity   : UnityEngine.DebugLogHandler:Internal_Log(LogType, LogOption, String, Object)
+12-13 04:24:59.140 30652 30667 I Unity   : Duelverse.App.<Start>d__56:MoveNext()
+12-13 04:24:59.140 30652 30667 I Unity   : UnityEngine.SetupCoroutine:InvokeMoveNext(IEnumerator, IntPtr)
+12-13 04:24:59.140 30652 30667 I Unity   : 
+12-13 04:25:04.704 30652 30667 I Unity   : DUEL_REPLAY_SAVED /storage/emulated/0/Android/data/com.duelverse.game/files/Replays/duel-20261212-202504-69f90e.dvr responses=276
+12-13 04:25:04.704 30652 30667 I Unity   : UnityEngine.DebugLogHandler:Internal_Log(LogType, LogOption, String, Object)
+12-13 04:25:04.704 30652 30667 I Unity   : Duelverse.App.DuelSessionManager:SaveCurrentReplay()
+12-13 04:25:04.704 30652 30667 I Unity   : Duelverse.App.DuelSessionManager:Update()
+12-13 04:25:04.704 30652 30667 I Unity   : 
+12-13 04:25:06.812 30652 30667 I Unity   : DUELVERSE_ANDROID_DUEL index=8 decisions=27 pssKb=265875 winner=1 resultShown=True
+12-13 04:25:06.812 30652 30667 I Unity   : UnityEngine.DebugLogHandler:Internal_Log(LogType, LogOption, String, Object)
+12-13 04:25:06.812 30652 30667 I Unity   : Duelverse.App.<Start>d__56:MoveNext()
+12-13 04:25:06.812 30652 30667 I Unity   : UnityEngine.SetupCoroutine:InvokeMoveNext(IEnumerator, IntPtr)
+12-13 04:25:06.812 30652 30667 I Unity   : 
+12-13 04:25:11.274 30652 30667 I Unity   : DUEL_REPLAY_SAVED /storage/emulated/0/Android/data/com.duelverse.game/files/Replays/duel-20261212-202511-de7a26.dvr responses=224
+12-13 04:25:11.274 30652 30667 I Unity   : UnityEngine.DebugLogHandler:Internal_Log(LogType, LogOption, String, Object)
+12-13 04:25:11.274 30652 30667 I Unity   : Duelverse.App.DuelSessionManager:SaveCurrentReplay()
+12-13 04:25:11.274 30652 30667 I Unity   : Duelverse.App.DuelSessionManager:Update()
+12-13 04:25:11.274 30652 30667 I Unity   : 
+12-13 04:25:13.409 30652 30667 I Unity   : DUELVERSE_ANDROID_DUEL index=9 decisions=33 pssKb=266275 winner=1 resultShown=True
+12-13 04:25:13.409 30652 30667 I Unity   : UnityEngine.DebugLogHandler:Internal_Log(LogType, LogOption, String, Object)
+12-13 04:25:13.409 30652 30667 I Unity   : Duelverse.App.<Start>d__56:MoveNext()
+12-13 04:25:13.409 30652 30667 I Unity   : UnityEngine.SetupCoroutine:InvokeMoveNext(IEnumerator, IntPtr)
+12-13 04:25:13.409 30652 30667 I Unity   : 
+12-13 04:25:17.409 30652 30667 I Unity   : DUEL_REPLAY_SAVED /storage/emulated/0/Android/data/com.duelverse.game/files/Replays/duel-20261212-202517-a6f22d.dvr responses=202
+12-13 04:25:17.409 30652 30667 I Unity   : UnityEngine.DebugLogHandler:Internal_Log(LogType, LogOption, String, Object)
+12-13 04:25:17.409 30652 30667 I Unity   : Duelverse.App.DuelSessionManager:SaveCurrentReplay()
+12-13 04:25:17.409 30652 30667 I Unity   : Duelverse.App.DuelSessionManager:Update()
+12-13 04:25:17.409 30652 30667 I Unity   : 
+12-13 04:25:19.541 30652 30667 I Unity   : DUELVERSE_ANDROID_DUEL index=10 decisions=40 pssKb=266547 winner=0 resultShown=True
+12-13 04:25:19.541 30652 30667 I Unity   : UnityEngine.DebugLogHandler:Internal_Log(LogType, LogOption, String, Object)
+12-13 04:25:19.541 30652 30667 I Unity   : Duelverse.App.<Start>d__56:MoveNext()
+12-13 04:25:19.541 30652 30667 I Unity   : UnityEngine.SetupCoroutine:InvokeMoveNext(IEnumerator, IntPtr)
+12-13 04:25:19.541 30652 30667 I Unity   : 
+12-13 04:25:32.808 30652 30667 I Unity   : DUELVERSE_DECK_PROBE baseline=266643
+12-13 04:25:32.808 30652 30667 I Unity   : UnityEngine.DebugLogHandler:Internal_Log(LogType, LogOption, String, Object)
+12-13 04:25:32.808 30652 30667 I Unity   : Duelverse.App.<RunDeckBuilderTour>d__8:MoveNext()
+12-13 04:25:32.808 30652 30667 I Unity   : UnityEngine.SetupCoroutine:InvokeMoveNext(IEnumerator, IntPtr)
+12-13 04:25:32.808 30652 30667 I Unity   : 
+12-13 04:25:32.994 30652 30667 I Unity   : DUELVERSE_DECK_PROBE peak=275619
+12-13 04:25:32.994 30652 30667 I Unity   : UnityEngine.DebugLogHandler:Internal_Log(LogType, LogOption, String, Object)
+12-13 04:25:32.994 30652 30667 I Unity   : Duelverse.App.<RunDeckBuilderTour>d__8:MoveNext()
+12-13 04:25:32.994 30652 30667 I Unity   : UnityEngine.SetupCoroutine:InvokeMoveNext(IEnumerator, IntPtr)
+12-13 04:25:32.994 30652 30667 I Unity   : 
+12-13 04:25:33.011 30652 30667 I Unity   : DUELVERSE_DECK_PROBE lobby=276067
+12-13 04:25:33.011 30652 30667 I Unity   : UnityEngine.DebugLogHandler:Internal_Log(LogType, LogOption, String, Object)
+12-13 04:25:33.011 30652 30667 I Unity   : Duelverse.App.<RunDeckBuilderTour>d__8:MoveNext()
+12-13 04:25:33.011 30652 30667 I Unity   : UnityEngine.SetupCoroutine:InvokeMoveNext(IEnumerator, IntPtr)
+12-13 04:25:33.011 30652 30667 I Unity   : 
+12-13 04:25:41.067 30652 30667 I Unity   : DUELVERSE_DECK_PROBE after1=276115
+12-13 04:25:41.067 30652 30667 I Unity   : UnityEngine.DebugLogHandler:Internal_Log(LogType, LogOption, String, Object)
+12-13 04:25:41.067 30652 30667 I Unity   : Duelverse.App.<RunDeckBuilderTour>d__8:MoveNext()
+12-13 04:25:41.067 30652 30667 I Unity   : UnityEngine.SetupCoroutine:InvokeMoveNext(IEnumerator, IntPtr)
+12-13 04:25:41.067 30652 30667 I Unity   : 
+12-13 04:25:49.194 30652 30667 I Unity   : DUELVERSE_DECK_PROBE after2=276115
+12-13 04:25:49.194 30652 30667 I Unity   : UnityEngine.DebugLogHandler:Internal_Log(LogType, LogOption, String, Object)
+12-13 04:25:49.194 30652 30667 I Unity   : Duelverse.App.<RunDeckBuilderTour>d__8:MoveNext()
+12-13 04:25:49.194 30652 30667 I Unity   : UnityEngine.SetupCoroutine:InvokeMoveNext(IEnumerator, IntPtr)
+12-13 04:25:49.194 30652 30667 I Unity   : 
+12-13 04:25:57.324 30652 30667 I Unity   : DUELVERSE_DECK_PROBE after3=276115
+12-13 04:25:57.324 30652 30667 I Unity   : UnityEngine.DebugLogHandler:Internal_Log(LogType, LogOption, String, Object)
+12-13 04:25:57.324 30652 30667 I Unity   : Duelverse.App.<RunDeckBuilderTour>d__8:MoveNext()
+12-13 04:25:57.324 30652 30667 I Unity   : UnityEngine.SetupCoroutine:InvokeMoveNext(IEnumerator, IntPtr)
+12-13 04:25:57.324 30652 30667 I Unity   : 
+12-13 04:26:21.523 30652 30667 I Unity   : DUELVERSE_DECK_PROBE afterFinal=276115
+12-13 04:26:21.523 30652 30667 I Unity   : UnityEngine.DebugLogHandler:Internal_Log(LogType, LogOption, String, Object)
+12-13 04:26:21.523 30652 30667 I Unity   : Duelverse.App.<RunDeckBuilderTour>d__8:MoveNext()
+12-13 04:26:21.523 30652 30667 I Unity   : UnityEngine.SetupCoroutine:InvokeMoveNext(IEnumerator, IntPtr)
+12-13 04:26:21.523 30652 30667 I Unity   : 
+12-13 04:26:25.664 30652 30667 I Unity   : DUELVERSE_DECK_PROBE afterRepeat=276179
+12-13 04:26:25.664 30652 30667 I Unity   : UnityEngine.DebugLogHandler:Internal_Log(LogType, LogOption, String, Object)
+12-13 04:26:25.664 30652 30667 I Unity   : Duelverse.App.<RunDeckBuilderTour>d__8:MoveNext()
+12-13 04:26:25.664 30652 30667 I Unity   : UnityEngine.SetupCoroutine:InvokeMoveNext(IEnumerator, IntPtr)
+12-13 04:26:25.664 30652 30667 I Unity   : 
+12-13 04:26:30.955 30652 30667 I Unity   : DUEL_REPLAY_SAVED /storage/emulated/0/Android/data/com.duelverse.game/files/Replays/duel-20261212-202630-cd5c38.dvr responses=267
+12-13 04:26:30.955 30652 30667 I Unity   : UnityEngine.DebugLogHandler:Internal_Log(LogType, LogOption, String, Object)
+12-13 04:26:30.955 30652 30667 I Unity   : Duelverse.App.DuelSessionManager:SaveCurrentReplay()
+12-13 04:26:30.955 30652 30667 I Unity   : Duelverse.App.DuelSessionManager:Update()
+12-13 04:26:30.955 30652 30667 I Unity   : 
+12-13 04:27:05.465 30652 30667 I Unity   : DUELVERSE_DECK_PROBE afterDuel=268275
+12-13 04:27:05.465 30652 30667 I Unity   : UnityEngine.DebugLogHandler:Internal_Log(LogType, LogOption, String, Object)
+12-13 04:27:05.465 30652 30667 I Unity   : Duelverse.App.<RunDeckBuilderTour>d__8:MoveNext()
+12-13 04:27:05.465 30652 30667 I Unity   : UnityEngine.SetupCoroutine:InvokeMoveNext(IEnumerator, IntPtr)
+12-13 04:27:05.465 30652 30667 I Unity   : 
+12-13 04:28:11.954 30652 30667 I Unity   : DUEL_REPLAY_SAVED /storage/emulated/0/Android/data/com.duelverse.game/files/Replays/duel-20261212-202811-89ae7c.dvr responses=157
+12-13 04:28:11.954 30652 30667 I Unity   : UnityEngine.DebugLogHandler:Internal_Log(LogType, LogOption, String, Object)
+12-13 04:28:11.954 30652 30667 I Unity   : Duelverse.App.DuelSessionManager:SaveCurrentReplay()
+12-13 04:28:11.954 30652 30667 I Unity   : Duelverse.App.DuelSessionManager:Update()
+12-13 04:28:11.954 30652 30667 I Unity   : 
+12-13 04:28:14.056 30652 30667 I Unity   : DUELVERSE_ANDROID_WIND_BOT_ATTEMPT attempt=1 turns=4 decisions=17 completed=True
+12-13 04:28:14.056 30652 30667 I Unity   : UnityEngine.DebugLogHandler:Internal_Log(LogType, LogOption, String, Object)
+12-13 04:28:14.056 30652 30667 I Unity   : Duelverse.App.<RunWindBotTour>d__11:MoveNext()
+12-13 04:28:14.056 30652 30667 I Unity   : UnityEngine.SetupCoroutine:InvokeMoveNext(IEnumerator, IntPtr)
+12-13 04:28:14.056 30652 30667 I Unity   : 
+12-13 04:28:22.189 30652 30667 I Unity   : DUEL_REPLAY_SAVED /storage/emulated/0/Android/data/com.duelverse.game/files/Replays/duel-20261212-202822-a0c4fd.dvr responses=413
+12-13 04:28:22.189 30652 30667 I Unity   : UnityEngine.DebugLogHandler:Internal_Log(LogType, LogOption, String, Object)
+12-13 04:28:22.189 30652 30667 I Unity   : Duelverse.App.DuelSessionManager:SaveCurrentReplay()
+12-13 04:28:22.189 30652 30667 I Unity   : Duelverse.App.DuelSessionManager:Update()
+12-13 04:28:22.189 30652 30667 I Unity   : 
+12-13 04:28:24.332 30652 30667 I Unity   : DUELVERSE_ANDROID_WIND_BOT_ATTEMPT attempt=2 turns=7 decisions=71 completed=True
+12-13 04:28:24.332 30652 30667 I Unity   : UnityEngine.DebugLogHandler:Internal_Log(LogType, LogOption, String, Object)
+12-13 04:28:24.332 30652 30667 I Unity   : Duelverse.App.<RunWindBotTour>d__11:MoveNext()
+12-13 04:28:24.332 30652 30667 I Unity   : UnityEngine.SetupCoroutine:InvokeMoveNext(IEnumerator, IntPtr)
+12-13 04:28:24.332 30652 30667 I Unity   : 
+12-13 04:28:26.958 30652 30667 I Unity   : DUEL_REPLAY_SAVED /storage/emulated/0/Android/data/com.duelverse.game/files/Replays/duel-20261212-202826-aca5ec.dvr responses=136
+12-13 04:28:26.958 30652 30667 I Unity   : UnityEngine.DebugLogHandler:Internal_Log(LogType, LogOption, String, Object)
+12-13 04:28:26.958 30652 30667 I Unity   : Duelverse.App.DuelSessionManager:SaveCurrentReplay()
+12-13 04:28:26.958 30652 30667 I Unity   : Duelverse.App.DuelSessionManager:Update()
+12-13 04:28:26.958 30652 30667 I Unity   : 
+12-13 04:28:29.056 30652 30667 I Unity   : DUELVERSE_ANDROID_WIND_BOT_ATTEMPT attempt=3 turns=3 decisions=26 completed=True
+12-13 04:28:29.056 30652 30667 I Unity   : UnityEngine.DebugLogHandler:Internal_Log(LogType, LogOption, String, Object)
+12-13 04:28:29.056 30652 30667 I Unity   : Duelverse.App.<RunWindBotTour>d__11:MoveNext()
+12-13 04:28:29.056 30652 30667 I Unity   : UnityEngine.SetupCoroutine:InvokeMoveNext(IEnumerator, IntPtr)
+12-13 04:28:29.056 30652 30667 I Unity   : 
+12-13 04:28:33.722 30652 30667 I Unity   : DUEL_REPLAY_SAVED /storage/emulated/0/Android/data/com.duelverse.game/files/Replays/duel-20261212-202833-1ec978.dvr responses=234
+12-13 04:28:33.722 30652 30667 I Unity   : UnityEngine.DebugLogHandler:Internal_Log(LogType, LogOption, String, Object)
+12-13 04:28:33.722 30652 30667 I Unity   : Duelverse.App.DuelSessionManager:SaveCurrentReplay()
+12-13 04:28:33.722 30652 30667 I Unity   : Duelverse.App.DuelSessionManager:Update()
+12-13 04:28:33.722 30652 30667 I Unity   : 
+12-13 04:28:35.857 30652 30667 I Unity   : DUELVERSE_ANDROID_WIND_BOT_ATTEMPT attempt=4 turns=5 decisions=41 completed=True
+12-13 04:28:35.857 30652 30667 I Unity   : UnityEngine.DebugLogHandler:Internal_Log(LogType, LogOption, String, Object)
+12-13 04:28:35.857 30652 30667 I Unity   : Duelverse.App.<RunWindBotTour>d__11:MoveNext()
+12-13 04:28:35.857 30652 30667 I Unity   : UnityEngine.SetupCoroutine:InvokeMoveNext(IEnumerator, IntPtr)
+12-13 04:28:35.857 30652 30667 I Unity   : 
+12-13 04:28:39.610 30652 30667 I Unity   : DUEL_REPLAY_SAVED /storage/emulated/0/Android/data/com.duelverse.game/files/Replays/duel-20261212-202839-19f405.dvr responses=189
+12-13 04:28:39.610 30652 30667 I Unity   : UnityEngine.DebugLogHandler:Internal_Log(LogType, LogOption, String, Object)
+12-13 04:28:39.610 30652 30667 I Unity   : Duelverse.App.DuelSessionManager:SaveCurrentReplay()
+12-13 04:28:39.610 30652 30667 I Unity   : Duelverse.App.DuelSessionManager:Update()
+12-13 04:28:39.610 30652 30667 I Unity   : 
+12-13 04:28:41.739 30652 30667 I Unity   : DUELVERSE_ANDROID_WIND_BOT_ATTEMPT attempt=5 turns=4 decisions=13 completed=True
+12-13 04:28:41.739 30652 30667 I Unity   : UnityEngine.DebugLogHandler:Internal_Log(LogType, LogOption, String, Object)
+12-13 04:28:41.739 30652 30667 I Unity   : Duelverse.App.<RunWindBotTour>d__11:MoveNext()
+12-13 04:28:41.739 30652 30667 I Unity   : UnityEngine.SetupCoroutine:InvokeMoveNext(IEnumerator, IntPtr)
+12-13 04:28:41.739 30652 30667 I Unity   : 
+12-13 04:28:48.206 30652 30667 I Unity   : DUEL_REPLAY_SAVED /storage/emulated/0/Android/data/com.duelverse.game/files/Replays/duel-20261212-202848-5cca99.dvr responses=334
+12-13 04:28:48.206 30652 30667 I Unity   : UnityEngine.DebugLogHandler:Internal_Log(LogType, LogOption, String, Object)
+12-13 04:28:48.206 30652 30667 I Unity   : Duelverse.App.DuelSessionManager:SaveCurrentReplay()
+12-13 04:28:48.206 30652 30667 I Unity   : Duelverse.App.DuelSessionManager:Update()
+12-13 04:28:48.206 30652 30667 I Unity   : 
+12-13 04:28:50.342 30652 30667 I Unity   : DUELVERSE_ANDROID_WIND_BOT_ATTEMPT attempt=6 turns=9 decisions=72 completed=True
+12-13 04:28:50.342 30652 30667 I Unity   : UnityEngine.DebugLogHandler:Internal_Log(LogType, LogOption, String, Object)
+12-13 04:28:50.342 30652 30667 I Unity   : Duelverse.App.<RunWindBotTour>d__11:MoveNext()
+12-13 04:28:50.342 30652 30667 I Unity   : UnityEngine.SetupCoroutine:InvokeMoveNext(IEnumerator, IntPtr)
+12-13 04:28:50.342 30652 30667 I Unity   : 
+12-13 04:28:56.604 30652 30667 I Unity   : DUEL_REPLAY_SAVED /storage/emulated/0/Android/data/com.duelverse.game/files/Replays/duel-20261212-202856-f399b6.dvr responses=318
+12-13 04:28:56.604 30652 30667 I Unity   : UnityEngine.DebugLogHandler:Internal_Log(LogType, LogOption, String, Object)
+12-13 04:28:56.604 30652 30667 I Unity   : Duelverse.App.DuelSessionManager:SaveCurrentReplay()
+12-13 04:28:56.604 30652 30667 I Unity   : Duelverse.App.DuelSessionManager:Update()
+12-13 04:28:56.604 30652 30667 I Unity   : 
+12-13 04:28:58.738 30652 30667 I Unity   : DUELVERSE_ANDROID_WIND_BOT_ATTEMPT attempt=7 turns=8 decisions=52 completed=True
+12-13 04:28:58.738 30652 30667 I Unity   : UnityEngine.DebugLogHandler:Internal_Log(LogType, LogOption, String, Object)
+12-13 04:28:58.738 30652 30667 I Unity   : Duelverse.App.<RunWindBotTour>d__11:MoveNext()
+12-13 04:28:58.738 30652 30667 I Unity   : UnityEngine.SetupCoroutine:InvokeMoveNext(IEnumerator, IntPtr)
+12-13 04:28:58.738 30652 30667 I Unity   : 
+12-13 04:29:03.806 30652 30667 I Unity   : DUEL_REPLAY_SAVED /storage/emulated/0/Android/data/com.duelverse.game/files/Replays/duel-20261212-202903-ce1c67.dvr responses=261
+12-13 04:29:03.806 30652 30667 I Unity   : UnityEngine.DebugLogHandler:Internal_Log(LogType, LogOption, String, Object)
+12-13 04:29:03.806 30652 30667 I Unity   : Duelverse.App.DuelSessionManager:SaveCurrentReplay()
+12-13 04:29:03.806 30652 30667 I Unity   : Duelverse.App.DuelSessionManager:Update()
+12-13 04:29:03.806 30652 30667 I Unity   : 
+12-13 04:29:05.943 30652 30667 I Unity   : DUELVERSE_ANDROID_WIND_BOT_ATTEMPT attempt=8 turns=6 decisions=29 completed=True
+12-13 04:29:05.943 30652 30667 I Unity   : UnityEngine.DebugLogHandler:Internal_Log(LogType, LogOption, String, Object)
+12-13 04:29:05.943 30652 30667 I Unity   : Duelverse.App.<RunWindBotTour>d__11:MoveNext()
+12-13 04:29:05.943 30652 30667 I Unity   : UnityEngine.SetupCoroutine:InvokeMoveNext(IEnumerator, IntPtr)
+12-13 04:29:05.943 30652 30667 I Unity   : 
+12-13 04:29:09.571 30652 30667 I Unity   : DUEL_REPLAY_SAVED /storage/emulated/0/Android/data/com.duelverse.game/files/Replays/duel-20261212-202909-e8a8ee.dvr responses=186
+12-13 04:29:09.571 30652 30667 I Unity   : UnityEngine.DebugLogHandler:Internal_Log(LogType, LogOption, String, Object)
+12-13 04:29:09.571 30652 30667 I Unity   : Duelverse.App.DuelSessionManager:SaveCurrentReplay()
+12-13 04:29:09.571 30652 30667 I Unity   : Duelverse.App.DuelSessionManager:Update()
+12-13 04:29:09.571 30652 30667 I Unity   : 
+12-13 04:29:11.673 30652 30667 I Unity   : DUELVERSE_ANDROID_WIND_BOT_ATTEMPT attempt=9 turns=4 decisions=24 completed=True
+12-13 04:29:11.673 30652 30667 I Unity   : UnityEngine.DebugLogHandler:Internal_Log(LogType, LogOption, String, Object)
+12-13 04:29:11.673 30652 30667 I Unity   : Duelverse.App.<RunWindBotTour>d__11:MoveNext()
+12-13 04:29:11.673 30652 30667 I Unity   : UnityEngine.SetupCoroutine:InvokeMoveNext(IEnumerator, IntPtr)
+12-13 04:29:11.673 30652 30667 I Unity   : 
+12-13 04:29:17.146 30652 30667 I Unity   : DUEL_REPLAY_SAVED /storage/emulated/0/Android/data/com.duelverse.game/files/Replays/duel-20261212-202917-4df3c9.dvr responses=277
+12-13 04:29:17.146 30652 30667 I Unity   : UnityEngine.DebugLogHandler:Internal_Log(LogType, LogOption, String, Object)
+12-13 04:29:17.146 30652 30667 I Unity   : Duelverse.App.DuelSessionManager:SaveCurrentReplay()
+12-13 04:29:17.146 30652 30667 I Unity   : Duelverse.App.DuelSessionManager:Update()
+12-13 04:29:17.146 30652 30667 I Unity   : 
+12-13 04:29:19.270 30652 30667 I Unity   : DUELVERSE_ANDROID_WIND_BOT_ATTEMPT attempt=10 turns=8 decisions=45 completed=True
+12-13 04:29:19.270 30652 30667 I Unity   : UnityEngine.DebugLogHandler:Internal_Log(LogType, LogOption, String, Object)
+12-13 04:29:19.270 30652 30667 I Unity   : Duelverse.App.<RunWindBotTour>d__11:MoveNext()
+12-13 04:29:19.270 30652 30667 I Unity   : UnityEngine.SetupCoroutine:InvokeMoveNext(IEnumerator, IntPtr)
+12-13 04:29:19.270 30652 30667 I Unity   : 
+12-13 04:29:26.040 30652 30667 I Unity   : DUEL_REPLAY_SAVED /storage/emulated/0/Android/data/com.duelverse.game/files/Replays/duel-20261212-202926-981d20.dvr responses=351
+12-13 04:29:26.040 30652 30667 I Unity   : UnityEngine.DebugLogHandler:Internal_Log(LogType, LogOption, String, Object)
+12-13 04:29:26.040 30652 30667 I Unity   : Duelverse.App.DuelSessionManager:SaveCurrentReplay()
+12-13 04:29:26.040 30652 30667 I Unity   : Duelverse.App.DuelSessionManager:Update()
+12-13 04:29:26.040 30652 30667 I Unity   : 
+12-13 04:29:28.138 30652 30667 I Unity   : DUELVERSE_ANDROID_WIND_BOT_ATTEMPT attempt=11 turns=7 decisions=64 completed=True
+12-13 04:29:28.138 30652 30667 I Unity   : UnityEngine.DebugLogHandler:Internal_Log(LogType, LogOption, String, Object)
+12-13 04:29:28.138 30652 30667 I Unity   : Duelverse.App.<RunWindBotTour>d__11:MoveNext()
+12-13 04:29:28.138 30652 30667 I Unity   : UnityEngine.SetupCoroutine:InvokeMoveNext(IEnumerator, IntPtr)
+12-13 04:29:28.138 30652 30667 I Unity   : 
+12-13 04:29:32.946 30652 30667 I Unity   : DUEL_REPLAY_SAVED /storage/emulated/0/Android/data/com.duelverse.game/files/Replays/duel-20261212-202932-85cea4.dvr responses=250
+12-13 04:29:32.946 30652 30667 I Unity   : UnityEngine.DebugLogHandler:Internal_Log(LogType, LogOption, String, Object)
+12-13 04:29:32.946 30652 30667 I Unity   : Duelverse.App.DuelSessionManager:SaveCurrentReplay()
+12-13 04:29:32.946 30652 30667 I Unity   : Duelverse.App.DuelSessionManager:Update()
+12-13 04:29:32.946 30652 30667 I Unity   : 
+12-13 04:29:35.075 30652 30667 I Unity   : DUELVERSE_ANDROID_WIND_BOT_ATTEMPT attempt=12 turns=6 decisions=29 completed=True
+12-13 04:29:35.075 30652 30667 I Unity   : UnityEngine.DebugLogHandler:Internal_Log(LogType, LogOption, String, Object)
+12-13 04:29:35.075 30652 30667 I Unity   : Duelverse.App.<RunWindBotTour>d__11:MoveNext()
+12-13 04:29:35.075 30652 30667 I Unity   : UnityEngine.SetupCoroutine:InvokeMoveNext(IEnumerator, IntPtr)
+12-13 04:29:35.075 30652 30667 I Unity   : 
+12-13 04:29:40.006 30652 30667 I Unity   : DUEL_REPLAY_SAVED /storage/emulated/0/Android/data/com.duelverse.game/files/Replays/duel-20261212-202940-37b3d3.dvr responses=252
+12-13 04:29:40.006 30652 30667 I Unity   : UnityEngine.DebugLogHandler:Internal_Log(LogType, LogOption, String, Object)
+12-13 04:29:40.006 30652 30667 I Unity   : Duelverse.App.DuelSessionManager:SaveCurrentReplay()
+12-13 04:29:40.006 30652 30667 I Unity   : Duelverse.App.DuelSessionManager:Update()
+12-13 04:29:40.006 30652 30667 I Unity   : 
+12-13 04:29:42.151 30652 30667 I Unity   : DUELVERSE_ANDROID_WIND_BOT_ATTEMPT attempt=13 turns=5 decisions=46 completed=True
+12-13 04:29:42.151 30652 30667 I Unity   : UnityEngine.DebugLogHandler:Internal_Log(LogType, LogOption, String, Object)
+12-13 04:29:42.151 30652 30667 I Unity   : Duelverse.App.<RunWindBotTour>d__11:MoveNext()
+12-13 04:29:42.151 30652 30667 I Unity   : UnityEngine.SetupCoroutine:InvokeMoveNext(IEnumerator, IntPtr)
+12-13 04:29:42.151 30652 30667 I Unity   : 
+12-13 04:29:50.671 30652 30667 I Unity   : DUEL_REPLAY_SAVED /storage/emulated/0/Android/data/com.duelverse.game/files/Replays/duel-20261212-202950-860ad0.dvr responses=431
+12-13 04:29:50.671 30652 30667 I Unity   : UnityEngine.DebugLogHandler:Internal_Log(LogType, LogOption, String, Object)
+12-13 04:29:50.671 30652 30667 I Unity   : Duelverse.App.DuelSessionManager:SaveCurrentReplay()
+12-13 04:29:50.671 30652 30667 I Unity   : Duelverse.App.DuelSessionManager:Update()
+12-13 04:29:50.671 30652 30667 I Unity   : 
+12-13 04:29:52.806 30652 30667 I Unity   : DUELVERSE_ANDROID_WIND_BOT_ATTEMPT attempt=14 turns=10 decisions=67 completed=True
+12-13 04:29:52.806 30652 30667 I Unity   : UnityEngine.DebugLogHandler:Internal_Log(LogType, LogOption, String, Object)
+12-13 04:29:52.806 30652 30667 I Unity   : Duelverse.App.<RunWindBotTour>d__11:MoveNext()
+12-13 04:29:52.806 30652 30667 I Unity   : UnityEngine.SetupCoroutine:InvokeMoveNext(IEnumerator, IntPtr)
+12-13 04:29:52.806 30652 30667 I Unity   : 
+12-13 04:29:52.838 30652 30667 I Unity   : DUELVERSE_ANDROID_PERFORMANCE {"passed":true,"samples":152,"idleFrameSamples":373,"durationSeconds":144.169189453125,"avgFps":30.027219772338868,"jankPct":0.0,"cpuAvgPct":3.4967925548553469,"cpuP95Pct":4.3552165031433109,"cpuPeakPct":6.755621910095215,"targetFps":30,"error":""}
+12-13 04:29:52.838 30652 30667 I Unity   : UnityEngine.DebugLogHandler:Internal_Log(LogType, LogOption, String, Object)
+12-13 04:29:52.838 30652 30667 I Unity   : Duelverse.App.AndroidDuelValidationRunner:FinalizePerformance()
+12-13 04:29:52.838 30652 30667 I Unity   : Duelverse.App.<Start>d__56:MoveNext()
+12-13 04:29:52.838 30652 30667 I Unity   : UnityEngine.SetupCoroutine:InvokeMoveNext(IEnumerator, IntPtr)
+12-13 04:29:52.838 30652 30667 I Unity   : 
+12-13 04:29:52.839 30652 30667 I Unity   : DUELVERSE_ANDROID_VALIDATION_RESULT {"schemaVersion":1,"passed":true,"duelsPassed":true,"tourPassed":true,"tourRequested":true,"duelsRequested":10,"duelsCompleted":10,"decisions":564,"resultsShown":10,"firstLobbyPssKb":245176,"lastLobbyPssKb":266547,"growthKb":21371,"peakPssKb":266547,"duelPeakPssKb":275374,"features":{"deck":{"passed":true,"limitRejected":true,"savePassed":true,"ydkExists":true,"selected":true,"customDeckDuelPassed":true,"mainCount":20,"extraCount":1,"lobbyBeforePssKb":266643,"peakPssKb":275619,"afterPssKb":268275,"deckId":"custom-67ae1daf3c","limitMessage":"星辉剑龙 · 阿斯特拉 已达同名 3 张上限","saveMessage":"已保存 我的卡组（主 20 / 额外 1）","error":""},"gallery":{"passed":true,"ready":true,"allActionsPlayed":true,"socketsVisible":true,"monsterCount":6,"ultimateCount":6,"lobbyBeforePssKb":268707,"peakPssKb":269171,"afterPssKb":269171,"error":""},"replay":{"passed":true,"loaded":true,"complete":true,"paused":true,"freeCamera":true,"arenaOpened":true,"replayCou
+12-13 04:29:52.842 30652 30667 I Unity   : Quit requested
+12-13 04:29:52.843 30652 30667 I Unity   : UnityApplication::DestroyInstance
+12-13 04:29:53.196 30652 30667 I Unity   : Starting Idle Loop
+12-13 04:29:53.982 30652 30667 I Unity   : UnityApplication::FinalDestroyInstance
+12-13 04:29:54.241 30652 30667 W Unity   : Internal: There are remaining Allocations on the JobTempAlloc. This is a leak, and will impact performance
+12-13 04:29:54.241 30652 30667 W Unity   : To Debug, run app with -diag-job-temp-memory-leak-validation cmd line argument. This will output the callstacks of the leaked allocations.
+12-13 04:29:54.242 30652 30667 I Unity   : Quitting process
